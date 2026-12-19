@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/JobHot.Api/JobHot.Api.csproj" />
+    <Project Path="src/JobHot.Application/JobHot.Application.csproj" />
+    <Project Path="src/JobHot.Domain/JobHot.Domain.csproj" />
+    <Project Path="src/JobHot.Infrastructure/JobHot.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JobHot.Application.Tests/JobHot.Application.Tests.csproj" />
+    <Project Path="tests/JobHot.Infrastructure.Tests/JobHot.Infrastructure.Tests.csproj" />
+    <Project Path="tests/JobHot.Api.Tests/JobHot.Api.Tests.csproj" />
+  </Folder>
+</Solution>

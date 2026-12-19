@@ -1,0 +1,14 @@
+# Encrypted off-server backup (DEP-07, GO-04). Install: see docs/runbook-backup.md (copy to /etc/systemd/system/, edit the two paths if the project is not in /opt/jobhot).
+# The script reads /etc/jobhot/backup.env itself (mode 600, root only) and alerts on failure; a failed run also shows in `systemctl status jobhot-backup` and `journalctl -u jobhot-backup`.
+[Unit]
+Description=JobHot encrypted off-server backup
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jobhot
+ExecStart=/usr/bin/bash /opt/jobhot/scripts/backup-offsite.sh
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle

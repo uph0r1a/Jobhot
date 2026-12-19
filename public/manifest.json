@@ -1,0 +1,16 @@
+{
+  "short_name": "JobHot",
+  "name": "JobHot - Tìm việc làm nhanh",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#FFF8F0",
+  "background_color": "#FFF8F0",
+  "lang": "vi"
+}

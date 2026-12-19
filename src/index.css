@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@import "../docs/design/tokens.css";
+
+/* Self-hosted fonts (latin + latin-ext + vietnamese subsets are all declared by these files and
+   loaded on demand through unicode-range). Be Vietnam Pro = UI/body, Fraunces = headings only. */
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+
+/* Keep planning/design/backend files out of the Tailwind scan (TODO NEW-116). */
+@source not "../docs";
+@source not "../server";
+@source not "../scripts";
+@source not "../*.md";
+@source not "../.agents";
+@source not "../.claude";
+
+@layer base {
+    html {
+        background-color: var(--color-cream);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        -webkit-text-size-adjust: 100%;
+        scroll-padding-top: 6rem;
+    }
+
+    body {
+        min-height: 100vh;
+        background-color: var(--color-cream);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    /* Headings: serif display, tight tracking, Vietnamese stacked diacritics need ≥1.15 (all-caps ≥1.25). */
+    h1, h2 {
+        font-family: var(--font-display);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+
+    h3 {
+        font-weight: 700;
+    }
+
+    button, [role="button"], summary, label[for] {
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+    }
+
+    ::selection {
+        background-color: var(--color-ember-soft);
+        color: var(--color-ink);
+    }
+}
+
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes sheet-in {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}
+
+@utility animate-pop {
+    animation: pop-in var(--duration-pop) ease-out;
+}
+
+@utility animate-sheet {
+    animation: sheet-in var(--duration-sheet) ease-out;
+}
+
+/* Tabular figures for salaries, counts and dates. */
+@utility tnum {
+    font-variant-numeric: tabular-nums;
+}

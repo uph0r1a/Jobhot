@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "JobHot.Api": {
+      "commandName": "Project",
+      "applicationUrl": "http://127.0.0.1:8082",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+# Rollback (DEP-08): one click, or `gh workflow run rollback.yml -f environment=production`. Puts the previous release (or the tag you name) back through the same SSH key and the
+# same Environment as a deploy, so production still needs its approval. It runs deploy/ops.sh rollback on the server: the release history there knows what ran before, the
+# smoke test checks the result. Database migrations are NOT undone (they only go forward): if one of them does not suit the older release, restore a backup (docs/runbook-backup.md).
+# The same thing from a terminal on the server:  make rollback ENV=prod CONFIRM=prod   (or ENV=staging).
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which environment to roll back
+        type: choice
+        options: [staging, production]
+        required: true
+      tag:
+        description: Image tag to go back to (empty = the release before the current one)
+        type: string
+        required: false
+        default: ''
+
+permissions: {}
+
+jobs:
+  rollback:
+    name: Roll back
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Roll back over SSH
+        env:
+          TARGET: ${{ inputs.environment }}
+          TAG: ${{ inputs.tag }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: bash deploy/ci-ssh.sh rollback "$TARGET" "$TAG"

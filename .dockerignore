@@ -1,0 +1,20 @@
+# Keeps the build context small and keeps secrets and local state out of every layer (DEP-02). The Dockerfile copies only what the build needs.
+.git
+.github
+.githooks
+.agents
+.claude
+node_modules
+dist
+coverage
+*.tsbuildinfo
+.env
+.env.*
+backend
+server
+docs
+backups
+deploy/.state
+deploy/*.env
+*.log
+.DS_Store

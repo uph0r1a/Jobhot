@@ -1,0 +1,20 @@
+# Weekly image vulnerability scan (DEP-12). The same script as the `image-scan` job in ci.yml: a CVE can be published for an image we already shipped, with no commit of ours.
+# A red run here means "rebuild on a newer base image" or "write a reviewed, dated exception in .trivyignore". Watch the repository's failed-workflow e-mails.
+name: Image scan (weekly)
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/scan-images.sh

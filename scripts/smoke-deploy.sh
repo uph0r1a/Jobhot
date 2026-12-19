@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# DEP-14: the scripted smoke test after a deploy. Checks the PUBLIC address (the proxy hides /health/*), so it proves the whole path: proxy -> web -> API -> database.
+#   1. /                 answers with the app shell (an HTML page with the root element)
+#   2. /api/v1/jobs      answers with JSON that has a job list shape
+#   2b. deep link         /jobs answers with the app shell too (the SPA fallback; a refresh on a client-side route must not 404)
+#   3. security headers  the shell carries X-Content-Type-Options and a Content-Security-Policy
+#   4. login             (only when SMOKE_EMAIL and SMOKE_PASSWORD are set) a STAGING-ONLY account signs in, then GET /api/v1/me/recommended-jobs answers 200.
+#                        SMOKE_CREATE=1 seeds that account through the public sign-up when the first sign-in is refused (only for an address ending in
+#                        .invalid, .test or .localhost, so it can never create or probe a real person's account; deploy/ops.sh passes it on staging only).
+#   (GET /health/ready is not public: deploy/ops.sh checks it inside the API container before this script runs.)
+#   5. legal pages       (only when SMOKE_BROWSER=1) /privacy and /terms render in a headless browser and do not show "[chưa được cấu hình]"
+# Usage:   SMOKE_URL=https://staging.example bash scripts/smoke-deploy.sh
+# Exit 0 = every enabled check passed; 1 = the first failure (named on stderr). deploy/ops.sh runs it with SMOKE_FULL=1 and rolls back on failure.
+# Never put a real person's credentials in SMOKE_EMAIL: create a dedicated staging account (docs/runbook-release.md).
+set -uo pipefail
+BASE="${SMOKE_URL:-}"
+[[ -n "$BASE" ]] || { echo "smoke: SMOKE_URL is not set" >&2; exit 1; }
+BASE="${BASE%/}"
+RETRY=(--max-time 15 --retry "${SMOKE_RETRIES:-8}" --retry-delay 4 --retry-all-errors)
+fail() { echo "smoke FAILED: $*" >&2; exit 1; }
+pass() { echo "smoke ok: $*"; }
+
+shell="$(curl -fsS -D - "${RETRY[@]}" "$BASE/" 2>/dev/null)" || fail "GET / did not answer"
+grep -qi 'id="root"' <<<"$shell" || fail "GET / did not return the app shell (no root element)"
+pass "/ returns the app shell"
+
+curl -fsS "${RETRY[@]}" "$BASE/jobs" 2>/dev/null | grep -qi 'id="root"' || fail "GET /jobs (a client-side route) did not return the app shell: the SPA fallback is broken"
+pass "a deep link (/jobs) returns the app shell"
+
+grep -qi '^x-content-type-options: *nosniff' <<<"$shell" || fail "the shell lacks X-Content-Type-Options: nosniff"
+grep -qiE '^content-security-policy(-report-only)?:' <<<"$shell" || fail "the shell lacks a Content-Security-Policy header"
+pass "security headers present"
+
+jobs="$(curl -fsS "${RETRY[@]}" -H 'Accept: application/json' "$BASE/api/v1/jobs")" || fail "GET /api/v1/jobs did not answer"
+if command -v python3 >/dev/null; then
+  python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,list) or (isinstance(d,dict) and isinstance(d.get("items"),list))' <<<"$jobs" 2>/dev/null || fail "/api/v1/jobs did not return a job list"
+else
+  grep -q '[\[{]' <<<"$jobs" || fail "/api/v1/jobs did not return JSON"
+fi
+pass "/api/v1/jobs returns a job list"
+
+if [[ -n "${SMOKE_EMAIL:-}" && -n "${SMOKE_PASSWORD:-}" ]]; then
+  body="$(python3 -c 'import json,os; print(json.dumps({"email":os.environ["SMOKE_EMAIL"],"password":os.environ["SMOKE_PASSWORD"]}))')" || fail "cannot build the login body (python3 is needed)"
+  login_body() { curl -sS "${RETRY[@]}" -o "$LOGIN_OUT" -w '%{http_code}' -H 'Content-Type: application/json' -d "$body" "$BASE/api/v1/auth/login"; }
+  LOGIN_OUT="$(mktemp)"; trap 'rm -f "$LOGIN_OUT"' EXIT
+  code="$(login_body)"
+  if [[ "$code" == "401" && "${SMOKE_CREATE:-}" == "1" ]]; then
+    [[ "$SMOKE_EMAIL" =~ \.(invalid|test|localhost)$ ]] || fail "SMOKE_CREATE=1 only creates an account whose address ends in .invalid, .test or .localhost (got a real-looking address)"
+    reg="$(python3 -c 'import json,os; print(json.dumps({"fullName":"Smoke Test","email":os.environ["SMOKE_EMAIL"],"password":os.environ["SMOKE_PASSWORD"],"role":"user","acceptTerms":True}))')"
+    rc="$(curl -sS "${RETRY[@]}" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$reg" "$BASE/api/v1/auth/register")"
+    [[ "$rc" == 2* ]] || fail "the smoke account does not exist and creating it was refused (HTTP $rc)"
+    pass "the staging smoke account was created"
+    code="$(login_body)"
+  fi
+  [[ "$code" == 2* ]] || fail "login of the smoke account failed (HTTP $code; does the staging account exist? SMOKE_CREATE=1 creates it)"
+  login="$(cat "$LOGIN_OUT")"
+  token="$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("accessToken") or (d.get("data") or {}).get("accessToken") or "")' <<<"$login")"
+  [[ -n "$token" ]] || fail "login answered but returned no access token"
+  curl -fsS -o /dev/null "${RETRY[@]}" -H "Authorization: Bearer $token" "$BASE/api/v1/me/recommended-jobs" || fail "GET /api/v1/me/recommended-jobs failed after login"
+  pass "login and /me/recommended-jobs"
+else
+  echo "smoke skipped: login (SMOKE_EMAIL / SMOKE_PASSWORD not set)"
+fi
+
+if [[ "${SMOKE_BROWSER:-}" == "1" ]]; then
+  command -v node >/dev/null || fail "SMOKE_BROWSER=1 needs node with playwright"
+  SMOKE_BASE="$BASE" node -e '
+    const { chromium } = require("playwright");
+    (async () => {
+      const browser = await chromium.launch();
+      const page = await browser.newPage();
+      for (const path of ["/privacy", "/terms"]) {
+        await page.goto(process.env.SMOKE_BASE + path, { waitUntil: "networkidle" });
+        const text = await page.locator("main, #root").first().innerText();
+        if (!/Phiên bản ngày/.test(text)) { console.error(path + " did not render the legal text"); process.exit(1); }
+        if (text.includes("chưa được cấu hình")) { console.error(path + " shows an unconfigured operator detail"); process.exit(1); }
+      }
+      await browser.close();
+    })().catch((error) => { console.error(String(error)); process.exit(1); });
+  ' || fail "the legal pages did not render correctly in the browser"
+  pass "/privacy and /terms render with the operator details"
+else
+  echo "smoke skipped: browser check (SMOKE_BROWSER=1 to enable)"
+fi
+echo "smoke: all enabled checks passed for $BASE"

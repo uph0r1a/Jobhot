@@ -1,0 +1,14 @@
+# Keeps the build context small and local state, secrets and other people's build output out of every layer (DEP-01). The Dockerfile copies only what it needs.
+**/bin
+**/obj
+**/.vs
+**/*.user
+**/appsettings.*.local.json
+**/secrets.json
+.env
+.env.*
+tests
+contract
+db
+README.md
+*.log

@@ -1,0 +1,11 @@
+# Runs jobhot-monitor.service two minutes after boot and then every 5 minutes. The script's "since the last run" window follows the real gap, so a late run misses nothing.
+[Unit]
+Description=JobHot monitor, every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    The real HTTP layer (endpoints, auth, rate limiting, legacy adapter) + the real Application services, running on
+    in-memory repositories. It needs no NuGet packages and no database, so it builds anywhere the SDK does.
+    Used by tests/e2e/e2e.py. It does NOT exercise the EF Core repositories (those need MariaDB).
+  -->
+  <PropertyGroup>
+    <RootNamespace>JobHot.Api</RootNamespace>
+    <AssemblyName>JobHot.Api.Harness</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\JobHot.Api\**\*.cs" Exclude="..\..\src\JobHot.Api\Program.cs;..\..\src\JobHot.Api\obj\**;..\..\src\JobHot.Api\bin\**" />
+    <ProjectReference Include="..\..\src\JobHot.Application\JobHot.Application.csproj" />
+  </ItemGroup>
+</Project>

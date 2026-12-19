@@ -1,0 +1,130 @@
+import { describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import JobFormDialog, { todayInVietnam, validateJobForm } from './JobFormDialog';
+import { mockFetch, problem } from '../../test/fetchMock';
+import { renderApp } from '../../test/render';
+import type { EmployerJobDetail } from '../../types/rest';
+
+const valid = {
+    title: 'Dev',
+    salary: '',
+    location: 'Hà Nội',
+    categoryId: '',
+    workType: 'Full-time',
+    level: 'Nhân viên',
+    quantity: '',
+    experience: '',
+    deadline: '2026-12-31',
+    description: 'Mô tả',
+    requirements: '',
+    responsibilities: '',
+    benefits: '',
+};
+
+describe('todayInVietnam', () => {
+    it('uses UTC+7, so just after 17:00 UTC it is already tomorrow', () => {
+        expect(todayInVietnam(new Date('2026-12-03T16:59:00Z'))).toBe('2026-12-03');
+        expect(todayInVietnam(new Date('2026-12-03T17:00:00Z'))).toBe('2026-12-04');
+    });
+});
+
+describe('validateJobForm', () => {
+    it('accepts a complete form', () => {
+        expect(validateJobForm(valid, '2026-12-03')).toEqual({});
+    });
+
+    it('requires title, description and a deadline that is not in the past', () => {
+        const errors = validateJobForm({ ...valid, title: '  ', description: '', deadline: '2026-12-02' }, '2026-12-03');
+        expect(Object.keys(errors).sort()).toEqual(['deadline', 'description', 'title']);
+        expect(validateJobForm({ ...valid, deadline: '' }, '2026-12-03').deadline).toMatch(/chọn/);
+    });
+
+    it('accepts a deadline of today and bounds the quantity', () => {
+        expect(validateJobForm({ ...valid, deadline: '2026-12-03' }, '2026-12-03').deadline).toBeUndefined();
+        expect(validateJobForm({ ...valid, quantity: '0' }, '2026-12-03').quantity).toBeDefined();
+        expect(validateJobForm({ ...valid, quantity: '10001' }, '2026-12-03').quantity).toBeDefined();
+        expect(validateJobForm({ ...valid, quantity: '2.5' }, '2026-12-03').quantity).toBeDefined();
+        expect(validateJobForm({ ...valid, quantity: '5' }, '2026-12-03').quantity).toBeUndefined();
+    });
+});
+
+const existing: EmployerJobDetail = {
+    id: 7,
+    title: 'Backend Dev',
+    company: 'Acme',
+    location: 'Đà Nẵng',
+    workType: 'Full-time',
+    level: 'Senior',
+    salary: '30 triệu',
+    description: 'Viết API',
+    requirements: 'C#',
+    benefits: 'Bảo hiểm',
+    responsibilities: 'Thiết kế',
+    quantity: 3,
+    gender: 'Nam',
+    experience: '3-5 năm',
+    categoryId: 2,
+    deadline: '2099-01-01',
+    status: 'active',
+};
+
+describe('JobFormDialog', () => {
+    it('does not call the API while required fields are missing', async () => {
+        const calls = mockFetch({});
+        renderApp(<JobFormDialog job={null} categories={[]} onClose={() => undefined} onSaved={() => undefined} />);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Đăng tuyển dụng' }));
+
+        expect(await screen.findByText('Vui lòng nhập tiêu đề.')).toBeInTheDocument();
+        expect(calls).toHaveLength(0);
+    });
+
+    it('creates a job with POST', async () => {
+        const calls = mockFetch({ 'POST /api/v1/employer/jobs': { status: 201, body: { id: 9 } } });
+        const onSaved = vi.fn();
+        renderApp(<JobFormDialog job={null} categories={[{ id: 4, name: 'CNTT', icon: null, jobCount: 0 }]} onClose={() => undefined} onSaved={onSaved} />);
+
+        await userEvent.type(screen.getByLabelText(/Tiêu đề công việc/), '  Lập trình viên  ');
+        await userEvent.type(screen.getByLabelText(/Mô tả công việc/), 'Viết code');
+        await userEvent.type(screen.getByLabelText(/Hạn nộp hồ sơ/), '2099-05-06');
+        await userEvent.selectOptions(screen.getByLabelText(/Danh mục/), '4');
+        await userEvent.click(screen.getByRole('button', { name: 'Đăng tuyển dụng' }));
+
+        await waitFor(() => expect(onSaved).toHaveBeenCalledWith(true));
+        expect(calls[0]?.body).toMatchObject({ title: 'Lập trình viên', description: 'Viết code', deadline: '2099-05-06', categoryId: 4, workType: 'Full-time', requirements: null, salary: null });
+    });
+
+    it('edits with PUT and sends back every field, including the ones the form does not show', async () => {
+        const calls = mockFetch({ 'PUT /api/v1/employer/jobs/7': { body: { id: 7 } } });
+        const onSaved = vi.fn();
+        renderApp(<JobFormDialog job={existing} categories={[]} onClose={() => undefined} onSaved={onSaved} />);
+
+        await userEvent.clear(screen.getByLabelText(/Tiêu đề công việc/));
+        await userEvent.type(screen.getByLabelText(/Tiêu đề công việc/), 'Senior Backend');
+        await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+        await waitFor(() => expect(onSaved).toHaveBeenCalledWith(false));
+        expect(calls[0]?.body).toMatchObject({
+            title: 'Senior Backend',
+            gender: 'Nam',
+            quantity: 3,
+            experience: '3-5 năm',
+            benefits: 'Bảo hiểm',
+            responsibilities: 'Thiết kế',
+            requirements: 'C#',
+            level: 'Senior',
+        });
+    });
+
+    it('shows the API reason when the server refuses', async () => {
+        mockFetch({ 'PUT /api/v1/employer/jobs/7': problem(400, 'Hạn nộp hồ sơ không được ở trong quá khứ.', 'job.deadline_in_past') });
+        const onSaved = vi.fn();
+        renderApp(<JobFormDialog job={existing} categories={[]} onClose={() => undefined} onSaved={onSaved} />);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+        expect(await screen.findByText('Hạn nộp hồ sơ không được ở trong quá khứ.')).toBeInTheDocument();
+        expect(onSaved).not.toHaveBeenCalled();
+    });
+});

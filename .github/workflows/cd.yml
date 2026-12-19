@@ -1,0 +1,151 @@
+# CD (DEP-08): after CI is green on a push to main, build the three images once, push them to GHCR tagged with the commit SHA, deploy that exact tag to staging, and, once someone
+# approves the `production` environment, to production. The same images go to both: nothing is rebuilt between staging and production.
+#
+# What it needs (one-time, by the owner, docs/runbook-cicd.md): the two GitHub Environments `staging` and `production` (production with required reviewers and `main` as the only
+# deployment branch) each holding the secrets DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS (and optionally DEPLOY_PORT); the repository variables
+# VITE_OPERATOR_NAME, VITE_OPERATOR_ADDRESS, VITE_PRIVACY_EMAIL (the legal pages; the web build refuses to run without them); and on each server the forced-command key
+# (deploy/ci-entry.sh) and a read-only registry login. Deploy credentials live ONLY in those Environments: never in the repository, never in a variable.
+# Why a workflow_run and not a job in ci.yml: a deploy can start only from a CI run that finished green, on a push to main, and always for that run's own commit.
+# Third-party actions are pinned to a commit; the only one used is actions/checkout. Rollback is its own workflow (rollback.yml) and the server's `make rollback`.
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  images:
+    name: Build and push the images (tag = commit SHA)
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      VITE_OPERATOR_NAME: ${{ vars.VITE_OPERATOR_NAME }}
+      VITE_OPERATOR_ADDRESS: ${{ vars.VITE_OPERATOR_ADDRESS }}
+      VITE_PRIVACY_EMAIL: ${{ vars.VITE_PRIVACY_EMAIL }}
+      VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - id: meta
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "not a commit sha: $SHA"; exit 1; }
+          echo "tag=$SHA" >> "$GITHUB_OUTPUT"
+          echo "prefix=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/" >> "$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # The proxy image carries the rate-limit module (DEP-18); the web image is built on top of it.
+      - name: Proxy image
+        env:
+          PREFIX: ${{ steps.meta.outputs.prefix }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          docker build -f deploy/caddy/Dockerfile -t "${PREFIX}jobhot-proxy:${TAG}" --label "org.opencontainers.image.revision=${TAG}" --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" .
+          docker push "${PREFIX}jobhot-proxy:${TAG}"
+      - name: API image
+        env:
+          PREFIX: ${{ steps.meta.outputs.prefix }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          docker build -f backend/Dockerfile -t "${PREFIX}jobhot-api:${TAG}" --label "org.opencontainers.image.revision=${TAG}" --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" backend
+          docker push "${PREFIX}jobhot-api:${TAG}"
+      - name: Web image
+        env:
+          PREFIX: ${{ steps.meta.outputs.prefix }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          docker build -t "${PREFIX}jobhot-web:${TAG}" \
+            --build-arg "PROXY_IMAGE=${PREFIX}jobhot-proxy:${TAG}" \
+            --build-arg DEPLOY_ENV=production \
+            --build-arg "VITE_OPERATOR_NAME=${VITE_OPERATOR_NAME}" \
+            --build-arg "VITE_OPERATOR_ADDRESS=${VITE_OPERATOR_ADDRESS}" \
+            --build-arg "VITE_PRIVACY_EMAIL=${VITE_PRIVACY_EMAIL}" \
+            --build-arg "VITE_API_BASE=${VITE_API_BASE}" \
+            --label "org.opencontainers.image.revision=${TAG}" --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" .
+          docker push "${PREFIX}jobhot-web:${TAG}"
+      - name: Summary
+        env:
+          PREFIX: ${{ steps.meta.outputs.prefix }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          {
+            echo "### Images pushed"
+            echo
+            echo "- \`${PREFIX}jobhot-proxy:${TAG}\`, \`${PREFIX}jobhot-api:${TAG}\`, \`${PREFIX}jobhot-web:${TAG}\`"
+            echo "- \`JOBHOT_REGISTRY=${PREFIX}\` must be set in deploy/staging.env and deploy/prod.env on the servers"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  staging:
+    name: Deploy to staging (automatic)
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: ${{ vars.SITE_URL }}
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      # ops.sh deploys, waits for healthy services, runs the full smoke test and puts the previous tag back on a failure; a failed deploy makes this job red.
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TAG: ${{ needs.images.outputs.tag }}
+        run: bash deploy/ci-ssh.sh deploy staging "$TAG"
+
+  production:
+    name: Deploy to production (after approval)
+    needs: [images, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TAG: ${{ needs.images.outputs.tag }}
+        run: bash deploy/ci-ssh.sh deploy production "$TAG"

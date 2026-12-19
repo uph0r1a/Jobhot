@@ -1,0 +1,42 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# build output
+/dist
+/dist-gallery
+/test-results
+/build
+/coverage
+*.tsbuildinfo
+
+# env (commit .env.example only)
+.env
+.env.*
+!.env.example
+
+# OS / logs
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# .NET
+backend/**/bin/
+backend/**/obj/
+*.user
+
+# Uploaded files (CVs, avatars) written by LocalDiskFileStorage in Development
+App_Data/
+__pycache__/
+*.pyc
+
+# database backups (scripts/db-backup.sh): personal data and password hashes, never commit
+/backups/
+# deploy/ops.sh (DEP-09): per-environment secrets and the release history on the machine that deploys
+/deploy/*.env
+/deploy/.state/
+
+# pinned tools downloaded by scripts/secret-scan.sh and scripts/lint-workflows.sh
+/.cache/

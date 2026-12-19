@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Compiler/analyzer warnings fail the build. Package-graph notes (EF Core 9 packages on a net10 app) do not. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1608;NU1510</WarningsNotAsErrors>
+    <!-- Known-vulnerable packages (SEC-22, GO-02): audit direct AND transitive packages at restore. Low/moderate advisories (NU1901, NU1902) stay warnings; high and
+         critical ones (NU1903, NU1904) fail the build like any other warning. An advisory that has been read and accepted is listed with <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-…" />
+         in the project and written down in docs/security-review.md. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

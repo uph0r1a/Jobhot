@@ -1,0 +1,20 @@
+# The JobHot monitor (DEP-10). Install: docs/monitoring.md (copy to /etc/systemd/system/, edit the path if the project is not in /opt/jobhot).
+# Runs as the account that may use Docker (the `deploy` user); the settings come from /etc/jobhot/monitor.env (mode 600, owned by that user). The run exits 1 while any
+# problem is active, so `systemctl status jobhot-monitor` shows "failed" exactly while something is wrong; the alert itself is sent by the script.
+[Unit]
+Description=JobHot monitor (site, containers, disk, CPU, database, errors)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/opt/jobhot
+ExecStart=/usr/bin/bash /opt/jobhot/deploy/monitor.sh
+TimeoutStartSec=3min
+Nice=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/jobhot/deploy/.state
+ProtectHome=true
+PrivateTmp=true

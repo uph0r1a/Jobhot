@@ -1,0 +1,175 @@
+/* JobHot — Ember design tokens (Tailwind CSS v4).
+   Imported by src/index.css; this file is the single source of truth for colour, type, radius and shadow (UI-19).
+   No !important anywhere: this file is unlayered, so its rules beat Tailwind's layered utilities on their own.
+   Usage: bg-cream text-ink bg-ember text-ink  |  links: text-ember-deep  |  headings: font-display
+   Contrast ratios below were computed (WCAG 2.x relative luminance), not estimated. Re-check if a hex changes.
+   Revision 2 (2026-11-28): fixed a compile error (nested @utility), added neutral/status/focus tokens.
+   Revision 3 (2026-12-05, UI-02): dark values. Token names are ROLES, not shades: cream = page background, surface = card, ink = text, ember-deep = orange text,
+   and so on. A dark theme redefines the same names, so every utility (bg-cream, text-ink, border-line ...) follows without a `dark:` prefix anywhere.
+   Colours that must NOT change with the theme are separate tokens, listed in the FIXED block below (text on the orange fill, the footer band, solid fills with white text, the dialog scrim).
+   Theme is chosen by the system (prefers-color-scheme) and can be forced with <html data-theme="light|dark"> (no switch is built yet). Every pair is measured in scripts/theme-tokens.test.mjs. */
+@theme {
+  --color-cream: #FFF8F0;        /* page background */
+  --color-surface: #FFFFFF;      /* cards, inputs */
+  --color-sunken: #F6EEE4;       /* NEW: neutral info tiles/wells (ink 15.9:1, muted 6.5:1) — use instead of ember-soft for static facts */
+  --color-ink: #1A1410;          /* text, borders on inputs, dark bands */
+  --color-muted: #5F534A;        /* secondary text (7.1:1 on cream) */
+  --color-line: #EADFD3;         /* DECORATIVE hairlines/card borders only (1.25:1) — never the only boundary of a control */
+  --color-line-strong: #857668;  /* NEW: control boundaries (checkbox, unfocused input, outlined button) — 4.4:1 on white, 4.2:1 on cream (WCAG 1.4.11 needs 3:1) */
+  --color-ember: #FF5A1F;        /* PRIMARY ACTION BACKGROUND — always pair with text-ink (5.9:1), never white text (3.1:1) */
+  --color-ember-deep: #B83B08;   /* ember as TEXT/links on cream or white (5.4:1) */
+  --color-ember-soft: #FFE6D6;   /* chips, selected states (ember-deep on it 4.8:1) */
+  --color-warn-soft: #FFF1C2;    /* "Còn n ngày" chip / urgent deadline tile */
+  --color-warn-ink: #6B4A00;     /* 7.2:1 on warn-soft */
+
+  /* NEW status colours — always pair with an icon or text, never colour alone. Pairs: text on its -soft background. */
+  --color-success: #1C6B3A;      /* 5.7:1 on success-soft, 6.5:1 on white */
+  --color-success-soft: #E3F4E8;
+  --color-danger: #B3261E;       /* 5.6:1 on danger-soft, 6.5:1 on white */
+  --color-danger-soft: #FDE8E6;
+  --color-info: #1F5A91;         /* 6.2:1 on info-soft, 7.2:1 on white */
+  --color-info-soft: #E4EFFA;
+  --color-focus: #1A1410;        /* NEW: focus ring (ink) — 2px ring + 2px offset, see .focus-ring */
+
+  /* FIXED: the same in both themes, because what sits on them does not change. Light values; the dark block below does not touch them (a test enforces that). */
+  --color-on-ember: #1A1410;     /* text/icons ON the ember fill: ink, 5.9:1. Never text-ink there: ink turns light in dark mode, and light on orange is 3.1:1 */
+  --color-band: #1A1410;         /* dark bands (footer, CTA sections) in light mode; the dark theme gives it its own value, see below */
+  --color-on-band: #FFF8F0;      /* text on a band: 16.7:1 on the light-mode band */
+  --color-danger-solid: #B3261E; /* destructive button fill, with --color-on-solid text: 6.5:1 */
+  --color-ember-solid: #B83B08;  /* checked-checkbox fill, with --color-on-solid: 5.4:1 */
+  --color-on-solid: #FFFFFF;
+  --color-scrim: rgb(26 20 16 / 0.45); /* dialog backdrop; stronger in the dark theme */
+
+  /* Motion (UI-02). Everything that animates reads these; prefers-reduced-motion shortens them to nothing at the end of this file. */
+  --duration-pop: 180ms;         /* toast, popover */
+  --duration-sheet: 200ms;       /* bottom sheet */
+
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif; /* headings only (@fontsource-variable family name first). Vietnamese verified: latin + latin-ext + vietnamese subsets cover every tested diacritic.
+     DISPLAY TYPE RULE (NEW-80, DES-02): line-height >= 1.15 for Fraunces headings (clean at 64 px with ẤẦẨẪẬ ỔỖỘ ỨỪỬỮỰ ẾỀỂỄỆ), >= 1.25 for all-caps or any text set tighter than 1.15 elsewhere;
+     never overflow:hidden / truncate / line-clamp on a heading or its wrapper (stacked diacritics would be cut). scripts/display-type.test.mjs enforces it. */
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;       /* UI + body; load the latin, latin-ext AND vietnamese subsets (each holds different glyphs) */
+
+  --radius-control: 0.875rem;    /* buttons, inputs (14px) */
+  --radius-card: 1rem;           /* cards (16px); large panels 1.25-2rem */
+  --radius-pill: 999px;
+
+  --shadow-sheet: 0 24px 64px -24px rgb(26 20 16 / 0.45);   /* modal dialog */
+  --shadow-menu: 0 24px 48px -24px rgb(26 20 16 / 0.4);     /* dropdown / account menu */
+  --shadow-toast: 0 12px 32px -16px rgb(26 20 16 / 0.5);    /* toasts */
+}
+
+/* Light is the default and lives in @theme above. --glass-rgb is a plain variable (not a colour token), so it is declared here. */
+:root {
+  color-scheme: light;
+  --glass-rgb: 255 248 240;      /* = --color-cream */
+}
+
+/* DARK THEME (UI-02). The values are written twice, once for "the system says dark and nobody forced light", once for "forced dark";
+   scripts/theme-tokens.test.mjs fails if the two blocks ever differ. Unlayered, so they beat Tailwind's layered theme variables. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-cream: #16110E;        /* page background; ink 16.3:1 */
+    --color-surface: #221B17;      /* cards, inputs: raised above the page; ink 14.8:1 */
+    --color-sunken: #100C0A;       /* wells: recessed below both; ink 16.9:1 */
+    --color-ink: #F6EEE4;          /* text */
+    --color-muted: #B8AA9E;        /* secondary text: 8.3:1 on the page, 7.5:1 on a card */
+    --color-line: #3A2F29;         /* decorative hairlines only, like the light one */
+    --color-line-strong: #8C7C6F;  /* control boundaries: 4.2:1 on a card (needs 3:1) */
+    --color-ember-deep: #FF9466;   /* orange TEXT on dark: 7.8:1 on a card, 7.1:1 on ember-soft. The ember fill itself is unchanged */
+    --color-ember-soft: #3B1D10;
+    --color-warn-soft: #3A2E0B;
+    --color-warn-ink: #FFD875;     /* 9.7:1 */
+    --color-success: #6FD08F;
+    --color-success-soft: #14301F;
+    --color-danger: #FF8F86;
+    --color-danger-soft: #431815;
+    --color-info: #8FC1F2;
+    --color-info-soft: #14283D;
+    --color-focus: #F6EEE4;
+    --color-band: #2B221C;         /* footer/CTA band: a step above the page so it still reads as a band */
+    --color-scrim: rgb(0 0 0 / 0.65);
+    --glass-rgb: 22 17 14;         /* = --color-cream, for the glass utility */
+    --shadow-sheet: 0 24px 64px -24px rgb(0 0 0 / 0.7);
+    --shadow-menu: 0 24px 48px -24px rgb(0 0 0 / 0.65);
+    --shadow-toast: 0 12px 32px -16px rgb(0 0 0 / 0.75);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-cream: #16110E;        /* page background; ink 16.3:1 */
+  --color-surface: #221B17;      /* cards, inputs: raised above the page; ink 14.8:1 */
+  --color-sunken: #100C0A;       /* wells: recessed below both; ink 16.9:1 */
+  --color-ink: #F6EEE4;          /* text */
+  --color-muted: #B8AA9E;        /* secondary text: 8.3:1 on the page, 7.5:1 on a card */
+  --color-line: #3A2F29;         /* decorative hairlines only, like the light one */
+  --color-line-strong: #8C7C6F;  /* control boundaries: 4.2:1 on a card (needs 3:1) */
+  --color-ember-deep: #FF9466;   /* orange TEXT on dark: 7.8:1 on a card, 7.1:1 on ember-soft. The ember fill itself is unchanged */
+  --color-ember-soft: #3B1D10;
+  --color-warn-soft: #3A2E0B;
+  --color-warn-ink: #FFD875;     /* 9.7:1 */
+  --color-success: #6FD08F;
+  --color-success-soft: #14301F;
+  --color-danger: #FF8F86;
+  --color-danger-soft: #431815;
+  --color-info: #8FC1F2;
+  --color-info-soft: #14283D;
+  --color-focus: #F6EEE4;
+  --color-band: #2B221C;         /* footer/CTA band: a step above the page so it still reads as a band */
+  --color-scrim: rgb(0 0 0 / 0.65);
+  --glass-rgb: 22 17 14;         /* = --color-cream, for the glass utility */
+  --shadow-sheet: 0 24px 64px -24px rgb(0 0 0 / 0.7);
+  --shadow-menu: 0 24px 48px -24px rgb(0 0 0 / 0.65);
+  --shadow-toast: 0 12px 32px -16px rgb(0 0 0 / 0.75);
+}
+
+/* Floating chrome only (header, bottom nav, sticky apply/summary bar, filter sheet).
+   Never on cards, forms, tables or reading text. Solid fallbacks are mandatory.
+   Tailwind v4 rejects a nested/duplicate @utility ("`@utility` cannot be nested"), so the
+   @supports / @media fallbacks live INSIDE the single utility. Verified to compile on tailwindcss 4.3.5. */
+@utility glass {
+  background: rgb(var(--glass-rgb) / 0.94);
+  border: 1px solid var(--color-line);
+  /* 0.88, not lighter: the mobile nav's small muted labels measured 3.6:1 over a black backdrop and 3.8:1 over the footer's ink band at 0.72 (DES-08);
+     at 0.88 the worst case is above 5:1. scripts/glass-contrast.test.mjs and scripts/glass-check.py keep it that way. Text allowed on glass: ink, muted. --glass-rgb is the page background as three numbers (below), so the glass follows the theme. */
+  @supports (backdrop-filter: blur(1px)) {
+    background: rgb(var(--glass-rgb) / 0.88);
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-cream);
+    backdrop-filter: none;
+  }
+}
+
+/* UI-03: long reading text (job description, requirements, company blurb, admin inbox messages, rating comments). The measure is set in ch,
+   but Vietnamese text sets about 1.4 characters per ch (the "0" that defines ch is wider than the average letter and space), so 50ch is about
+   65 characters per line (measured on rendered text by scripts/reading-check.py: median 65, longest 70; 68ch gave 82-94, far too long).
+   Line-height 1.75 leaves room for stacked diacritics (>= 1.5 for body text).
+   No hyphenation (Vietnamese is not hyphenated); long URLs or pasted strings wrap instead of overflowing a phone screen. Display type keeps its own rule (NEW-80). */
+@utility reading {
+  max-width: 50ch;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  hyphens: manual;
+}
+
+/* NEW: one visible focus style for every interactive element (keyboard only). */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* The dark band (footer, CTA) is ink in light mode, the same colour as the ring: inside a band the ring takes the light value (UI-16). */
+.bg-band {
+  --color-focus: #F6EEE4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Unlayered on purpose: beats the layered Tailwind utilities (animate-*, transition-*) without !important. */
+  *, ::before, ::after { animation-duration: 0.01ms; transition-duration: 0.01ms; scroll-behavior: auto; }
+}

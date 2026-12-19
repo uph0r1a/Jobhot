@@ -1,0 +1,27 @@
+# The contract of deploy/ops.sh (its header) with stand-in services: db, one-shot migrate, api, proxy. Used by scripts/test-ops-compose.sh only.
+name: jobhot-standin
+services:
+  db:
+    image: jobhot-standin:${JOBHOT_TAG}
+    environment: { ROLE: db, PORT: '3306', MODE: ok }
+    healthcheck: { test: ['CMD', 'python3', '-c', 'import urllib.request as u;u.urlopen("http://localhost:3306/health/ready",timeout=2)'], interval: 2s, timeout: 3s, retries: 10 }
+    volumes: [dbdata:/data]
+  migrate:
+    image: jobhot-standin:${JOBHOT_TAG}
+    environment: { ROLE: migrate }
+    depends_on: { db: { condition: service_healthy } }
+    volumes: [dbdata:/data]
+    restart: 'no'
+  api:
+    image: jobhot-standin:${JOBHOT_TAG}
+    environment: { ROLE: api }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck: { test: ['CMD', 'python3', '-c', 'import urllib.request as u;u.urlopen("http://localhost:8080/health/ready",timeout=2)'], interval: 2s, timeout: 3s, retries: 4 }
+    restart: unless-stopped
+  proxy:
+    image: jobhot-standin:${JOBHOT_TAG}
+    environment: { ROLE: proxy, PORT: '8000' }
+    ports: ['127.0.0.1:${STANDIN_PORT:-18080}:8000']
+    depends_on: { api: { condition: service_healthy } }
+    healthcheck: { test: ['CMD', 'python3', '-c', 'import urllib.request as u;u.urlopen("http://localhost:8000/health/ready",timeout=2)'], interval: 2s, timeout: 3s, retries: 5 }
+volumes: { dbdata: {} }

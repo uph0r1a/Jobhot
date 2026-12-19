@@ -1,0 +1,27 @@
+# Development additions (DEP-03): `docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml --env-file <file> up`.
+# Builds the images from this checkout instead of pulling them, publishes the database on 127.0.0.1 only, and adds Mailpit (SMTP on 1025, inbox on http://127.0.0.1:8025)
+# so the password-reset e-mail can be read. Point the env file at it: Email__Smtp__Host=mailpit, Email__Smtp__Port=1025, Email__Smtp__EnableSsl=false, any User/Password.
+# The API still starts as Production (its checks stay on); only the mail goes to Mailpit. Hot reload is `npm run dev` and `dotnet watch`, outside Docker (docs/configuration.md).
+services:
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: jobhot-api:${JOBHOT_TAG:-dev}
+  proxy:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: jobhot-web:${JOBHOT_TAG:-dev}
+    ports: !override
+      - '127.0.0.1:8080:80'
+  db:
+    ports:
+      - '127.0.0.1:3306:3306'
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:1025:1025'
+    networks: [internal]
+    restart: unless-stopped

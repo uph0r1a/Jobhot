@@ -1,0 +1,162 @@
+# The production reverse proxy (DEP-17, DEP-04): one domain, automatic https, SPA fallback, API routing, security headers incl. a real CSP, request-size limits.
+#
+# Shape (docs/decisions/ADR-frontend-host.md, option A): one domain, one origin.
+#   /api/*               -> the ASP.NET Core API (REST, /api/v1/...)
+#   /assets/*            -> fingerprinted build files: cached for a year, a missing file is a real 404
+#   everything else      -> the Vite build, with the SPA fallback to index.html (so a refresh on /jobs/12 works)
+#
+# Settings (environment variables, defaults in braces):
+#   SITE_ADDRESS   {:80}            the domain, e.g. jobhot.example (Caddy then gets and renews a certificate); a bare port for local runs
+#   API_UPSTREAM   {api:8080}       host:port of the API inside the compose network (the API publishes no port)
+#   WEB_ROOT       {/srv}           folder holding the `dist/` build
+#   CADDY_ADMIN    {localhost:2019} Caddy's admin endpoint
+#   HSTS_VALUE     {empty = off}    the Strict-Transport-Security value, e.g. max-age=300. Leave empty until https is verified (DEP-11,
+#                                   docs/domain-dns-tls-mail.md); it is only ever sent over https
+#   CSP_CONNECT_SRC {empty}         extra origins the page may call with fetch (e.g. https://api.jobhot.example when the API is on another host); same-origin is always allowed
+#   CADDY_CONF_DIR {/etc/caddy/conf.d} folder of optional *.caddy files imported into the site block. Empty on stock Caddy. The custom image
+#                                   (deploy/caddy/Dockerfile) puts ratelimit.caddy here: proxy-level rate limits for the sign-in routes
+#   CSP_REPORT_ONLY {empty = enforce} any value switches the CSP to Content-Security-Policy-Report-Only: browsers log violations but block nothing. Use it for the first deploy
+#                                   of a changed policy, then unset it
+#
+#   MAINTENANCE_DIR {/maintenance} folder the proxy looks in for a file called `on`. While it exists every request gets the 503 page /etc/caddy/maintenance.html (DEP-10).
+#                                   `make maintenance ENV=prod MODE=on|off` creates and removes the file; no restart is needed, Caddy looks at each request
+#   MAINTENANCE_PAGE_DIR {/etc/caddy} folder holding maintenance.html (only the smoke test changes it)
+#
+# Check it without a server: `python3 scripts/smoke-caddy.py` (needs the caddy binary and `npm run build`).
+{
+	admin {$CADDY_ADMIN:localhost:2019}
+
+	# Slow-client limits (DEP-04): a client that dribbles its request headers in is cut after 10 s, an idle keep-alive connection after 2 min.
+	# No read_body/write limit on purpose: a 16 MB CV upload on a slow phone connection must be able to finish.
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+# Content-Security-Policy (SEC-18, DEP-04). The page is a Vite build: every script and stylesheet is a same-origin file (scripts/check-csp.mjs fails the build when
+# that stops being true), fonts are self-hosted, the API is same-origin. What is deliberately allowed beyond 'self':
+#   img-src data: blob: https:   avatars are served by the API as same-origin /api/v1/avatars/... files (older rows may still hold data: URIs), company logos may be any https URL until the app stores them itself (SEC-12); images cannot run code
+#   frame-src google.com/maps/   the map on /contact (src/pages/Contact.tsx)
+# No 'unsafe-inline' and no 'unsafe-eval' anywhere. `?` means "only when the upstream did not set one", so the API's own policy on a CV download is kept.
+(csp) {
+	@csp_enforce expression `{env.CSP_REPORT_ONLY} == ''`
+	@csp_observe expression `{env.CSP_REPORT_ONLY} != ''`
+	header @csp_enforce ?Content-Security-Policy "{args[0]}"
+	header @csp_observe ?Content-Security-Policy-Report-Only "{args[0]}"
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Access log (DEP-10): one JSON line per request on stdout (docker logs, rotated by the compose logging options). It keeps method, path, status, size and time,
+	# which is what the monitor (deploy/monitor.sh) counts 5xx from. It does NOT keep the visitor: client addresses are cut to /24 (IPv4) and /56 (IPv6), and
+	# every request and response header (cookies, Authorization, User-Agent) is dropped.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 56
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 56
+				}
+				request>remote_port delete
+				request>headers delete
+				request>tls delete
+				resp_headers delete
+			}
+		}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()"
+		Cross-Origin-Opener-Policy same-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	import csp "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' {$CSP_CONNECT_SRC:}; frame-src https://www.google.com/maps/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'"
+
+	# HSTS (DEP-11): off until HSTS_VALUE is set, and only sent on https responses. Turn it on in steps, see docs/domain-dns-tls-mail.md.
+	@hsts expression `{env.HSTS_VALUE} != '' && {http.request.scheme} == 'https'`
+	header @hsts Strict-Transport-Security "{env.HSTS_VALUE}"
+
+	# Optional site-level snippets (DEP-04): rate_limit for the sign-in routes lives here, because stock Caddy cannot parse the directive.
+	# An empty or missing folder is fine (Caddy only logs a warning), so the same Caddyfile runs on the stock image and on the custom one.
+	import {$CADDY_CONF_DIR:/etc/caddy/conf.d}/*.caddy
+
+	# Maintenance mode (DEP-10): while the file `on` exists in MAINTENANCE_DIR, everything gets the 503 page, whatever the API is doing. This handle is first on purpose.
+	# The page has inline styles, which the site's CSP forbids, so this response carries its own, much narrower policy.
+	@maintenance file {
+		root {$MAINTENANCE_DIR:/maintenance}
+		try_files /on
+	}
+	handle @maintenance {
+		header Cache-Control "no-store"
+		header Retry-After "900"
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
+		root * {$MAINTENANCE_PAGE_DIR:/etc/caddy}
+		rewrite * /maintenance.html
+		file_server {
+			status 503
+		}
+	}
+
+	# The one public health URL (DEP-10): for an external uptime check. It is the API's /health/ready (the database must answer), reduced to a status code and one word:
+	# 200 Healthy, 503 Unhealthy. /health/live and the rest of /health/* stay hidden.
+	handle /healthz {
+		rewrite * /health/ready
+		header Cache-Control "no-store"
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+
+	# Health endpoints are for the orchestrator, never the public.
+	handle /health/* {
+		respond 404
+	}
+
+	# Request-size limits that match the API's own (NEW-15): Kestrel allows 1 MB everywhere except the profile, which carries an inline CV (16 MB, ADR 0001).
+	# The proxy refuses the rest early, before the API reads a byte. Caddy sets X-Forwarded-For/-Proto; the API trusts this proxy by address or secret (NEW-133).
+	# Rate limits for the sign-in routes: the API's own (SEC-06: 10 requests a minute per client address, tuned in appsettings) always applies; the proxy adds a
+	# coarser one (30 a minute) when the custom image is used (deploy/caddy/), because stock Caddy has no rate limiter.
+	handle /api/v1/me/profile {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+
+	handle /server/* {
+		respond 404
+	}
+
+	# Fingerprinted build output: immutable, and no SPA fallback (a stale deploy must not answer a script URL with HTML).
+	handle /assets/* {
+		root * {$WEB_ROOT:/srv}
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# The SPA: real files first (favicon, manifest, robots.txt), anything else is a client route.
+	handle {
+		root * {$WEB_ROOT:/srv}
+		header Cache-Control "public, max-age=0, must-revalidate"
+		try_files {path} /index.html
+		file_server
+	}
+}

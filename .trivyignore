@@ -1,0 +1,3 @@
+# Reviewed exceptions for scripts/scan-images.sh (DEP-12). One per line: <CVE id> exp:<YYYY-MM-DD>, with a comment above it saying what it is, why it does not
+# apply or cannot be fixed yet, who looked and when. Trivy stops ignoring a line on its expiry date, so every exception comes back for a decision.
+# (none yet)

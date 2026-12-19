@@ -1,0 +1,109 @@
+using System.Text.Encodings.Web;
+using JobHot.Api.Cli;
+using JobHot.Api.Endpoints;
+using JobHot.Api.ErrorTracking;
+using JobHot.Api.Infrastructure;
+using JobHot.Api.Legacy;
+using JobHot.Application.Abstractions;
+using JobHot.Application.Admin;
+using JobHot.Application.Auth;
+using JobHot.Application.Categories;
+using JobHot.Application.Employer;
+using JobHot.Application.Feedback;
+using JobHot.Application.Files;
+using JobHot.Application.Jobs;
+using JobHot.Application.Seeker;
+using JobHot.Infrastructure;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.DataProtection;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+    options.Limits.MaxRequestBodySize = 1024 * 1024; // endpoints that carry inline avatars / CVs raise it individually (SEC-12)
+});
+
+var configuration = builder.Configuration;
+
+// `Section__Key_FILE=/run/secrets/x` reads a secret from a file (Docker / Compose secrets), then the API refuses to start outside Development
+// on a missing or placeholder required value (DEP-05). The operator commands need only the database and the hash key.
+configuration.AddFileSecrets();
+StartupConfiguration.EnsureValid(configuration, builder.Environment, AdminCommand.IsRequested(args) ? StartupChecks.Operator : StartupChecks.Server);
+
+builder.Services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.Section));
+builder.Services.Configure<RateLimitOptions>(configuration.GetSection(RateLimitOptions.Section));
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
+
+// Application services (the composition root lives here so the Application project stays framework-free).
+builder.Services.AddScoped<JobQueryService>();
+builder.Services.AddScoped<CategoryQueryService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AccountAccessService>();
+builder.Services.AddScoped<SeekerService>();
+builder.Services.AddScoped<EmployerService>();
+builder.Services.AddScoped<FeedbackService>();
+builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<AdminBootstrapService>();
+builder.Services.AddScoped<PasswordResetService>();
+builder.Services.AddScoped<FileStore>();
+builder.Services.AddScoped<AvatarService>();
+builder.Services.AddSingleton<ISecretGenerator, CryptoSecretGenerator>();
+builder.Services.AddSingleton<PasswordTimingDecoy>();
+builder.Services.AddInfrastructure(configuration, builder.Environment);
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddJobHotErrorTracking(configuration); // DEP-22: off while ErrorTracking:Dsn is empty
+builder.Services.AddSingleton<AccessTokenIssuer>();
+
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("JobHot");
+if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+{
+    // Persist the key ring so issued tokens survive restarts and are shared by every instance behind a load balancer.
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
+
+builder.Services
+    .AddAuthentication(BearerTokenDefaults.AuthenticationScheme)
+    .AddBearerToken();
+
+// Roles are checked per endpoint with RequireRole(...), which asks the database — see CurrentUser.cs.
+builder.Services.AddAuthorization();
+
+// CORS (only for a UI on a different origin, VER-02) and forwarded headers (NEW-133 / NEW-135) validate their settings here, so a typo stops the start-up.
+builder.Services.AddJobHotCors(configuration, builder.Environment);
+
+builder.Services.AddJobHotRateLimiting();
+builder.Services.AddProblemDetails();
+
+builder.Services.AddJobHotForwardedHeaders(configuration);
+
+var app = builder.Build();
+
+// Operator commands (GO-06): `dotnet JobHot.Api.dll admin create --email …` runs instead of the web server and exits.
+if (AdminCommand.IsRequested(args))
+{
+    Environment.ExitCode = await AdminCommand.RunAsync(app.Services, args, Console.Out, Console.Error, CancellationToken.None);
+    return;
+}
+
+app.UseJobHotForwardedHeaders();
+
+app.UseJobHotExceptionHandler();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseApiSecurityHeaders();
+app.UseJobHotCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
+app.MapV1();
+app.MapLegacy();
+
+app.Run();
+
+// Exposed for WebApplicationFactory-based integration tests.
+public partial class Program;

@@ -1,0 +1,183 @@
+# The production stack (DEP-03): proxy (Caddy + the built front end), api (ASP.NET Core), db (MariaDB) and the one-shot migrate. Staging and prod use this same file
+# as two compose projects (jobhot-staging, jobhot-prod; deploy/ops.sh sets the name), each with its own env file, volumes and network.
+#
+#   make deploy ENV=staging TAG=<tag>        (deploy/ops.sh; the contract it expects is the header of that script)
+#
+# Values come from deploy/<env>.env (mode 600, never committed): start from .env.example and uncomment what is listed in "Required in the env file" below. Compose reads
+# it for interpolation only; a service gets exactly the variables written here, so the API never sees MARIADB_ROOT_PASSWORD. A `$` inside a value must be written `$$`.
+# Anything not listed (tuning such as RateLimiting__*, Cors__*) goes in an optional deploy/docker-compose.<env>.yml that ops.sh layers on top.
+# Staging ALWAYS has that file (deploy/docker-compose.staging.yml, DEP-15): fake mail through Mailpit and ASPNETCORE_ENVIRONMENT=Staging; ops.sh refuses to deploy staging without it.
+#
+# Required in the env file: SITE_ADDRESS, MARIADB_ROOT_PASSWORD, MARIADB_USER, MARIADB_PASSWORD, ConnectionStrings__JobHot, Security__HashKey, Email__Smtp__Host/User/Password/
+# FromAddress/SiteUrl. Optional: JOBHOT_REGISTRY (image prefix, e.g. ghcr.io/owner/), HSTS_VALUE, CSP_REPORT_ONLY, CSP_CONNECT_SRC, Email__Smtp__Port/EnableSsl/FromName,
+# Auth__AccessTokenMinutes, AllowedHosts, NET_SUBNET (default 172.28.0.0/16; give the second project on a host a different one).
+#
+# What it guarantees (scripts/compose-files.test.mjs checks each): only the proxy publishes ports (80, 443); db and api publish none; every service restarts unless stopped and
+# has a healthcheck (migrate excepted: it exits); api starts after migrate succeeded and db is healthy; the proxy starts after the api is healthy; named volumes for the
+# database, uploaded files, the key ring and Caddy's certificates; resource limits on every long-running service.
+# The API connects as MARIADB_USER, which the migrate service leaves with SELECT, INSERT, UPDATE, DELETE on jobhot and nothing else (DEP-06; scripts/check-migrate.sh).
+# Hardening (DEP-12, docs/server-hardening.md section 3): every service drops ALL Linux capabilities and adds back only what it needs, cannot gain privileges (no-new-privileges),
+# has a process limit and rotated logs; api, proxy and migrate also have a read-only root filesystem (only /tmp and the named volumes are writable). The API image runs as a
+# non-root user. Caddy and MariaDB start as root inside their containers (MariaDB drops to its own user at once) with the few capabilities listed on them; why they are not
+# non-root, and what is left, is written in docs/server-hardening.md. scripts/compose-files.test.mjs checks each of these.
+# NOT run against the real images yet (they have not been built or pushed: DEP-08, DEP-20, DEP-19); scripts/test-ops-compose.sh runs the same ops.sh contract with stand-ins.
+
+x-restart: &restart
+  restart: unless-stopped
+
+# Applied to every service (DEP-12). Capabilities a service needs are added back on that service with cap_add.
+x-hardened: &hardened
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  db:
+    <<: [*restart, *hardened]
+    image: mariadb:10.11
+    # The entrypoint starts as root, fixes the ownership of the data directory and then drops to the mysql user: that needs exactly these five, nothing else.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    pids_limit: 512
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in the env file}
+      MARIADB_DATABASE: jobhot
+      # No MARIADB_USER here on purpose: the image would give that account ALL rights on jobhot. The migrate service creates the API's account and grants it
+      # SELECT, INSERT, UPDATE, DELETE only (DEP-06).
+      MARIADB_AUTO_UPGRADE: '1'
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [internal]
+    mem_limit: 1g
+    cpus: 1.0
+
+  migrate:
+    <<: *hardened
+    image: mariadb:10.11
+    read_only: true
+    tmpfs: ['/tmp']
+    # Root inside the container, but without DAC_OVERRIDE: this one only lets it READ the mounted scripts whatever mode the checkout gave them.
+    cap_add: [DAC_READ_SEARCH]
+    entrypoint: ['bash', '/migrate/migrate.sh']
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: jobhot
+      # The API's account (must match ConnectionStrings__JobHot): created or narrowed to SELECT, INSERT, UPDATE, DELETE on jobhot after the patches, on every deploy.
+      MARIADB_USER: ${MARIADB_USER:?set MARIADB_USER in the env file}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in the env file}
+      DB_HOST: db
+    volumes:
+      - ./migrate/migrate.sh:/migrate/migrate.sh:ro
+      - ./migrate/schema.sql:/migrate/schema.sql:ro
+      - ../backend/db:/migrate/patches:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+    networks: [internal]
+    mem_limit: 256m
+
+  api:
+    <<: [*restart, *hardened]
+    read_only: true
+    tmpfs: ['/tmp']
+    image: ${JOBHOT_REGISTRY:-}jobhot-api:${JOBHOT_TAG:?JOBHOT_TAG is set by deploy/ops.sh (TAG=...)}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      # No diagnostics socket in /tmp: nothing here needs to attach a debugger to the running API.
+      DOTNET_EnableDiagnostics: '0'
+      ConnectionStrings__JobHot: ${ConnectionStrings__JobHot:?set ConnectionStrings__JobHot in the env file}
+      Security__HashKey: ${Security__HashKey:?set Security__HashKey in the env file}
+      DataProtection__KeysPath: /var/lib/jobhot/keys
+      Storage__Path: /var/lib/jobhot/files
+      Email__Smtp__Host: ${Email__Smtp__Host:?set Email__Smtp__Host in the env file}
+      Email__Smtp__Port: ${Email__Smtp__Port:-587}
+      Email__Smtp__EnableSsl: ${Email__Smtp__EnableSsl:-true}
+      Email__Smtp__User: ${Email__Smtp__User:?set Email__Smtp__User in the env file}
+      Email__Smtp__Password: ${Email__Smtp__Password:?set Email__Smtp__Password in the env file}
+      Email__Smtp__FromAddress: ${Email__Smtp__FromAddress:?set Email__Smtp__FromAddress in the env file}
+      Email__Smtp__FromName: ${Email__Smtp__FromName:-JobHot}
+      Email__Smtp__SiteUrl: ${Email__Smtp__SiteUrl:?set Email__Smtp__SiteUrl in the env file}
+      Auth__AccessTokenMinutes: ${Auth__AccessTokenMinutes:-480}
+      AllowedHosts: ${AllowedHosts:-*}
+      # Error tracking (DEP-22, docs/error-tracking.md): empty DSN = off. The release is the tag being deployed, so the tracker can say "first seen in release X".
+      ErrorTracking__Dsn: ${ErrorTracking__Dsn:-}
+      ErrorTracking__Release: ${JOBHOT_TAG}
+      # The proxy is the only thing that talks to the API: believe its forwarded address, and nothing else (the network is the one defined below).
+      ForwardedHeaders__Enabled: 'true'
+      ForwardedHeaders__KnownNetworks__0: ${NET_SUBNET:-172.28.0.0/16}
+      ForwardedHeaders__ForwardLimit: '1'
+    volumes:
+      - api-keys:/var/lib/jobhot/keys
+      - api-files:/var/lib/jobhot/files
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # The health check is the image's own HEALTHCHECK (backend/Dockerfile: /health/ready, the database must answer).
+    networks: [internal]
+    mem_limit: 768m
+    cpus: 1.0
+
+  proxy:
+    <<: [*restart, *hardened]
+    read_only: true
+    tmpfs: ['/tmp']
+    # Ports 80 and 443 are below 1024: this is the one capability that allows it. (Docker already lets container processes bind them, net.ipv4.ip_unprivileged_port_start=0, checked on a real daemon
+    # with every capability dropped; the capability stays for engines that do not, and costs nothing.) Caddy writes only to /data (certificates) and /config, which are volumes.
+    cap_add: [NET_BIND_SERVICE]
+    image: ${JOBHOT_REGISTRY:-}jobhot-web:${JOBHOT_TAG}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS (the domain) in the env file}
+      API_UPSTREAM: api:8080
+      HSTS_VALUE: ${HSTS_VALUE:-}
+      CSP_REPORT_ONLY: ${CSP_REPORT_ONLY:-}
+      CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+      # Maintenance mode (DEP-10): deploy/ops.sh sets MAINTENANCE_DIR to deploy/.state/maintenance-<env>; a file called `on` in it switches the 503 page on.
+      - ${MAINTENANCE_DIR:-./.state/maintenance}:/maintenance:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    # Caddy's admin endpoint answers on localhost inside the container (deploy/Caddyfile: CADDY_ADMIN). The Caddyfile hides /health/* on purpose, so it is not used here.
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:2019/config/']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks: [internal]
+    mem_limit: 256m
+    cpus: 0.5
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: ${NET_SUBNET:-172.28.0.0/16}
+
+volumes:
+  db-data:
+  api-keys:
+  api-files:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,18 @@
+# Proxy-level rate limits for the sign-in routes (DEP-04). Imported by deploy/Caddyfile from CADDY_CONF_DIR (default /etc/caddy/conf.d);
+# stock Caddy has no `rate_limit` directive, so this file is only installed by the custom image in deploy/caddy/Dockerfile.
+# It is the outer, coarse layer: the API has its own, stricter limit per client address (SEC-06: 10 a minute, `RateLimiting:*`), and it
+# sees the real address behind this proxy (NEW-133). Two layers mean a flood is cut here before it costs the API a request.
+#
+# Syntax checked against github.com/mholt/caddy-ratelimit at the commit pinned in deploy/caddy/Dockerfile (caddyfile.go): `rate_limit`
+# registers itself before `basic_auth`, i.e. ahead of every `handle` block of the Caddyfile, so no `order` line is needed.
+# `{client_ip}` is the address Caddy resolved for the request (trusted_proxies applied when this proxy is not the edge).
+rate_limit {
+	zone auth {
+		key    {client_ip}
+		events 30
+		window 1m
+		match {
+			path /api/v1/auth/*
+		}
+	}
+}

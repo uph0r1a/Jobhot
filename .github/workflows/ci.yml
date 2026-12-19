@@ -1,0 +1,343 @@
+# Hard gates (AGENTS.md / TODO §A.4). A red job blocks the merge; fix the code, never weaken the gate.
+# Run the same checks locally with `scripts/check.sh`.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Front end (typecheck, lint, format, test, build, audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      # The logic of deploy/ops.sh (DEP-09) against a stand-in docker: guards, prod gates, release history, rollback.  No Docker host needed.
+      - run: bash scripts/test-ops.sh
+      # DEP-07: the off-server backup and the restore drill (bundle, encryption to a public key, upload, alerts, tamper checks) against a stand-in database and a throw-away gpg key.
+      - run: bash scripts/backup-offsite.test.sh
+      # The same script through the real `docker compose` with stand-in services (DEP-09): up --wait, depends_on, one-shot migrate, automatic rollback. Pulls python:3.13-slim.
+      - run: bash scripts/test-ops-compose.sh
+      # DEP-14: the smoke-test script against a local stand-in site (good site passes, each kind of broken site fails).
+      - run: bash scripts/smoke-deploy.test.sh
+      - run: npm run build
+      # The built app has to fit the Content-Security-Policy of deploy/Caddyfile (no inline script/style, no new external host): SEC-18, DEP-04.
+      - run: node scripts/check-csp.mjs
+      # No console output or debugger statements in the production bundle (SEC-25, DEP-02).
+      - run: node scripts/check-no-console.mjs
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+
+  proxy:
+    name: Proxy and browser (real Caddy and real Chromium, CSP, glass fallbacks and contrast)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Caddy 2.10.0, checked against the release's published checksum before it is trusted.
+      - name: Install Caddy
+        run: |
+          curl -sSL -o caddy.tgz https://github.com/caddyserver/caddy/releases/download/v2.10.0/caddy_2.10.0_linux_amd64.tar.gz
+          echo "43f22cf5b4dffb123c3c984023f0817f44d9ace93749d64cfffe124016595722  caddy.tgz" | sha256sum -c -
+          tar xzf caddy.tgz caddy && sudo mv caddy /usr/local/bin/caddy && caddy version
+      - run: python3 scripts/smoke-caddy.py
+      - run: pip install playwright pillow && playwright install --with-deps chromium
+      # Opens every public route under the enforced production CSP and fails on any violation (DEP-04, SEC-18).
+      - run: python3 scripts/csp-browser-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+      # The glass header / bottom nav / apply bar (DES-08): solid with prefers-reduced-transparency and without backdrop-filter, text contrast measured on rendered pixels.
+      - run: python3 scripts/glass-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+      # The dialog / account menu / toast shadows resolve to the design tokens, in light and dark, and are really painted (UI-19).
+      - run: python3 scripts/shadow-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+      # Long text (job description, inbox message, rating comment) keeps 45-75 characters per line, line-height >= 1.5 and no sideways overflow, phone and desktop (UI-03).
+      - run: python3 scripts/reading-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+      # The dark theme on every main route, desktop and phone, switched by attribute and by the system setting (UI-02).
+      - run: python3 scripts/dark-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+
+  visual:
+    name: Visual regression (component gallery photographed in light and dark, desktop and phone, against committed baselines)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # UI-18: builds gallery.html (a second Vite entry, never part of the production build) and compares 68 photos with tests/visual/baselines. Playwright is pinned to the
+      # version that took the baselines: another Chromium can anti-alias text differently (docs/visual-regression.md says what to do when this job is red for that reason).
+      - run: npm run build:gallery
+      - run: pip install playwright==1.63.0 pillow && playwright install --with-deps chromium
+      - run: python3 scripts/visual-check.py --selftest
+      - run: python3 scripts/visual-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-differences
+          path: test-results/visual/
+          if-no-files-found: ignore
+
+  vitals:
+    name: Core Web Vitals on a throttled phone (LCP, CLS, INP; informational)
+    runs-on: ubuntu-latest
+    # Not a gate yet: a shared runner's CPU varies by more than the margin of /jobs (2.3 s against 2.5 s), so a red here may be noise. Read the numbers; make it blocking (delete the
+    # next line) once a few runs show it is stable. docs/performance.md.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: pip install playwright==1.63.0 pillow && playwright install --with-deps chromium
+      - run: python3 scripts/vitals-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+          VITALS_JSON: vitals.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vitals
+          path: vitals.json
+          if-no-files-found: ignore
+
+  web-image:
+    name: Web image (the Dockerfile builds, runs, and serves the SPA with the right headers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Builds the image from the Dockerfile (DEP-02), starts it and checks fallback, cache headers, CSP, hidden paths and what is inside the image.
+      - run: bash scripts/smoke-web-image.sh
+
+  api-image:
+    name: API image (the backend Dockerfile builds, runs against MariaDB, is healthy, non-root, secret-free)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Builds backend/Dockerfile (DEP-01), starts it with a throw-away MariaDB and checks user, health, start-up refusal without config, contents and logs.
+      - run: bash scripts/smoke-api-image.sh
+
+  proxy-image:
+    name: Proxy image (Caddy plus the rate-limit module builds, validates, answers 429 on the 31st sign-in POST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Builds deploy/caddy/Dockerfile (DEP-18: xcaddy fetches the pinned caddy-ratelimit commit), checks list-modules and `caddy validate`, then sends 31 POSTs to the sign-in route.
+      - run: bash scripts/smoke-caddy-image.sh
+
+  image-scan:
+    name: Image scan (no HIGH or CRITICAL finding with a fix in the web, API, proxy and database images)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # DEP-12: Trivy at a pinned, advisory-checked version, run as a container over saved image tarballs. Not the trivy-action (compromised in March 2026): see the header of the script.
+      - run: bash scripts/scan-images.sh
+
+  backend:
+    name: Back end (build with warnings as errors, test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      # TreatWarningsAsErrors is set in backend/Directory.Build.props, so a warning fails the build.
+      - run: dotnet build backend/JobHot.slnx -c Release
+      # Known-vulnerable packages, direct and transitive (SEC-22, GO-02). The build above already fails on high/critical advisories; this lists every level and fails on any.
+      - name: Vulnerable packages
+        run: |
+          dotnet list backend/JobHot.slnx package --vulnerable --include-transitive 2>&1 | tee /tmp/vuln.txt
+          if grep -q "has the following vulnerable packages" /tmp/vuln.txt; then echo "vulnerable packages found: fix them or write the exception into docs/security-review.md"; exit 1; fi
+      - run: dotnet test backend/JobHot.slnx -c Release --no-build
+      # The real HTTP layer (routing, auth, rate limiting, legacy adapter) + Application services on in-memory repositories,
+      # driven over HTTP by a Python script. Needs no database; the EF repositories are not covered by it.
+      - run: bash backend/tests/run-e2e.sh
+
+  database:
+    name: Database patches + EF mapping (MariaDB 10.11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The Ubuntu 24.04 package is MariaDB 10.11, the version ADR 0002 pins. reset-db.sh talks to the local socket as root.
+      - name: Install and start MariaDB
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mariadb-server
+          sudo systemctl start mariadb
+      # Seed + every backend/db/*.sql patch, then: patch 004 twice, dirty data, constraints, UTC, EXPLAIN, and every EF entity property vs a real column.
+      - run: sudo bash scripts/reset-db.sh
+      - run: sudo python3 backend/tests/schema_check.py
+
+  design-sync:
+    name: Design frames in sync (DES-09)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The PR text goes through an environment variable, never interpolated into the script.
+      - run: bash scripts/check-design-sync.sh "origin/$BASE_REF"
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.base_ref }}
+
+  seed:
+    name: Seed import (throwaway MariaDB, latin1 client, row counts, Vietnamese bytes)
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-throwaway
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
+      # Imports the committed server/jobhot.sql the way a fresh clone does and fails on a rejected statement, a wrong row count,
+      # double-encoded Vietnamese or shifted columns (NEW-97, NEW-98, NEW-110). Drops `jobhot` on the service container only.
+      - run: bash scripts/check-seed.sh
+        env:
+          MARIADB_ARGS: -h127.0.0.1 -P3306 -uroot -pci-throwaway
+      # Backup then restore on the same scratch server (DEP-09, DEP-07): unsafe restores are refused, the real one gives back a byte-identical database.
+      - run: bash scripts/check-backup.sh
+        env:
+          MARIADB_ARGS: -h127.0.0.1 -P3306 -uroot -pci-throwaway
+
+  workflows:
+    name: Workflows (actionlint) and the deploy scripts' tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # DEP-08: CD and rollback can only run on GitHub, so their syntax, expressions and shell are linted here with a pinned actionlint, and the server and runner deploy scripts are tested against stand-ins.
+      - run: bash scripts/lint-workflows.sh
+      - run: bash scripts/test-ci-deploy.sh
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  a11y:
+    name: Accessibility (axe, keyboard, focus, reduced motion)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: pip install playwright==1.63.0 pillow && playwright install --with-deps chromium
+      - run: python3 scripts/a11y-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+          A11Y_JSON: a11y.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a11y
+          path: a11y.json
+          if-no-files-found: ignore
+
+  responsive:
+    name: Responsive layout (360 / 768 / 1024 / 1440, touch targets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: pip install playwright==1.63.0 && playwright install --with-deps chromium
+      - run: python3 scripts/responsive-check.py --selftest
+        env:
+          REQUIRE_BROWSER: '1'
+      - run: python3 scripts/responsive-check.py
+        env:
+          REQUIRE_BROWSER: '1'
+          RESP_JSON: responsive.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive
+          path: responsive.json
+          if-no-files-found: ignore

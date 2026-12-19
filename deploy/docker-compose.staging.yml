@@ -1,0 +1,47 @@
+# Staging additions (DEP-15). deploy/ops.sh layers this file on top of deploy/docker-compose.yml when ENV=staging (and refuses to deploy staging without it):
+# the same images and the same compose file as production, plus what makes staging safe to poke at.
+#
+#   - Fake mail: the API's SMTP settings are FORCED to the Mailpit container below, whatever deploy/staging.env says, so staging cannot send a real e-mail to a
+#     real person. Every message lands in Mailpit; read it at http://127.0.0.1:8025 on the staging host (ssh -L 8025:127.0.0.1:8025 <staging host>). The SMTP port
+#     is not published at all: only containers on the staging network can reach it.
+#   - ASPNETCORE_ENVIRONMENT=Staging: every start-up check stays on (only Development skips them), the name tells the logs and people which stack this is.
+#   - Its own database, volumes, key ring and secrets come from the compose project name (jobhot-staging) and deploy/staging.env, never from production's.
+#
+# What deploy/staging.env still has to contain: everything docker-compose.yml lists as required, with STAGING values and dummy mail values. The base file
+# insists on Email__Smtp__Host/User/Password/FromAddress/SiteUrl being set, so give them harmless ones: Host=mailpit, User=staging-mail, Password=<any random>,
+# FromAddress=no-reply@<staging domain>, SiteUrl=https://<staging domain> (https and a real, non-reserved name: the start-up check applies on staging too).
+# MAILPIT_IMAGE (optional) pins another Mailpit image. NOT run against Docker yet: see TEST.md (DEP-15).
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Port: '1025'
+      Email__Smtp__EnableSsl: 'false'
+    depends_on:
+      mailpit:
+        condition: service_healthy
+  mailpit:
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:v1.21}
+    # Same hardening as production (DEP-12): no capabilities, no new privileges, read-only (the inbox lives in memory).
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    read_only: true
+    pids_limit: 128
+    environment:
+      # Accept the dummy credentials the API sends, and keep only the newest messages.
+      MP_SMTP_AUTH_ACCEPT_ANY: '1'
+      MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+      MP_MAX_MESSAGES: '500'
+    ports:
+      - '127.0.0.1:8025:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    networks: [internal]
+    mem_limit: 128m
+    cpus: 0.25

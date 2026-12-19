@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# SEC-26: refuses a commit when the working tree holds a new secret-looking string (scripts/secret-scan.sh). Turn it on once per clone:
+#     git config core.hooksPath .githooks
+# Needs `pip install detect-secrets==1.5.0`; without it the hook says so and lets the commit through (CI's gitleaks scan still runs on the whole history).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! command -v detect-secrets >/dev/null 2>&1; then echo "pre-commit: detect-secrets is not installed, secret scan skipped (pip install detect-secrets==1.5.0)" >&2; exit 0; fi
+bash scripts/secret-scan.sh || { echo "pre-commit: a new secret-looking string was found (above). Remove it and rotate it; if it is a test fixture, run 'bash scripts/secret-scan.sh --update' and review the baseline." >&2; exit 1; }
