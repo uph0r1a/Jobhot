@@ -4,6 +4,8 @@
 > **Decided stack (locked):** back end **PHP → .NET** · front end **JS → TypeScript** (React + Vite + Tailwind CSS v4) · database **MariaDB**. Every agent follows Appendix A and `AGENTS.md`.
 > **Rule for every agent:** after you change any file in the project to finish a task, you **must** update this file in the same change — remove or edit the row you worked on, move a row that is finished in code to `TEST.md` when what is left is a test you cannot run (the owner moves it on to `COMPLETE.md` after the test passes), or straight to `COMPLETE.md` when you ran the verification yourself, add new findings as new rows in the right category (details in `AGENTS.md`).
 
+> **2026-12-19 status audit:** See [scope, evidence and changes](docs/tracker-audit-2026-12-19.md). Unwritten code and failed repository verification stay here even when this session lacks a required tool.
+
 ## How to read this file
 
 - Open items are grouped into 7 categories. Inside each category the rows are sorted **longest to complete → fastest to complete**; ties are ordered by priority (`P0` first), then by ID.
@@ -16,21 +18,21 @@
 
 | Category | Open items |
 |---|---:|
-| [Migration](#mig) | 33 |
-| [Features to add](#feat) | 41 |
+| [Migration](#mig) | 44 |
+| [Features to add](#feat) | 42 |
 | [Bugs & things that need fixing](#bug) | 63 |
-| [Security flaws](#sec) | 28 |
-| [Niche & edge cases to handle](#edge) | 35 |
-| [Quality-of-life improvements](#qol) | 37 |
-| [Practices to adopt](#prac) | 38 |
-| **Total open** | **275** |
+| [Security flaws](#sec) | 31 |
+| [Niche & edge cases to handle](#edge) | 37 |
+| [Quality-of-life improvements](#qol) | 39 |
+| [Practices to adopt](#prac) | 41 |
+| **Total open** | **297** |
 
-Completed and moved to `COMPLETE.md`: **84** items. Finished in code, waiting for your test or decision (`TEST.md`): **91** items.
+Completed and moved to `COMPLETE.md`: **85** items. Finished in code, waiting for your test or decision (`TEST.md`): **78** items.
 
 <a id="mig"></a>
 ## 1. Migration
 
-_Moving the project to the target state: PHP → .NET, JavaScript → TypeScript, old UI → Ember design, local → deployed (deploy, go-live gate, host choice)._ — 33 open.
+_Moving the project to the target state: PHP → .NET, JavaScript → TypeScript, old UI → Ember design, local → deployed (deploy, go-live gate, host choice)._ — 44 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -66,12 +68,23 @@ _Moving the project to the target state: PHP → .NET, JavaScript → TypeScript
 | 30 | `UI-09` | Job detail page | clear apply panel (sticky on mobile), salary/deadline/location facts, company card, related jobs, share/save, structured sections (responsibilities, requirements, benefits), JSON-LD. | M |
 | 31 | `UI-10` | Auth pages | single clean split layout, social sign-in buttons, inline validation, password manager friendly, OTP component with paste + auto-advance, success/failure states. | M |
 | 32 | `UI-14` | System pages (404/403/500, maintenance, consent, privacy, terms) | 404, 403, 500, maintenance, cookie/consent banner, privacy & terms. | M |
-| 33 | `GO-02` | `security-review` shows no FAIL; dependency audits clean | The `security-review` checklist (§2b) shows **no FAIL** rows; `npm audit` and `dotnet list package --vulnerable` are clean or have a written exception. **Re-audited 2026-12-15 against the .NET API and the React front end: `docs/security-review.md`** (16 areas). One FAIL left: **token storage** (the bearer token and the user's name and e-mail are in `localStorage`: `SEC-10`, with `SEC-09` refresh tokens and `NEW-136` cookie readiness; needs API and front-end changes that this environment cannot compile). Everything else is PASS, PASS\* (done in code, real-stack run in `TEST.md`) or PARTIAL (`NEW-14`, `SEC-09`, `NEW-07`). Dependencies: `npm audit` 0 vulnerabilities (run, including dev dependencies); NuGet **not run here**: the build now audits direct and transitive packages (high/critical fail the build) and CI and `scripts/check.sh` run `dotnet list package --vulnerable --include-transitive` (`SEC-22`, `TEST.md`). New guards: `scripts/no-raw-sql.test.mjs`, `scripts/secret-scan.sh`, `JobDetail.test.tsx`. Done when `SEC-10` is done and the NuGet check ran clean (or has an exception written into `docs/security-review.md`). | M |
+| 33 | `GO-02` | `security-review` shows no FAIL; dependency audits clean | The `security-review` checklist (§2b) shows **no FAIL** rows; `npm audit` and `dotnet list package --vulnerable` are clean or have a written exception. **Re-audited 2026-12-15 against the .NET API and the React front end: `docs/security-review.md`** (16 areas). One FAIL left: **token storage** (the bearer token and the user's name and e-mail are in `localStorage`: `SEC-10`, with `SEC-09` refresh tokens and `NEW-136` cookie readiness; needs API and front-end changes that this environment cannot compile). Everything else is PASS, PASS\* (done in code, real-stack run in `TEST.md`) or PARTIAL (`NEW-14`, `SEC-09`, `NEW-07`). Dependencies: `npm audit` 0 vulnerabilities (run, including dev dependencies); NuGet **not run here**: the build now audits direct and transitive packages (high/critical fail the build) and CI and `scripts/check.sh` run `dotnet list package --vulnerable --include-transitive` (`SEC-22`, this TODO). New guards: `scripts/no-raw-sql.test.mjs`, `scripts/secret-scan.sh`, `JobDetail.test.tsx`. Done when `SEC-10` is done and the NuGet check ran clean (or has an exception written into `docs/security-review.md`). | M |
+| 34 | `MIG-09` | Generate and adopt the initial EF Core migration | No tool manifest, EF Design reference or initial EF migration exists. Pin `dotnet-ef`, add the Design dependency, generate and review SQL against the current MariaDB schema, and prove fresh and existing database paths before replacing SQL patches. Update reset/deploy to use a pre-start migration bundle; preserve least-privilege grants and run `scripts/check-migrate.sh`. See ADRs 0002 and 0006. Missing tooling here is a blocker, not evidence of code completion. | M |
+| 35 | `GO-09` | Get the required quality gate green on main | The baseline CI run failed nine jobs. Resolve the tracked backend, seed, proxy, visual, secret-scan and image failures before treating a rerun as sign-off. Do not weaken the gate. | M |
+| 36 | `NEW-142` | Fix the real .NET solution build | Baseline CI failed `dotnet build backend/JobHot.slnx -c Release`. Check annotations for `xUnit2013` and `xUnit2009` in `ProfileFilesTests`, `PasswordResetServiceTests`, `AdminServiceTests` and `FileStoreTests`. Correct the assertions without weakening coverage, then run the real build, test and MariaDB integration checks. The separate database CI job passed; the backend tests did not run in the failed backend job. | M |
+| 37 | `DEP-01` | Verify and fix the API image smoke failure | The API image smoke step failed on main. Obtain the first failure from CI, fix the image or check as indicated, and pass `scripts/smoke-api-image.sh` with its non-root, readiness and secret-free runtime checks. | M |
+| 38 | `DEP-02` | Verify and fix the web image smoke failure | The web image smoke step failed on main. Inspect the first failure and get `scripts/smoke-web-image.sh` green with SPA fallback, headers, caching and no development tooling in the runtime image. | M |
+| 39 | `DEP-18` | Verify and fix the custom Caddy image smoke failure | The proxy-image smoke step failed on main. Diagnose it and get `scripts/smoke-caddy-image.sh` green without dropping runtime or rate-limit checks. | M |
+| 40 | `DEP-19` | Verify and measure the web image | Depends on DEP-02. A green image build and smoke run plus a recorded size are still missing. | M |
+| 41 | `DEP-20` | Verify and measure the API image | Depends on DEP-01. A green image build and smoke run plus a recorded size are still missing. | M |
+| 42 | `UI-18` | Diagnose the failing visual regression job | `scripts/visual-check.py` failed in main CI. Inspect the job output and diff artifact before deciding whether the renderer, the baselines or the UI must change. Require all 76 currently committed baselines to pass and an intentional visual change to fail. | M |
+| 43 | `DEP-23` | Restore the container image scan and pin Trivy by digest | The `image-scan` job failed on main. Determine the first failure and fix it; replace the default Trivy tag in `scripts/scan-images.sh` with a verified digest, rerun CI and the weekly workflow, and review any findings. Real-host hardening acceptance remains DEP-12 in TEST. | M |
+| 44 | `DES-09` | Verify the design-sync check without an owner hand-off | The baseline was a push, so the PR-only job did not run. Add a repeatable repository test using a temporary Git fixture: a framed change fails with no update or note, passes with a frame update, and passes with a valid exemption. Confirm the actual PR job during an authorized PR; this is engineering verification, not an owner decision. | S |
 
 <a id="feat"></a>
 ## 2. Features to add
 
-_New product capabilities and the missing core flows._ — 41 open.
+_New product capabilities and the missing core flows._ — 42 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -116,6 +129,7 @@ _New product capabilities and the missing core flows._ — 41 open.
 | 39 | `FEAT-17` | Share job and print-friendly job page | Share job (copy link / Zalo / Facebook / LinkedIn), print-friendly job page. `P3` | S |
 | 40 | `FEAT-22` | Show site ratings/testimonials | Display site ratings/testimonials properly (currently collected, never shown). `P3` | S |
 | 41 | `NEW-140` | Dark theme: look at it, and add a switch | UI-02 gave the app a dark theme that follows the system (`docs/design/direction.md` §4b) with every colour pair measured, but nobody has seen it: no browser is available to CI or to the agents so far. Open the home page, a job, the login, the contact page (Google's map stays light), the employer and admin dashboards and the CV/profile forms with `<html data-theme="dark">` and fix what looks wrong (images with a light background, the Maps frame, form autofill colours, shadows that vanish on a dark page). Then add a three-way switch (system / light / dark) that sets `data-theme` and remembers the choice in `localStorage` (guarded), without a flash of the wrong theme on load, and re-export the frames in dark. Follow-up of UI-02. `P3` | S |
+| 42 | `NEW-148` | Public company directory by stable employer ID | `Companies.tsx` groups fetched jobs by display name and links to a broad jobs keyword search. Propose a paginated company directory, stable company pages and a company-scoped job query. Preserve the directory rule about active public listings and test employers with identical names. Related to FEAT-07; this is company identity, not job-list paging. | M |
 
 <a id="bug"></a>
 ## 3. Bugs & things that need fixing
@@ -185,13 +199,13 @@ _Defects, data problems and broken or fake behaviour._ — 63 open.
 | 59 | `NEW-113` | Unknown or missing `action` on GET returns `405 "Chi ho tro POST."` | — wrong status (should be 404 for an unknown action, 400 for a missing one), the only message in the API without diacritics, and `X-Powered-By: PHP/8.3.6` is sent on every response (set `expose_php=Off`; part of SEC-18's header work). `P3` | XS |
 | 60 | `NEW-123` | `get-job` parses the id loosely | ✅ `id=1.5` and `id=1;DROP` both return job 1 (PHP `(int)` cast) while `abc` and `0` give 400 and `-1` / a 20-digit number give 404. Not injection (prepared statements) but it makes many URLs serve the same page (SEO duplicates) and hides client bugs. Fix: route constraint `{id:int}` / `int.TryParse`, canonical redirects, 404 for anything else. `P3` **Status 2026-12-14 (.NET API):** `GET /api/v1/jobs/{id:int}` has an `int` route constraint, so `1.5` and `1;DROP` do not match, and the legacy `?action=get-job` goes through `int.TryParse` (`LegacyEndpoint.cs`). **No test** covers either; canonical redirects are not done. Left: harness cases for `1.5`, `abc`, `0`, `-1` and a 20-digit number. | XS |
 | 61 | `NEW-34` | Failures are shown as "no results" | `Sidebar` calls `onFilter([])` on any error and `Hero`/`JobList` swallow errors with empty `catch`, so a network/server failure displays "Không tìm thấy việc làm phù hợp". Separate error state (with retry) from empty state. `P1` **Verified in code 2026-12-14 (moved from TODO):** Verified in code: error and empty states are separate on every list (`ErrorState` with retry vs `EmptyState`); no empty `catch` shows "no results" any more. **Moved back from TEST 2026-12-14:** needs no real API: fail the API (or mock a failure) and search on Jobs and on the home page in a headless browser; expect an error with a retry button, never "Không tìm thấy việc làm phù hợp". The error-with-retry state was confirmed on 8 screens in the 2026-12-14 audit; pressing retry and every admin and employer tab are not checked yet. | XS |
-| 62 | `NEW-66` | Un-cleared timers | `JobDetail` schedules `setTimeout(() => navigate('/'), 2000)` in two error paths and never clears it — a user who clicks elsewhere within 2 s is still yanked home, and StrictMode's double effect run can queue two redirects; `UserProfileModal.jsx:131` uses the same un-cleaned pattern. Store the timer id and clear it in the effect cleanup (or drop auto-redirects for an inline retry — NEW-28). `P3` **Verified in code 2026-12-14 (moved from TODO):** Verified in code: no `setTimeout` redirect remains (only the toast, debounce, countdown and blob-URL timers exist, the last three clean up); the old `UserProfileModal` is gone. **Moved back from TEST 2026-12-14:** needs no real API: open `/jobs/999999` and click another link within 2 seconds in a headless browser; expect no redirect to home and an inline error. | XS |
-| 63 | `NEW-27` | Contact form always says "sent" | `fetch` result is ignored (no `res.ok`/`success` check), so server errors, rate limits and network failures all look like success (extends BUG-35). `P1` **5th pass, more precisely:** `Contact.jsx:57-60` has `catch { setSent(true) }`, so even a thrown network/CORS error shows "sent"; `submit-rating` swallows errors with an empty `catch` as well. **Verified complete 2026-12-14 (moved from TODO; code read, front-end suite + harness run):** `Contact.tsx` shows success only when the API result says so, else the error message; ratings show an error toast on failure. **Left for you to test:** a real server error / rate limit / offline case in a browser. **Moved back from TEST 2026-12-14:** needs no real API: submit the contact form while offline and while rate-limited (mock a 429) in a headless browser; expect an error message, never "sent". | XS |
+| 62 | `NEW-27` | Contact form always says "sent" | `fetch` result is ignored (no `res.ok`/`success` check), so server errors, rate limits and network failures all look like success (extends BUG-35). `P1` **5th pass, more precisely:** `Contact.jsx:57-60` has `catch { setSent(true) }`, so even a thrown network/CORS error shows "sent"; `submit-rating` swallows errors with an empty `catch` as well. **Verified complete 2026-12-14 (moved from TODO; code read, front-end suite + harness run):** `Contact.tsx` shows success only when the API result says so, else the error message; ratings show an error toast on failure. **Left for you to test:** a real server error / rate limit / offline case in a browser. **Moved back from TEST 2026-12-14:** needs no real API: submit the contact form while offline and while rate-limited (mock a 429) in a headless browser; expect an error message, never "sent". | XS |
+| 63 | `NEW-149` | Company logos stay on initials after the source changes | Reproduced with a component rerender: dispatch an image error for `/old.png`, then supply `/new.png` on the same `CompanyAvatar`; no new image renders. Key failed state to the source and keep the initial fallback for the failing source. This extends the already-completed EDGE-13 initial fallback. | XS |
 
 <a id="sec"></a>
 ## 4. Security flaws
 
-_Vulnerabilities, hardening and privacy/compliance gaps._ — 28 open.
+_Vulnerabilities, hardening and privacy/compliance gaps._ — 31 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -223,11 +237,14 @@ _Vulnerabilities, hardening and privacy/compliance gaps._ — 28 open.
 | 26 | `NEW-47` | `.htaccess` provides no protection | Verified content: only `RewriteRule … E=HTTP_AUTHORIZATION` and `SetEnvIf Authorization`. Add `Options -Indexes`, a `FilesMatch` deny for `\.(sql\|md\|json\|lock\|log\|env)$`, a deny for `PHPMailer/` (or delete the folder, SEC-04), and `php_flag display_errors off` explicitly instead of relying on `error_reporting(0)` in code. Only relevant if the PHP build is exposed at all. `P1` | XS |
 | 27 | `SEC-04` | Database dump and vendored scripts likely web-accessible | `server/jobhot.sql` (with admin password hash and 14 seeded accounts) and `server/PHPMailer/get_oauth_token.php` live inside the served `server/` folder. Move SQL/migrations out of the web root; delete unused PHPMailer extras. **5th pass:** `server/.htaccess` contains *only* the `Authorization` pass-through — no `Options -Indexes`, no deny rule for `.sql`/`.md`/`composer.json`, nothing protecting `PHPMailer/` (NEW-47). | XS |
 | 28 | `NEW-01` | Login leaks which emails exist via response time | `login` (index.php:446-455) evaluates `!$user \|\| !password_verify(...)`: for unknown emails `password_verify` is skipped, so the response is measurably faster. Always run a hash verification (against a dummy hash) and return one generic message. `[.NET]` handled by Identity's sign-in manager. `P2` **Status 2026-12-14:** coded in the .NET API (`PasswordTimingDecoy` in `AuthService.cs`: a hash check against a dummy hash runs for an unknown e-mail, one generic message), but there is **no regression test** (the unit tests only wire the decoy in). Left: a test that sign-in for an unknown address does the same work and gives the same answer as a wrong password. The PHP build still leaks. | XS |
+| 29 | `SEC-26` | Triage the failing repository-history secret scan | The `secrets` CI job failed at the gitleaks action. Get the failure reason from restricted logs; do not assume this proves a credential finding. Remediate scanner/config failures or handle genuine findings privately. Owner-controlled rotation and retirement remain in SEC-03. | M |
+| 30 | `SEC-22` | Finish the NuGet dependency audit | The frontend npm audit passed; baseline backend CI failed before its `Vulnerable packages` step. Run the direct/transitive NuGet audit after NEW-142 is repaired; fix or document any confirmed findings. No NuGet vulnerability is asserted by the skipped step. | S |
+| 31 | `NEW-150` | Minimize referrer and visitor metadata on the contact map | `Contact.tsx` loads a third-party Maps iframe under `no-referrer-when-downgrade`. Replace automatic loading with an address plus a user-activated map, or use a first-party alternative; set a restrictive referrer policy for embedded content, check legal disclosure as part of SEC-20, and test that the page makes no map request before activation. | S |
 
 <a id="edge"></a>
 ## 5. Niche & edge cases to handle
 
-_Unusual inputs, devices, timing and data situations._ — 35 open.
+_Unusual inputs, devices, timing and data situations._ — 37 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -266,11 +283,13 @@ _Unusual inputs, devices, timing and data situations._ — 35 open.
 | 33 | `EDGE-31` | Avatar that cannot be decoded or has transparency | Avatar that can't be decoded (HEIC/corrupt) or has transparency (NEW-54). | S |
 | 34 | `EDGE-33` | Browser autofill / password managers on register and reset forms | Browser autofill / password managers on the register and reset forms (only 9 `autoComplete` attributes exist; `new-password` vs `current-password` must be correct). | S |
 | 35 | `NEW-54` | Register avatar picker edge cases | No `img.onerror`/`reader.onerror`: an undecodable file (HEIC, corrupt image) leaves the form with no preview and no message; the canvas export is `image/jpeg`, so transparent PNG/WebP avatars get a **black** background. Handle errors, fill with white (or export PNG/WebP), and show the real size limit. `P3` | S |
+| 36 | `NEW-151` | Recover when a dashboard page disappears after data changes | Reproduced in shared `Pagination`: at page 2, page size 20 and total 20 it returns null, including the back control. On refresh after deletion or moderation, clamp and refetch the last valid page; cover one-page and zero-result transitions in the table integration. Related to EDGE-32, which tracks stale record edits. | S |
+| 37 | `NEW-152` | Make overlapping bookmark actions converge on the last intent | Code review: `useSavedJobs` can replace an optimistic update with an older initial fetch, and failure rollback is independent of later toggles. Serialize/coalesce per job and ignore obsolete results; test delayed initial load and out-of-order responses with deferred mocks. No live reproduction claimed. | S |
 
 <a id="qol"></a>
 ## 6. Quality-of-life improvements
 
-_Polish, developer experience and small usability wins._ — 37 open.
+_Polish, developer experience and small usability wins._ — 39 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -311,11 +330,13 @@ _Polish, developer experience and small usability wins._ — 37 open.
 | 35 | `NEW-109` | `AGENTS.md`'s "run it" commands leave the front end and API unconnected | `php -S 127.0.0.1:8081 -t server` and `npm run dev` (port 5173) both start, but the SPA calls `/server/index.php` on *its own* origin, where nothing answers; there is no `vite.config.js` and `.gitignore` line 14 ignores that filename (BUG-01). **Verified fix:** a dev proxy — with it `http://127.0.0.1:5173/server/index.php?action=get-stats` returned live JSON. The snippet is now in `AGENTS.md`. Un-ignore the config in the BUG-01 PR and add a `scripts/dev-up.sh` (container DB + seed + row-count assertions + PHP + Vite). CORS (`localhost:3000`, SEC-18) is irrelevant behind the proxy. `P1` (agent workflow) **[Helper added in the 11th pass: `scripts/dev-up.sh` + `scripts/vite.dev.config.js` (`scripts/fix-seed.py`, added then too, was removed on 2026-12-05 once the seed file itself was fixed) — verified end to end (seed import with repair + row-count and Vietnamese checks, PHP API, Vite proxy, idempotent second run). Still open: un-ignore/commit the real `vite.config` (BUG-01) and call the script from a `SessionStart` hook.]** **Reopened 2026-12-05: the dev proxy, the committed `vite.config.ts` and the AGENTS.md snippet are done; still open: call the dev-up script from a `SessionStart` hook (none is configured).** | XS |
 | 36 | `NEW-143` | Two SQL patches share the number 004; the harness ignores its own `appsettings.json` | (a) `backend/db/004_job_status_default_pending.sql` (go05) and `004_schema_redesign.sql` (ver10) sort correctly by name and are both idempotent, but a number should be used once: renumber when the EF migrations replace the folder (MIG-03), and update `AGENTS.md`, `backend/README.md` and `docs/decisions/0006-schema-redesign.md` with it. (b) `backend/tests/JobHot.Api.Harness/appsettings.json` is not read when `run-e2e.sh` runs from `backend/tests` (the content root is the working directory), so its rate-limit values never applied; `run-e2e.sh` now passes `RateLimiting__OtpPermitsPerHour`, `RegisterPermitsPerHour` and `SearchPermitsPerMinute` as environment variables for the main instance. Make the harness load its own file (`AppContext.BaseDirectory`) and drop the workaround. | XS |
 | 37 | `QOL-04` | Skeleton loaders and consistent empty/error states | Skeleton loaders instead of "Đang tải…" text; consistent empty/error states with retry buttons. **Verified in code 2026-12-14 (moved from TODO):** Verified in code: every loading state is a `Skeleton` (the only "Đang tải" strings are `aria-label`s on the skeleton wrappers) and every list uses `ErrorState`/`EmptyState`. **Moved back from TEST 2026-12-14:** needs no real API: throttle the network and open the same screens in a headless browser; expect skeletons, never "Đang tải…" text, and the same empty and error look on every list. | XS |
+| 38 | `NEW-137` | Diagnose the Caddy smoke failure in CI | The `proxy` job failed at `scripts/smoke-caddy.py`, before browser checks could establish current evidence. Diagnose the failing assertion, fix it, then run the full proxy and browser job. Existing production-host acceptance is separate. | M |
+| 39 | `NEW-153` | Keep dashboard tabs on refresh and browser Back | `Dashboard.tsx` and `Employer.tsx` keep the current tab in local state and reset to overview on refresh. Encode a validated tab key in the route; support Back/Forward and fallback for an unknown tab, without putting personal or application data in URLs. Related to FEAT-29, which covers table filters. | S |
 
 <a id="prac"></a>
 ## 7. Practices to adopt
 
-_Engineering practices, tooling and process rules._ — 38 open.
+_Engineering practices, tooling and process rules._ — 41 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -357,6 +378,9 @@ _Engineering practices, tooling and process rules._ — 38 open.
 | 36 | `PRAC-33` | Commit measured baselines with the config that produced them | (ESLint counts per rule, bundle sizes, `npm audit` counts) with the config that produced them, so gates can be "no new problems" from day one (NEW-104). | XS |
 | 37 | `PRAC-34` | Tag unmeasured numbers `[estimate]` | a number written into this file without a command that reproduces it (e.g. the earlier "138") must be tagged `[estimate]` until measured. | XS |
 | 38 | `NEW-146` | Privacy text must name the mail provider and where data is hosted | `src/pages/Privacy.tsx` says only that infrastructure and e-mail providers "process data on our instructions". With the Gmail starter sender (ADR, `docs/domain-dns-tls-mail.md` 4.5) every registration, reset and notification mail goes through Google, outside Vietnam, and the server is in Vietnam: say both, with the legal basis the lawyer confirms (`DEP-21`, `SEC-20`). Also send one real reset mail through the Gmail account and read its headers (`spf=pass`, `dkim=pass`) before go-live; not tested from here. When error tracking (`DEP-22`) is switched on, the tracker's company is a processor too and must be named here. `P1` | XS |
+| 39 | `PRAC-01` | Fix the seed import CI failure | The `seed` job failed at `scripts/check-seed.sh`. Diagnose why the throwaway MariaDB import or assertions failed and rerun the seed job. The separate `database` workflow job passing does not satisfy this check. | M |
+| 40 | `PRAC-32` | Restore CI verification of seed counts and Vietnamese bytes | Depends on PRAC-01. Confirm the seed job asserts counts per table and the expected Vietnamese bytes after the failure is fixed. | M |
+| 41 | `NEW-154` | Automate tracker ID, membership and count checks | Add a read-only test for mutually exclusive task IDs across TODO, TEST and COMPLETE, exact alignment of TEST checklist and detail IDs, and computed totals. Check fixtures for wrong counts, duplicates and missing details. This checks tracker structure, not whether a status claim is true. | S |
 
 ## Legacy section map
 

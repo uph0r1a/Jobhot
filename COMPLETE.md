@@ -1,6 +1,6 @@
 # JobHot — COMPLETE
 
-Everything here is finished and was moved out of `TODO.md` on 2026-12-05. Items whose code is finished but that still need an action only the owner can do are in [`TEST.md`](TEST.md); open work is in [`TODO.md`](TODO.md); scan reports are in [`SCAN_RESULT.md`](SCAN_RESULT.md).
+The numbered rows are completed work; the dated notes below them are historical records, not a second tracker. For current verification and outstanding work, see the [2026-12-19 tracker audit](docs/tracker-audit-2026-12-19.md). Items whose code is finished but that still need an action only the owner can do are in [`TEST.md`](TEST.md); open work is in [`TODO.md`](TODO.md); scan reports are in [`SCAN_RESULT.md`](SCAN_RESULT.md).
 
 **What counts as complete:** a row where nothing is left for either of us: the code is done and verified (by running it, or, for front-end rows, by reading the code and running the front-end gate), and there is no test that only you can run. A row whose fix is in the .NET code but depends on database or package code that was never built here, or that waits on an owner action, is in [`TEST.md`](TEST.md); a row with code still to write or a test still to write is in [`TODO.md`](TODO.md). Rows fixed "for the .NET API only" were moved to `TEST.md` on 2026-12-14 until `dotnet build` and `dotnet test` have run for them.
 
@@ -8,12 +8,12 @@ Everything here is finished and was moved out of `TODO.md` on 2026-12-05. Items 
 |---|---:|
 | Migration | 22 |
 | Features to add | 0 |
-| Bugs & things that need fixing | 30 |
+| Bugs & things that need fixing | 31 |
 | Security flaws | 2 |
 | Niche & edge cases to handle | 3 |
 | Quality-of-life improvements | 18 |
 | Practices to adopt | 9 |
-| **Total** | **84** |
+| **Total** | **85** |
 
 ## 1. Migration
 
@@ -76,6 +76,7 @@ Everything here is finished and was moved out of `TODO.md` on 2026-12-05. Items 
 | 28 | `NEW-55` | Admin toast timer race and empty-name colours | `toast()` starts a new `setTimeout(…, 3000)` without clearing the previous one, so a second toast fired within 3 s is wiped when the *first* timer expires; the toast has no `role="status"`/`aria-live`. `getAvatarColor("")` computes `AVATAR_COLORS[NaN]` (no background → white initials on white) and `getInitials` in `Employer.jsx` has no default (NEW-26). Use a toast queue/library and null-safe helpers. `P3` **Verified complete 2026-12-14 (moved from TODO; code read):** `AppProviders` holds a toast queue (one id and one timer per toast, so an earlier timer cannot wipe a later toast) inside a container with `role="status"` and `aria-live="polite"`; `getAvatarColor` and `AVATAR_COLORS` no longer exist. | 2026-12-14 (verified) |
 | 29 | `BUG-09` | "Featured" section duplicates the first 3 cards | of the list right above it; the main list renders *all* jobs with no limit/pagination. `P2` **Verified complete 2026-12-14 (moved from TODO; code read):** there is no "featured" block and no `JobList` any more (no match in `src/`); `/jobs` shows a page of results with "Xem thêm" (`PAGE_SIZE`). | 2026-12-14 (verified) |
 | 30 | `BUG-05` | `API` constant duplicated in 13 files; `fetch` and `axios` both used; | responses unwrapped defensively with `data.data?.jobs ?? data.jobs`. Create one API client (see §8). `P1` **Progress (§3s): one base-URL constant in `src/lib/api.ts` (`VITE_API_URL`) and `axios` removed; two clients remain (`api()` legacy and `rest()`).** **Closed:** one client (`rest()`) and one address (`REST_URL`) remain (NEW-134). | 2026-12-15 |
+| 31 | `NEW-66` | Remove delayed navigation after a missing job | The old detail and modal timers are gone. A mocked 404 for job detail showed the inline error; after following a different link and advancing the clock 2.1 seconds, the new route remained active. This closes delayed redirects only, not the in-flight response race under `NEW-39`. | 2026-12-19 (verified) |
 
 ## 4. Security flaws
 
@@ -254,7 +255,7 @@ Three-way merge (git, base = `ver08`) of the two branches: `ver10` (MIG-03 schem
 - **Checked and still open:** NEW-60 (apply panel not hidden from employers/admins), NEW-26 (no ErrorBoundary), BUG-39, NEW-106, NEW-107, NEW-124 (no server-side NFD test), NEW-134 (employer Company tab still on the legacy contract). NEW-142 and NEW-45 were narrowed, not closed.
 - **Not run here (no NuGet, Docker, Caddy, browser, GitHub):** `dotnet build backend/JobHot.slnx` and `dotnet test`, the `Ef*Repository` queries, the Docker images and Caddy smoke test, the CI jobs, the Vercel deployment, and any real-device or real-browser check.
 
-### Testing left for you (one place)
+### Historical verification hand-off (2026-12-14, superseded)
 
 | Where | What to run or check |
 |---|---|
