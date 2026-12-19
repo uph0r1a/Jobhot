@@ -18,21 +18,21 @@
 
 | Category | Open items |
 |---|---:|
-| [Migration](#mig) | 44 |
-| [Features to add](#feat) | 44 |
-| [Bugs & things that need fixing](#bug) | 66 |
-| [Security flaws](#sec) | 34 |
-| [Niche & edge cases to handle](#edge) | 39 |
-| [Quality-of-life improvements](#qol) | 42 |
-| [Practices to adopt](#prac) | 44 |
-| **Total open** | **313** |
+| [Migration](#mig) | 46 |
+| [Features to add](#feat) | 48 |
+| [Bugs & things that need fixing](#bug) | 71 |
+| [Security flaws](#sec) | 39 |
+| [Niche & edge cases to handle](#edge) | 43 |
+| [Quality-of-life improvements](#qol) | 46 |
+| [Practices to adopt](#prac) | 49 |
+| **Total open** | **342** |
 
-Completed and moved to `COMPLETE.md`: **86** items. Finished in code, waiting for your test or decision (`TEST.md`): **73** items.
+Completed and moved to `COMPLETE.md`: **86** items. Finished in code, waiting for your test or decision (`TEST.md`): **68** items.
 
 <a id="mig"></a>
 ## 1. Migration
 
-_Moving the project to the target state: PHP → .NET, JavaScript → TypeScript, old UI → Ember design, local → deployed (deploy, go-live gate, host choice)._ — 44 open.
+_Moving the project to the target state: PHP → .NET, JavaScript → TypeScript, old UI → Ember design, local → deployed (deploy, go-live gate, host choice)._ — 46 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -71,7 +71,7 @@ _Moving the project to the target state: PHP → .NET, JavaScript → TypeScript
 | 33 | `GO-02` | `security-review` shows no FAIL; dependency audits clean | The `security-review` checklist (§2b) shows **no FAIL** rows; `npm audit` and `dotnet list package --vulnerable` are clean or have a written exception. **Re-audited 2026-12-15 against the .NET API and the React front end: `docs/security-review.md`** (16 areas). One FAIL left: **token storage** (the bearer token and the user's name and e-mail are in `localStorage`: `SEC-10`, with `SEC-09` refresh tokens and `NEW-136` cookie readiness; needs API and front-end changes that this environment cannot compile). Everything else is PASS, PASS\* (done in code, real-stack run in `TEST.md`) or PARTIAL (`NEW-14`, `SEC-09`, `NEW-07`). Dependencies: `npm audit` 0 vulnerabilities (run, including dev dependencies); NuGet **not run here**: the build now audits direct and transitive packages (high/critical fail the build) and CI and `scripts/check.sh` run `dotnet list package --vulnerable --include-transitive` (`SEC-22`, this TODO). New guards: `scripts/no-raw-sql.test.mjs`, `scripts/secret-scan.sh`, `JobDetail.test.tsx`. Done when `SEC-10` is done and the NuGet check ran clean (or has an exception written into `docs/security-review.md`). | M |
 | 34 | `MIG-09` | Generate and adopt the initial EF Core migration | No tool manifest, EF Design reference or initial EF migration exists. Pin `dotnet-ef`, add the Design dependency, generate and review SQL against the current MariaDB schema, and prove fresh and existing database paths before replacing SQL patches. Update reset/deploy to use a pre-start migration bundle; preserve least-privilege grants and run `scripts/check-migrate.sh`. See ADRs 0002 and 0006. Missing tooling here is a blocker, not evidence of code completion. | M |
 | 35 | `GO-09` | Get the required quality gate green on main | The baseline CI run failed nine jobs. Resolve the tracked backend, seed, proxy, visual, secret-scan and image failures before treating a rerun as sign-off. Do not weaken the gate. | M |
-| 36 | `NEW-142` | Fix the real .NET solution build | Baseline CI failed `dotnet build backend/JobHot.slnx -c Release`. Check annotations for `xUnit2013` and `xUnit2009` in `ProfileFilesTests`, `PasswordResetServiceTests`, `AdminServiceTests` and `FileStoreTests`. Correct the assertions without weakening coverage, then run the real build, test and MariaDB integration checks. The separate database CI job passed; the backend tests did not run in the failed backend job. | M |
+| 36 | `NEW-142` | Fix the real .NET solution build | Baseline CI failed `dotnet build backend/JobHot.slnx -c Release`. Check annotations for `xUnit2013` and `xUnit2009` in `ProfileFilesTests`, `PasswordResetServiceTests`, `AdminServiceTests` and `FileStoreTests`. Correct the assertions without weakening coverage, then run the real build, test and MariaDB integration checks. The separate database CI job passed; the backend tests did not run in the failed backend job. Include a disposable first-admin CLI regression (initial creation followed by a second invocation); production provisioning remains GO-06 in TEST. | M |
 | 37 | `DEP-01` | Verify and fix the API image smoke failure | The API image smoke step failed on main. Obtain the first failure from CI, fix the image or check as indicated, and pass `scripts/smoke-api-image.sh` with its non-root, readiness and secret-free runtime checks. | M |
 | 38 | `DEP-02` | Verify and fix the web image smoke failure | The web image smoke step failed on main. Inspect the first failure and get `scripts/smoke-web-image.sh` green with SPA fallback, headers, caching and no development tooling in the runtime image. | M |
 | 39 | `DEP-18` | Verify and fix the custom Caddy image smoke failure | The proxy-image smoke step failed on main. Diagnose it and get `scripts/smoke-caddy-image.sh` green without dropping runtime or rate-limit checks. | M |
@@ -80,11 +80,13 @@ _Moving the project to the target state: PHP → .NET, JavaScript → TypeScript
 | 42 | `UI-18` | Diagnose the failing visual regression job | `scripts/visual-check.py` failed in main CI. Inspect the job output and diff artifact before deciding whether the renderer, the baselines or the UI must change. Require all 76 currently committed baselines to pass and an intentional visual change to fail. | M |
 | 43 | `DEP-23` | Restore the container image scan and pin Trivy by digest | The `image-scan` job failed on main. Determine the first failure and fix it; replace the default Trivy tag in `scripts/scan-images.sh` with a verified digest, rerun CI and the weekly workflow, and review any findings. Real-host hardening acceptance remains DEP-12 in TEST. | M |
 | 44 | `MIG-05` | Finish repository-level endpoint verification | The implemented REST endpoints still need the real solution build, tests and HTTP harness to pass after `NEW-142`. These are repository CI checks, not owner acceptance. Keep separate real-stack acceptance in TEST. | M |
+| 45 | `MIG-10` | Run EF query integration against a disposable MariaDB | The database CI job verifies schema and mapped columns, not execution of the repository queries. Once NEW-142 is fixed, run the infrastructure tests and current API contract against an isolated MariaDB with the committed migrations. This is engineering verification; keep actual owner data and deployment acceptance separate. | M |
+| 46 | `DEP-06` | Verify the least-privilege API account on a disposable stack | Use a disposable MariaDB and repository fixtures to exercise registration, application, profile files, reset and admin changes with `jobhot_api`; confirm the account needs only its documented DML grants. This is engineering verification, not a requirement to touch the owner’s database. Keep production rollout separate. | M |
 
 <a id="feat"></a>
 ## 2. Features to add
 
-_New product capabilities and the missing core flows._ — 44 open.
+_New product capabilities and the missing core flows._ — 48 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -132,11 +134,15 @@ _New product capabilities and the missing core flows._ — 44 open.
 | 42 | `NEW-148` | Public company directory by stable employer ID | `Companies.tsx` groups fetched jobs by display name and links to a broad jobs keyword search. Propose a paginated company directory, stable company pages and a company-scoped job query. Preserve the directory rule about active public listings and test employers with identical names. Related to FEAT-07; this is company identity, not job-list paging. | M |
 | 43 | `NEW-155` | Organize saved jobs with private shortlists | `Saved.tsx` exposes one flat list. Offer seeker-owned lists or labels (for example, shortlist vs. later), with existing bookmarks migrated to a default view. Keep list names private and preserve unsave behavior; cover ownership and empty states. This is separate from alerts and saved searches. | M |
 | 44 | `NEW-161` | Compare shortlisted jobs before applying | Add a comparison view for two or three jobs using existing public facts (salary as listed, work type, location and closing date). Open from Saved, keep applicant data out of shareable URLs, and handle missing or no-longer-public jobs. This is distinct from `NEW-155` collection organization. | M |
+| 45 | `NEW-167` | Offer interview scheduling and calendar export | Application states can identify the interview stage but do not schedule an interview. Add an employer-proposed time with explicit timezone, seeker confirmation or decline, rescheduling and an optional calendar download. Keep private joining details scoped to the applicant and employer. Distinct from status notifications in FEAT-03. | M |
+| 46 | `NEW-173` | Duplicate a posting into a fresh editable draft | The employer Jobs tab offers create and edit but no way to reuse a prior listing. Add a copy action that pre-fills reusable fields while resetting status, deadlines, applicant counts and moderation metadata. The copy cannot publish automatically and must follow the normal submission checks. | M |
+| 47 | `NEW-179` | Let administrators triage contact messages | The current inbox is read-only. Add a minimal unhandled/in-progress/resolved workflow with a resolution timestamp and audit event, plus status filters. Keep the existing message retention and avoid duplicating personal message content in the audit log. | M |
+| 48 | `NEW-185` | Follow an employer from the public company directory | Build on stable employer identity in `NEW-148` so seekers can follow or unfollow a company and browse updates for companies they follow. Reuse any eventual opt-in notifications under FEAT-15 rather than introducing automatic email. No follower identity should be public. | M |
 
 <a id="bug"></a>
 ## 3. Bugs & things that need fixing
 
-_Defects, data problems and broken or fake behaviour._ — 66 open.
+_Defects, data problems and broken or fake behaviour._ — 71 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -206,11 +212,16 @@ _Defects, data problems and broken or fake behaviour._ — 66 open.
 | 64 | `NEW-156` | Remove the duplicate saved-jobs request on the Saved page | Code review: `Saved.tsx` calls `fetchSavedJobs()` on mount while `useSavedJobs()` independently loads the same endpoint. Use one source of truth for list data and bookmark state and assert one initial GET on this route. Coordinate with `NEW-152` so shared state does not lose the latest bookmark intent. | S |
 | 65 | `NEW-162` | Reject HTML fallback responses as successful API writes | Reproduced with a mocked HTTP 200 `text/html` response to a POST: `rest()` returned `ok: true` after JSON parsing failed. Reject unexpected successful content or malformed JSON as a protocol error; preserve intentional empty 204 responses and the separate download path. Cover SPA fallback and a valid success in a regression test. | S |
 | 66 | `NEW-138` | Run the .NET concurrent-application regression | Run `SeekerServiceApplyTests` after `NEW-142`; use current .NET test evidence rather than the archived PHP result. This repository test needs no owner data. Related to `API-05`. | XS |
+| 67 | `NEW-168` | Preserve the original job after signup from a login prompt | Code review: the prompt passes a return destination to registration, but `Register.tsx` sends successful signups to Login without forwarding it. Preserve a validated in-app return destination through registration and sign-in; cover a job link with query parameters and the no-destination case. Do not automatically apply or save on return. | S |
+| 68 | `NEW-174` | Show a failed employer filter instead of quietly retaining the old list | Reproduced: load active employer jobs, select the closed filter, return a mocked 500 and observe that the error is hidden while the old list remains. `JobsTab` checks `list.error` only when `list.data` is absent. On a failed refresh, label retained rows as stale and offer retry, or clear rows for a changed filter. Prevent stale rows from being mistaken for matches. Extends the failure-handling backlog (`NEW-34`). | S |
+| 69 | `NEW-180` | Remove dangling accessibility references from invalid form fields | Reproduced with a `TextField` that has both a hint and an error: `aria-describedby` includes the hint ID after the hint element is removed. Keep both descriptions in the DOM or reference only rendered content, and test the shared input, select and textarea wrappers. | S |
+| 70 | `BUG-14` | Verify the ranked recommendation fallback on the current .NET stack | The new ranking and fallback are in code, but the next check uses an isolated MariaDB and synthetic job/industry fixtures. Run `SeekerServiceRecommendedTests`, the HTTP harness and a database-backed query after NEW-142. Verify matching jobs are preferred and an unknown industry still returns eligible jobs; no owner credentials are required. | S |
+| 71 | `NEW-186` | Give the mobile filter sheet real Apply and Cancel behavior | Reproduced with two mock listings: select a category and close the dialog without pressing the result button; the list already changes. `Jobs.tsx` writes checkbox selections immediately and submits the location on blur. Keep a draft in the sheet and commit once on Apply, or explicitly present an immediate-filter design with no misleading confirmation. Test close, escape, clear and apply. | S |
 
 <a id="sec"></a>
 ## 4. Security flaws
 
-_Vulnerabilities, hardening and privacy/compliance gaps._ — 34 open.
+_Vulnerabilities, hardening and privacy/compliance gaps._ — 39 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -248,11 +259,16 @@ _Vulnerabilities, hardening and privacy/compliance gaps._ — 34 open.
 | 32 | `NEW-157` | Keep provider diagnostics with personal data out of mail logs | `EmailDispatcher` forwards raw transport exceptions to the logger. Review whether configured providers include recipient addresses or message details in exceptions; log safe failure category and counters instead of provider text by default. Test with a fake transport exception containing a synthetic marker. This is a privacy hardening finding from code review, not a confirmed production disclosure. | S |
 | 33 | `NEW-163` | Complete server-side sign-out lifecycle | The current UI clears browser session fields, but that is not server-side session invalidation. Define and verify server-managed sign-out alongside the session redesign in `SEC-09` and `SEC-10`; preserve successful local cleanup when the server is unreachable, and test session isolation. No production reproduction claimed. | M |
 | 34 | `SEC-11` | Complete repository tests for external website validation | Frontend rendering tests exist. Run the corresponding `EmployerServiceJobTests` in normal backend CI once `NEW-142` is fixed; correct validation/tests if needed. This targeted repository test requires no owner sign-off. | XS |
+| 35 | `NEW-169` | Exclude query strings from reverse-proxy access logs | The Caddy access-log filter masks IPs and deletes headers, but does not strip query parameters from the request URI. Minimize personal data in operational logs by retaining only the path or approved parameters; use a synthetic search marker in a disposable Caddy test and confirm the monitor still counts failures. No production log exposure was verified. | S |
+| 36 | `NEW-175` | Define avatar cache expiry for removal and replacement | The public avatar endpoint returns a one-year immutable cache policy. An origin-side replacement or deletion cannot immediately remove a cached copy at the old URL. Decide a privacy-appropriate cache lifetime and purge policy, document what cannot be recalled from clients, and test removal with a disposable cache. Keep the separate CV authorization path unchanged; no production disclosure was verified. | S |
+| 37 | `NEW-181` | Make permissions explicit for private CV files on local storage | `LocalDiskFileStorage` creates directories and file contents with ambient process defaults. Verify effective permissions in the Linux deployment and disposable dev stack, then set or document a restrictive mode for the storage root, temporary files and final files. Preserve service and backup access. This is hardening from code review, not evidence of unauthorized access. | S |
+| 38 | `NEW-187` | Run recurring retention with a dedicated database account | `scripts/retention.sh` defaults to root when no database arguments are provided. Add a documented least-privilege role for the intended retention statements and require explicit unattended configuration; verify retention succeeds and unrelated writes are denied in a disposable database. This is operational hardening, not evidence that production uses root. | S |
+| 39 | `SEC-05` | Verify public job visibility with repository-owned fixtures | The .NET service applies visibility rules in code. Run real API list and detail checks after the backend build is restored, using synthetic active, pending, closed and soft-deleted jobs in an isolated database. No owner dataset or deployment is needed for this regression. | S |
 
 <a id="edge"></a>
 ## 5. Niche & edge cases to handle
 
-_Unusual inputs, devices, timing and data situations._ — 39 open.
+_Unusual inputs, devices, timing and data situations._ — 43 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -295,11 +311,15 @@ _Unusual inputs, devices, timing and data situations._ — 39 open.
 | 37 | `NEW-152` | Make overlapping bookmark actions converge on the last intent | Code review: `useSavedJobs` can replace an optimistic update with an older initial fetch, and failure rollback is independent of later toggles. Serialize/coalesce per job and ignore obsolete results; test delayed initial load and out-of-order responses with deferred mocks. No live reproduction claimed. | S |
 | 38 | `NEW-158` | Report mail drops correctly when the in-memory queue fills | `EmailQueue` uses `BoundedChannelFullMode.DropWrite`, but the drop warning relies on `TryWrite` returning false. In drop-write mode a write may report acceptance while the item is discarded. Add a saturation test and observable drop accounting without recipient data or changes to generic reset responses. Scope: short-term queue pressure; durable delivery remains `PRAC-24`. | S |
 | 39 | `NEW-164` | Ignore late authorization failures from a previous session | Reproduced in a deferred fetch test: issue a request during one session, establish a new session, then return 401 for the original request. The new session is cleared. Bind invalidation to the originating session for both JSON and download requests. A 401 for the current session must still clear it. | S |
+| 40 | `NEW-170` | Keep the page scroll lock until the last modal closes | Reproduced with two mounted `Dialog` components: removing the first clears `body.overflow-hidden` while the second remains open. Make scroll locking ownership-aware and verify that closing a modal restores focus only to an appropriate trigger. The probe confirms the shared primitive behavior, not a specific production path that stacks dialogs. | S |
+| 41 | `NEW-176` | Handle a file disappearing between metadata lookup and read | `LocalDiskFileStorage.ReadAsync` checks existence before reading, so a concurrent delete can let the file disappear between the two operations. Map a genuinely missing file to the established not-found result while preserving cancellation and real I/O failures. Add a deterministic storage test; the race is identified by code review, not reproduced in production. | S |
+| 42 | `NEW-182` | Avoid mixed search-and-page state during debounced inbox queries | In `MessagesTab`, editing search resets the page immediately while the API still receives the previous debounced term. From a later page that can fetch page one of the old query before the new term commits. Update the effective term and its page together and verify request order using fake timers. | S |
+| 43 | `NEW-188` | Round-trip category names that contain the facet delimiter | The Jobs URL codec joins selections with a pipe and splits decoded query values on that character. A category label containing a pipe cannot round-trip as one filter. Use repeatable parameters or stable IDs and preserve compatibility with ordinary existing links. Add tests for separators, Unicode and duplicates. | S |
 
 <a id="qol"></a>
 ## 6. Quality-of-life improvements
 
-_Polish, developer experience and small usability wins._ — 42 open.
+_Polish, developer experience and small usability wins._ — 46 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -345,11 +365,15 @@ _Polish, developer experience and small usability wins._ — 42 open.
 | 40 | `NEW-159` | Make main-content focus follow full SPA page navigation | `PublicLayout.tsx` scrolls to the top on `pathname` changes but does not manage focus. Add a predictable keyboard focus target for page changes, without stealing focus for query updates or modal actions. Verify with routes under the persistent header and coordinate with `QOL-06` Back-scroll restoration. | S |
 | 41 | `NEW-165` | Tell users when a rate-limited action can be retried | The API exposes `Retry-After`, but `src/lib/api.ts` returns a generic throttling message and drops the timing. Parse supported forms, surface accurate retry guidance for relevant forms and searches, and avoid automatic retries of writes. Fall back gracefully when the header is missing. | S |
 | 42 | `QOL-26` | Verify the current one-command development setup | The script was changed from PHP to .NET and has not been verified end to end. Exercise a clean MariaDB seed, API build/start and Vite relative API proxy in CI or a disposable dev stack. Fix reproducible setup issues without needing owner credentials. | S |
+| 43 | `NEW-171` | Filter application history by status and recency | `Applications.tsx` renders one list with status labels but has no way to isolate active, interview or closed applications. Add labelled filters and clear/reset behavior; cover an empty filtered view and preserve status labels independently of color. | S |
+| 44 | `NEW-177` | Find an employer posting by title in the jobs dashboard | The employer Jobs tab has status filters and pagination only. Add a bounded, debounced, ownership-scoped title search that works across pages and preserves the status filter. Test matching on a later page and resetting the query. Admin table filters remain a separate scope. | S |
+| 45 | `NEW-183` | Make the contact rating usable with standard radio keyboard controls | Contact star buttons expose radio roles but do not implement arrow-key selection or a single tab stop. Prefer native radios or a complete radio-group keyboard pattern; retain the explicit star labels and a separate submit for the rating. | S |
+| 46 | `NEW-189` | Keep job filters available at tablet widths | `Jobs.tsx` hides the filter trigger at `md` but only shows the sidebar at `lg`. At 768–1023 CSS px users get the desktop keyword form with no category, level or type filter control. Retain the sheet trigger up to `lg` or provide a tablet filter affordance and verify it at 768 and 1023. | XS |
 
 <a id="prac"></a>
 ## 7. Practices to adopt
 
-_Engineering practices, tooling and process rules._ — 44 open.
+_Engineering practices, tooling and process rules._ — 49 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -397,6 +421,11 @@ _Engineering practices, tooling and process rules._ — 44 open.
 | 42 | `NEW-160` | Fail the NuGet audit on command errors, not just advisory output | `ci.yml` pipes the audit through `tee` with no explicit `pipefail`; the text match alone does not detect all command failures. A local Bash probe reproduced a nonzero command being masked by a successful `tee`. Use explicit pipeline failure handling, and test command failure, advisory output and a clean audit. This is audit runner integrity; executing the audit after the build fix remains `SEC-22`. | XS |
 | 43 | `NEW-166` | Pin remaining CI action dependencies to verified immutable commits | CI and the weekly image-scan workflow still use mutable version tags while release workflows already show a commit-pin pattern. Verify upstream release commits, pin them with readable version comments, and retain Dependabot updates for GitHub Actions. Scope is separate from Trivy image digest pinning in `DEP-23`. | S |
 | 44 | `API-05` | Verify the application concurrency contract in the real test gate | The duplicate application guard is implemented; require the normal .NET CI application tests and concurrent duplicate regression (`NEW-138`) after `NEW-142`. Repository verification is agent work; do not use the old PHP result to close the .NET item. | XS |
+| 45 | `NEW-172` | Run production-output assertions after a clean build | The front-end CI executes `npm test` before `npm run build`, while some tests skip without `dist`. Sequence a clean build before the output-dependent suite, and make a required artifact missing in CI fail loudly rather than silently skip. Keep source-only test workflows fast. | S |
+| 46 | `API-04` | Verify rate-limit configuration through repository-owned tests | The remaining check uses a disposable API instance with a test search limit and repository fixtures, not owner infrastructure. Run the focused .NET limiter tests after NEW-142, and validate the search response in the supported test harness. Do not require the owner to run the legacy comparison as sign-off. | S |
+| 47 | `NEW-178` | Make drift between vendored skill mirrors fail verification | A temporary fixture removed one required Claude skill mirror. `check-agent-skills.sh` printed a warning but exited successfully because it accepts a file in either mirror. Require both required copies and fail on mirror differences, with fixture tests. Related to `NEW-82`, which tracks wiring checks into CI. | XS |
+| 48 | `NEW-184` | Fail component tests on unhandled mock API routes | The shared `mockFetch` rejects unmatched routes, but `rest()` converts the rejection into a network-error value. A test can still pass when an unintended secondary request was not mocked. Record unmatched method/path pairs and assert none remain at teardown, with an explicit local opt-out for intentional transport errors. | S |
+| 49 | `NEW-190` | Check the current paginated API shape in deploy smoke tests | `scripts/smoke-deploy.sh` still accepts a plain job array or an object with `items`, while the frontend expects a paginated object with metadata. Require the current API envelope, add a regression fixture for legacy arrays and malformed totals, and keep fallback behavior explicit when the JSON parser is missing. This is a CI/deploy contract check, not a change to production responses. | S |
 
 ## Legacy section map
 

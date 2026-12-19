@@ -78,3 +78,47 @@ This pass reviewed the client API contract, session cleanup, saved-job workflows
 Five repository-owned verification items moved from TEST to TODO: `API-05`, `NEW-138`, `MIG-05`, `SEC-11` and `QOL-26`. These require a working test runner or disposable dev stack, not owner credentials, sign-off or production access. Main and PR CI failures described above remain open; no historical production acceptance was rerun. The current inventory is **313 TODO, 73 TEST, 86 COMPLETE**. The ID and count check covers every row; individual implementation and deployment claims are not certified by that structural check.
 
 Local rerun: `npm test -- --maxWorkers=4` reported 564 passed and 37 skipped across 61 files. Formatting and `git diff --check` passed. The two intentionally failing diagnostic probes were run separately and are not part of that suite result.
+
+## Workflow and deployment rescan
+
+This local-only pass reviewed authentication continuation, shared dialogs, seeker application history, Caddy logging and frontend CI sequencing. It added six findings:
+
+| ID | Category | Evidence |
+| --- | --- | --- |
+| `NEW-167` | Feature | Application workflow has an interview state but does not provide scheduling or calendar export. |
+| `NEW-168` | Bug | Code review: registration receives a return destination from the login prompt, but its successful signup action navigates to sign-in without carrying the destination onward. |
+| `NEW-169` | Security/privacy | Code review: the Caddy log filter masks addresses and deletes headers but has no query-string stripping rule. No production log contents were inspected. |
+| `NEW-170` | Edge case | A temporary Vitest component probe reproduced loss of the shared body scroll lock when one of two mounted dialogs was removed. The probe was removed after recording the result. |
+| `NEW-171` | Quality of life | The seeker application list displays statuses but does not filter or sort by them or recency. |
+| `NEW-172` | Practice | CI runs frontend tests before building. Building first locally ran eight additional output-dependent tests: 572 passed and 29 skipped, compared with 564 passed and 37 skipped without the build on the preceding pass. |
+
+`API-04` and `MIG-10` returned to TODO: verification on a disposable API or MariaDB stack with repository fixtures is engineering work, not owner acceptance. No additional item was promoted to COMPLETE; only the structural and explicitly verified findings above were changed. The current inventory is **321 TODO, 71 TEST, 86 COMPLETE**. All **478 IDs** are unique across the three trackers, and the TEST checklist and detail rows match. Production and historical runtime claims have not all been rerun. No PR was created or updated for this pass.
+
+## Employer, storage and repository rescan
+
+This pass focused on employer list transitions, stored-file lifetime, and repository guard behavior. It added six items, one per requested category:
+
+- **Feature (`NEW-173`):** reuse an existing posting as a draft without copying moderation or applicant state.
+- **Bug (`NEW-174`, reproduced):** after loading employer jobs, selecting a different status and returning a mocked 500 leaves stale rows under the new filter without the error. The temporary component probe was removed; the fix remains open.
+- **Security/privacy (`NEW-175`, code review):** avatar responses are publicly cacheable for one year; decide and test the expiry/purge policy separately from origin-side deletion. No real cache or production disclosure was observed.
+- **Edge case (`NEW-176`, code review):** a concurrent deletion between an existence check and an asynchronous file read needs explicit missing-file handling.
+- **Quality of life (`NEW-177`):** add title search across employer-owned postings rather than limiting the dashboard to status filters.
+- **Practice (`NEW-178`, reproduced):** the skill presence script exited successfully with a required mirror missing in a temporary fixture. It warned about the difference but did not enforce parity. No vendored skill was changed.
+
+`DEP-06` moved from TEST to TODO: least-privilege account verification can use a disposable test stack and synthetic data, so it is not exclusively an owner action. No COMPLETE row changed. The resulting inventory is **328 TODO, 70 TEST, 86 COMPLETE**. The rules and ID structure were reconciled across all 484 items; historical deploys and production claims were not independently rerun. This pass remains local.
+
+## Contact forms and test isolation rescan
+
+This local pass examined the contact inbox, reusable fields, local storage defaults and the client test harness. It added six TODO items: administrator inbox triage (`NEW-179`), dangling form-description references (`NEW-180`), private file permissions (`NEW-181`), debounced inbox search/paging (`NEW-182`), rating keyboard behavior (`NEW-183`) and strict handling of unmatched fetch fixtures (`NEW-184`).
+
+A temporary Testing Library probe reproduced `NEW-180`: a field with both a hint and an error had an `aria-describedby` token pointing to an absent hint element. The fixture was removed after verification. The file-permission item records a static hardening observation only; production permissions were not inspected. The other findings are code-review observations and the inbox triage item is a product proposal, not a defect in the existing read-only workflow.
+
+`BUG-14` moved from TEST to TODO because its remaining recommendation verification uses an isolated test stack. `GO-06` in TEST now states only production administrator provisioning and acceptance; the disposable CLI check is tracked under `NEW-142`. No COMPLETE row changed. The three trackers now hold **335 TODO, 69 TEST, 86 COMPLETE**. All **490 IDs** were checked for duplicate status assignments and exact TEST checklist/detail alignment. No PR action or production verification was performed.
+
+## Job discovery and deployment contract rescan
+
+This local pass reviewed search controls at mobile/tablet breakpoints, filter URL encoding, retention execution and deployment smoke checks. It added six items: follow employers (`NEW-185`), mobile filter confirmation (`NEW-186`), least-privilege retention credentials (`NEW-187`), delimiter-safe facet URLs (`NEW-188`), tablet filter access (`NEW-189`) and paginated response validation at deploy time (`NEW-190`). The six entries include a product proposal and code-review findings, not six reproduced defects.
+
+A temporary Testing Library probe reproduced `NEW-186`: closing the mobile filter sheet without confirming left the selected category active and removed the other mocked listing from the result list. The scratch test was removed; fixes remain in TODO. The tablet gap and delimiter ambiguity were identified from the component classes and URL codec, not a real-device run. No production retention credentials were inspected.
+
+`SEC-05` moved from TEST to TODO because current public visibility can be verified with repository-owned fixtures and a disposable stack. COMPLETE is unchanged. The structural inventory now holds **342 TODO, 68 TEST, 86 COMPLETE** with **496 distinct IDs** and matching TEST checklist/detail rows. No commit, push, new PR or live preview was made for this pass.
