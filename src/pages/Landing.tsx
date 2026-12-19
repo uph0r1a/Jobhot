@@ -47,13 +47,18 @@ const Landing = () => {
         setPicked(useRecommended);
         if (useRecommended) setJobs(recommended);
         else if (jobsResult.ok) setJobs(jobsResult.jobs.filter(isPublicJob).slice(0, 3));
-        else { setJobs([]); setError(jobsResult.message || 'Không tải được việc làm.'); }
+        else {
+            setJobs([]);
+            setError(jobsResult.message || 'Không tải được việc làm.');
+        }
 
         const list: Category[] = (categoriesResult.data ?? []).map((c) => ({ label: c.name, icon: c.icon ?? undefined, count: c.jobCount }));
         setCategories([...list].sort((a, b) => b.count - a.count).slice(0, 5));
     }, [isSeeker]);
 
-    useEffect(() => { void load(); }, [load]);
+    useEffect(() => {
+        void load();
+    }, [load]);
 
     const search = () => {
         const params = new URLSearchParams();
@@ -65,14 +70,13 @@ const Landing = () => {
 
     return (
         <>
-            <section className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 pb-14 pt-10 md:px-12 md:pb-16 md:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+            <section className="mx-auto grid max-w-[1280px] items-center gap-6 px-5 pb-10 pt-9 md:px-12 md:py-12 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
                 <div>
-                    <h1 className="mb-5 text-[40px] leading-[1.15] sm:text-5xl lg:text-[64px]">
-                        Việc làm nóng hổi, <span className="text-ember-deep">đang chờ bạn.</span>
+                    <h1 className="mb-5 text-[40px] leading-[1.15] sm:text-5xl lg:text-[56px] xl:text-[68px]">
+                        Việc làm nóng hổi, <br />
+                        <span className="text-ember-deep">đang chờ bạn.</span>
                     </h1>
-                    <p className="mb-8 max-w-[30rem] text-base leading-relaxed text-muted md:text-lg">
-                        Tìm theo vị trí, kỹ năng hay địa điểm. Nộp hồ sơ nhanh và theo dõi trạng thái ngay trong tài khoản.
-                    </p>
+                    <p className="mb-7 max-w-[32rem] text-base leading-relaxed text-muted md:text-lg">Tìm công việc phù hợp với kỹ năng của bạn. Ứng tuyển và theo dõi hồ sơ ngay trên JobHot.</p>
 
                     <SearchBar keyword={keyword} location={location} onKeywordChange={setKeyword} onLocationChange={setLocation} onSubmit={search} />
 
@@ -80,37 +84,62 @@ const Landing = () => {
                         <span>Phổ biến:</span>
                         {POPULAR.map((term) => (
                             <Link key={term} to={`/jobs?keyword=${encodeURIComponent(term)}`} className="inline-flex min-h-11 items-center rounded-pill focus-ring">
-                                <Chip tone="ember" className="hover:brightness-95">{term}</Chip>
+                                <Chip tone="ember" className="hover:brightness-95">
+                                    {term}
+                                </Chip>
                             </Link>
                         ))}
                     </div>
                 </div>
 
-                <section aria-labelledby="latest-jobs" className="rounded-[32px] bg-ember p-5 sm:p-7">
-                    <h2 id="latest-jobs" className="mb-3.5 font-sans text-sm font-bold tracking-normal text-on-ember">{picked ? 'Gợi ý cho bạn' : 'Mới đăng gần đây'}</h2>
-
-                    {jobs === null ? (
-                        <div className="flex flex-col gap-3.5" role="status" aria-label="Đang tải việc làm mới">
-                            {[0, 1, 2].map((key) => <JobCardSkeleton key={key} />)}
-                        </div>
-                    ) : error ? (
-                        <div className="rounded-card bg-surface"><ErrorState message={error} onRetry={load} /></div>
-                    ) : jobs.length === 0 ? (
-                        <div className="rounded-card bg-surface"><EmptyState icon={Briefcase} title="Chưa có tin tuyển dụng">Quay lại sau nhé — việc làm mới sẽ xuất hiện ở đây.</EmptyState></div>
-                    ) : (
-                        <div className="flex flex-col gap-3.5">
-                            {jobs.map((job) => <JobCard key={job.id} job={job} saved={isSaved(job.id)} onToggleSave={(item) => toggle(item.id)} />)}
-                        </div>
-                    )}
-                </section>
+                <div className="hidden overflow-hidden lg:block">
+                    <img src="/job-search.webp" alt="" width="1100" height="825" className="w-full scale-[1.18] [mask-image:radial-gradient(ellipse_68%_68%,black_64%,transparent_100%)]" />
+                </div>
+            </section>
+            <section aria-labelledby="latest-jobs" className="mx-auto max-w-[1280px] px-5 pb-14 md:px-12">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-8">
+                    <h2 id="latest-jobs" className="text-[28px] md:text-4xl">
+                        {picked ? 'Gợi ý cho bạn' : 'Mới đăng gần đây'}
+                    </h2>
+                    <Link to="/jobs" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-bold text-ember-deep focus-ring hover:underline">
+                        Xem tất cả <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                </div>
+                {jobs === null ? (
+                    <div className="grid gap-4 lg:grid-cols-3" role="status" aria-label="Đang tải việc làm mới">
+                        {[0, 1, 2].map((key) => (
+                            <JobCardSkeleton key={key} />
+                        ))}
+                    </div>
+                ) : error ? (
+                    <div className="rounded-card bg-surface">
+                        <ErrorState message={error} onRetry={load} />
+                    </div>
+                ) : jobs.length === 0 ? (
+                    <div className="rounded-card bg-surface">
+                        <EmptyState icon={Briefcase} title="Chưa có tin tuyển dụng">
+                            Quay lại sau nhé — việc làm mới sẽ xuất hiện ở đây.
+                        </EmptyState>
+                    </div>
+                ) : (
+                    <div className="grid gap-4 lg:grid-cols-3">
+                        {jobs.map((job) => (
+                            <JobCard key={job.id} className="h-full" job={job} saved={isSaved(job.id)} onToggleSave={(item) => toggle(item.id)} />
+                        ))}
+                    </div>
+                )}
             </section>
 
-            <section aria-labelledby="top-industries" className="mx-auto max-w-[1200px] px-4 pb-16 md:px-12 md:pb-[72px]">
-                <h2 id="top-industries" className="mb-2 text-[32px] md:text-4xl">Ngành đang tuyển nhiều</h2>
+            <section aria-labelledby="top-industries" className="mx-auto max-w-[1280px] px-5 pb-16 md:px-12 md:pb-[72px]">
+                <h2 id="top-industries" className="mb-2 text-[32px] md:text-4xl">
+                    Ngành đang tuyển nhiều
+                </h2>
 
                 {categories === null ? (
                     <div className="mt-4 space-y-4" role="status" aria-label="Đang tải ngành nghề">
-                        {[0, 1, 2, 3, 4].map((key) => <Skeleton key={key} className="h-12" />)}
+                        {[0, 1, 2, 3, 4].map((key) => (
+                            <Skeleton key={key} className="h-12" />
+                        ))}
                     </div>
                 ) : categories.length === 0 ? (
                     <p className="py-6 text-muted">Chưa có ngành nghề nào.</p>
@@ -118,8 +147,10 @@ const Landing = () => {
                     <ul>
                         {categories.map((category) => (
                             <li key={category.label} className="border-b border-line">
-                                <Link to={`/jobs?category=${encodeURIComponent(category.label)}`} className="group flex items-baseline justify-between gap-4 py-5 focus-ring">
-                                    <span className="font-display text-[22px] font-bold tracking-[-0.02em] group-hover:underline group-hover:decoration-ember group-hover:decoration-2 group-hover:underline-offset-4 md:text-[26px]">{category.label}</span>
+                                <Link to={`/jobs?category%5B%5D=${encodeURIComponent(category.label)}`} className="group flex items-baseline justify-between gap-4 py-5 focus-ring">
+                                    <span className="font-display text-[22px] font-bold tracking-[-0.02em] group-hover:underline group-hover:decoration-ember group-hover:decoration-2 group-hover:underline-offset-4 md:text-[26px]">
+                                        {category.label}
+                                    </span>
                                     <span className="tnum flex shrink-0 items-center gap-1.5 text-sm text-muted">
                                         {category.count} việc <ArrowRight className="size-4" aria-hidden="true" />
                                     </span>

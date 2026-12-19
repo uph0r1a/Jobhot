@@ -11,7 +11,10 @@ public sealed record JobSearchCriteria(
     string? Category = null,
     /// <summary>1-based page; <c>null</c> returns every match (the legacy contract has no paging).</summary>
     int? Page = null,
-    int PageSize = 20);
+    int PageSize = 20)
+{
+    public long Offset => (Math.Max(1, Page ?? 1) - 1L) * PageSize;
+}
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total);
 

@@ -9,6 +9,7 @@ import { Checkbox, DenseInput, DenseSelect, SelectField, TextArea, TextField } f
 import Logo from '../components/ui/Logo';
 import { PasswordField, PasswordStrength } from '../components/ui/PasswordField';
 import SkipLink from '../components/ui/SkipLink';
+import SystemPage from '../components/ui/SystemPage';
 import Skeleton, { JobCardSkeleton, JobListSkeleton } from '../components/ui/Skeleton';
 import { EmptyState, ErrorState, Notice } from '../components/ui/States';
 import { BarRow, ConfirmDialog, FilterPills, LinkButton, PageHead, Panel, StatCard, TableWrap, Td, Th } from '../components/dashboard/kit';
@@ -238,6 +239,24 @@ const Cases = () => (
                     </tr>
                 </tbody>
             </TableWrap>
+        </Case>
+
+        <Case id="system-page" title="SystemPage: 404 (the 403, 500 and 503 pages use the same frame)">
+            <SystemPage
+                code="404"
+                title="Không tìm thấy trang"
+                noindex={false}
+                actions={
+                    <>
+                        <Button size="lg">Về trang chủ</Button>
+                        <Button size="lg" variant="outline">
+                            Xem việc làm
+                        </Button>
+                    </>
+                }
+            >
+                Địa chỉ này không tồn tại hoặc đã được chuyển đi.
+            </SystemPage>
         </Case>
 
         <Case id="job-card" title="JobCard: new, expired without salary, long title with logo, saved">

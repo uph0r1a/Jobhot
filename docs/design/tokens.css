@@ -164,6 +164,13 @@
   }
 }
 
+/* The calendar button inside <input type="date"> is a Tab stop of its own (Chromium); it gets the same ring as every control (UI-16). */
+input::-webkit-calendar-picker-indicator:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* The dark band (footer, CTA) is ink in light mode, the same colour as the ring: inside a band the ring takes the light value (UI-16). */
 .bg-band {
   --color-focus: #F6EEE4;

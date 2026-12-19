@@ -32,7 +32,7 @@ pip install playwright pillow && playwright install chromium     # once
 make visual                       # build the gallery, photograph, compare
 ```
 
-Output is either `all 76 baselines match their baselines`, or a list such as `button.dark.phone: 1204 of 45108 pixels differ (2.67 %, the limit is 0.05 %)`. For each failure `test-results/visual/` gets `<name>.actual.png` and `<name>.diff.png` (baseline | actual | the pixels that differ). Open the diff picture and decide:
+Output is either `all 80 baselines match their baselines`, or a list such as `button.dark.phone: 1204 of 45108 pixels differ (2.67 %, the limit is 0.05 %)`. For each failure `test-results/visual/` gets `<name>.actual.png` and `<name>.diff.png` (baseline | actual | the pixels that differ). Open the diff picture and decide:
 
 - **You did not mean it.** It is a regression: fix the code.
 - **You did mean it** (a new colour, a new padding). Run `make visual-update`, then **look at the changed pictures** (`git diff --stat tests/visual/baselines`, open them) before you commit them. A baseline nobody looked at protects nothing.

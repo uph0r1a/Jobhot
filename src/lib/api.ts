@@ -1,4 +1,5 @@
 import { clearSession } from './auth';
+import { announceMaintenance } from './maintenance';
 import { REST_URL } from './config';
 
 const EMPTY_BODY_MESSAGE = 'Máy chủ gặp lỗi. Vui lòng thử lại sau.';
@@ -51,6 +52,7 @@ const restQuery = (query: Record<string, QueryValue> = {}): string => {
 const statusMessage = (status: number): string => {
     if (status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
     if (status === 403) return 'Bạn không có quyền thực hiện thao tác này.';
+    if (status === 503) return 'JobHot đang bảo trì. Vui lòng quay lại sau ít phút.';
     if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.';
     return EMPTY_BODY_MESSAGE;
 };
@@ -85,6 +87,7 @@ export const rest = async <T = unknown>(path: string, { method = 'GET', query, b
         }
 
         if (response.status === 401 && token) clearSession();
+        if (response.status === 503) announceMaintenance();
 
         if (response.ok) {
             return { ok: true, data: (json ?? undefined) as T | undefined, message: undefined, code: undefined, status: response.status, networkError: false, aborted: false };
@@ -137,6 +140,7 @@ export const restDownload = async (path: string, signal?: AbortSignal): Promise<
 
         const response = await fetch(`${REST}${path}`, init);
         if (response.status === 401 && token) clearSession();
+        if (response.status === 503) announceMaintenance();
 
         if (!response.ok) {
             let detail: string | undefined;

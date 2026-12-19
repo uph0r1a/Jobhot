@@ -241,9 +241,14 @@ def main():
             sys.exit("caddy did not start")
 
         # --- SPA fallback and shell caching
-        for path in ("/", "/jobs", "/jobs/12", "/jobs/12?keyword=dao%20tao", "/employer", "/admin", "/forgot-password", "/some/deep/client/route"):
+        for path in ("/", "/jobs", "/jobs/12", "/jobs/12?keyword=dao%20tao", "/employer", "/admin", "/forgot-password", "/jobs/12/", "/privacy/"):
             status, headers, body = request("GET", path)
             check(f"GET {path} serves index.html", status == 200 and body == shell and "text/html" in headers.get("content-type", ""), (status, headers.get("content-type"), len(body)))
+            check(f"GET {path} revalidates", headers.get("cache-control") == "public, max-age=0, must-revalidate", headers.get("cache-control"))
+        # UI-14: an unknown address is a real 404 that still carries the app (it draws the 404 page); API and asset errors stay plain
+        for path in ("/some/deep/client/route", "/jobz", "/jobs/12/extra/segments"):
+            status, headers, body = request("GET", path)
+            check(f"GET {path} is a 404 with the app shell", status == 404 and body == (DIST / "404.html").read_bytes() and "text/html" in headers.get("content-type", ""), (status, headers.get("content-type"), len(body)))
             check(f"GET {path} revalidates", headers.get("cache-control") == "public, max-age=0, must-revalidate", headers.get("cache-control"))
         status, headers, body = request("GET", "/robots.txt")
         check("a real root file (robots.txt) is served as itself, not as the shell", status == 200 and body != shell, (status, len(body)))

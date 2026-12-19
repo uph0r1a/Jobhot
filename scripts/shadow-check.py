@@ -127,7 +127,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     failures, report = [], []
     base = f"http://127.0.0.1:{PORT}"
-    session = {"token": "t", "role": "job_seeker", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"}
+    session = {"token": "t", "role": "user", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"}
 
     with sync_playwright() as p:
         try:
@@ -136,6 +136,7 @@ def main():
             skip(f"Chromium cannot start ({str(error).splitlines()[0]})")
         for theme in ("light", "dark"):
             context = browser.new_context(viewport={"width": 1280, "height": 800}, color_scheme=theme, locale="vi-VN")
+            context.add_init_script("localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));")  # UI-14
             context.add_init_script("for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v);" % json.dumps(session))
             page = context.new_page()
 
@@ -148,6 +149,7 @@ def main():
             inspect(page, "[class*='--shadow-toast']", TOKEN["toast"], theme, "toast", failures, report)
 
             sheet = browser.new_context(viewport={"width": 390, "height": 800}, color_scheme=theme, locale="vi-VN")
+            sheet.add_init_script("localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));")  # UI-14
             sheet_page = sheet.new_page()
             sheet_page.goto(base + "/jobs", wait_until="networkidle")
             sheet_page.locator("main button:has-text('Bộ lọc'), button:has-text('Lọc')").first.click()

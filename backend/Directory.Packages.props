@@ -10,7 +10,7 @@
     -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.0" />
     <PackageVersion Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
-    <PackageVersion Include="MySqlConnector" Version="2.4.0" />
+    <PackageVersion Include="MySqlConnector" Version="2.6.2" />
     <PackageVersion Include="BCrypt.Net-Next" Version="4.0.3" />
     <!-- Test projects only. -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

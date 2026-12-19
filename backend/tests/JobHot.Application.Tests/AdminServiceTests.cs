@@ -286,7 +286,7 @@ public sealed class AdminServiceTests
         _repo.CreatedCategoryId = null;
         await _service.AddCategoryAsync(Actor, new CategoryCommand("Trùng", null), CancellationToken.None);
 
-        Assert.Equal(0, _audit.Entries.Count);
+        Assert.Empty(_audit.Entries);
     }
 
     [Fact]

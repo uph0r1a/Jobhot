@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetConsent, setConsent } from './consent';
 import { installErrorReporting, MAX_REPORTS_PER_PAGE, parseStack, reportError, resetErrorReporting, toReport } from './errorReporting';
 
 const CHROME_STACK = `TypeError: x is not a function
@@ -47,10 +48,29 @@ describe('reportError', () => {
     const fetchMock = vi.fn();
     beforeEach(() => {
         resetErrorReporting();
+        localStorage.clear();
+        resetConsent();
+        setConsent(true);
         fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
         vi.stubGlobal('fetch', fetchMock);
     });
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        localStorage.clear();
+        resetConsent();
+    });
+
+    it('sends nothing until the visitor agreed (UI-14), and nothing after they said no', () => {
+        localStorage.clear();
+        resetConsent();
+        reportError(new Error('before any answer'));
+        setConsent(false);
+        reportError(new Error('after no'));
+        expect(fetchMock).not.toHaveBeenCalled();
+        setConsent(true);
+        reportError(new Error('after yes'));
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
 
     it('posts JSON to the API without credentials and never to another address', () => {
         reportError(new Error('boom'));

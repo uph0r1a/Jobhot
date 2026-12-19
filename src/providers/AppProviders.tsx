@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, Lock } from 'lucide-react';
 import Dialog from '../components/ui/Dialog';
 import Button from '../components/ui/Button';
+import MaintenanceGate from '../components/system/MaintenanceGate';
 import { getSession } from '../lib/auth';
 import { cx } from '../lib/format';
 
@@ -66,7 +67,7 @@ const AppProviders = ({ children }: { children: ReactNode }) => {
     return (
         <ToastContext.Provider value={toast}>
             <LoginPromptContext.Provider value={requireLogin}>
-                {children}
+                <MaintenanceGate>{children}</MaintenanceGate>
                 <ToastViewport toasts={toasts} />
                 {promptReason && (
                     <Dialog onClose={() => setPromptReason(null)} title="Đăng nhập để tiếp tục" description={`Bạn cần đăng nhập ${promptReason}.`} size="sm">

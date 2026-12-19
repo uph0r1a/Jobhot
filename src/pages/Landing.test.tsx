@@ -17,13 +17,14 @@ const routes = (recommended: { status?: number; body?: unknown }) => ({
     'GET /api/v1/me/recommended-jobs': recommended,
 });
 
-describe('Landing — the list beside the search box', () => {
+describe('Landing — the list below the search box', () => {
     it('shows the latest jobs to a visitor and never calls the recommendation endpoint', async () => {
         const calls = mockFetch(routes({ body: [picked] }));
         renderApp(<Landing />);
 
         expect(await screen.findByText('Việc mới nhất')).toBeInTheDocument();
         expect(screen.getByText('Mới đăng gần đây')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Xem tất cả' })).toHaveAttribute('href', '/jobs');
         expect(calls.some((c) => c.path.endsWith('/recommended-jobs'))).toBe(false);
     });
 
@@ -44,6 +45,7 @@ describe('Landing — the list beside the search box', () => {
 
         expect(await screen.findByText('Việc mới nhất')).toBeInTheDocument();
         expect(screen.getByText('Mới đăng gần đây')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Xem tất cả' })).toHaveAttribute('href', '/jobs');
     });
 
     it('falls back when there is nothing to recommend', async () => {

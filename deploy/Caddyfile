@@ -152,11 +152,28 @@
 		file_server
 	}
 
-	# The SPA: real files first (favicon, manifest, robots.txt), anything else is a client route.
+	# The SPA (UI-14): real files are served as they are (favicon, manifest, robots.txt); the addresses the app knows (src/routes/paths.ts, kept equal by
+	# scripts/client-paths.test.mjs) get index.html with status 200; any other address is a real 404 (see handle_errors below).
 	handle {
 		root * {$WEB_ROOT:/srv}
 		header Cache-Control "public, max-age=0, must-revalidate"
-		try_files {path} /index.html
+		@client path_regexp ^(?:/|/(?:jobs|companies|contact|about|privacy|terms|saved|applications|account|login|register|forgot-password|employer|admin|dashboard|home)/?|/jobs/[^/]+/?)$
+		rewrite @client /index.html
 		file_server
+	}
+
+	# A page address that is no file and no client route: the app shell (it draws the 404 page) with the 404 status kept. API and asset errors are left alone:
+	# they must stay plain errors, never HTML.
+	handle_errors {
+		@page {
+			expression {err.status_code} == 404
+			not path /api/* /assets/* /server/*
+		}
+		handle @page {
+			root * {$WEB_ROOT:/srv}
+			header Cache-Control "public, max-age=0, must-revalidate"
+			rewrite * /404.html
+			file_server
+		}
 	}
 }

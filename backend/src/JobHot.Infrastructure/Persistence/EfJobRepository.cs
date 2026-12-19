@@ -5,8 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JobHot.Infrastructure.Persistence;
 
-internal sealed class EfJobRepository(JobHotDbContext db) : IJobRepository
+internal sealed class EfJobRepository(JobHotDbContext db, TimeProvider clock) : IJobRepository
 {
+    // Vietnam has no daylight saving, so a fixed UTC+7 offset gives "today" there; a deadline is open through the end of that day (API-03, BUG-18).
+    private DateOnly Today() => DateOnly.FromDateTime((clock.GetUtcNow() + TimeSpan.FromHours(7)).DateTime);
+
     // One projection, reused by every query: only the columns the domain record needs are selected (no entity loading).
     internal static readonly Expression<Func<JobEntity, Job>> ToDomain = j => new Job(
         j.Id, j.Employer == null ? (int?)null : j.Employer.UserId, j.CategoryId, j.Title, j.Company, j.Logo, j.Location, j.WorkType, j.Level, j.Salary,
@@ -19,7 +22,8 @@ internal sealed class EfJobRepository(JobHotDbContext db) : IJobRepository
 
     public async Task<PagedResult<Job>> SearchActiveAsync(JobSearchCriteria criteria, CancellationToken ct)
     {
-        var query = db.Jobs.AsNoTracking().Where(j => j.Status == JobStatus.Active && j.DeletedAt == null);
+        var today = Today();
+        var query = db.Jobs.AsNoTracking().Where(j => j.Status == JobStatus.Active && j.DeletedAt == null && (j.Deadline == null || j.Deadline >= today));
 
         if (criteria.Keyword is { } keyword)
         {
@@ -41,28 +45,34 @@ internal sealed class EfJobRepository(JobHotDbContext db) : IJobRepository
         // `Id` as the tie-break keeps the order deterministic (and equal to PHP's table order) for jobs posted in the same second.
         var ordered = query.OrderByDescending(j => j.CreatedAt).ThenBy(j => j.Id);
 
-        if (criteria.Page is not { } page)
+        if (criteria.Page is null)
         {
             var all = await ordered.Select(ToDomain).ToListAsync(ct);
             return new PagedResult<Job>(all, all.Count);
         }
 
         var total = await query.CountAsync(ct);
-        var items = await ordered.Skip((page - 1) * criteria.PageSize).Take(criteria.PageSize).Select(ToDomain).ToListAsync(ct);
+        if (criteria.Offset >= total) return new PagedResult<Job>([], total);
+        var items = await ordered.Skip((int)criteria.Offset).Take(criteria.PageSize).Select(ToDomain).ToListAsync(ct);
         return new PagedResult<Job>(items, total);
     }
 
     public Task<Job?> FindActiveAsync(int id, CancellationToken ct) =>
         db.Jobs.AsNoTracking().Where(j => j.Id == id && j.Status == JobStatus.Active && j.DeletedAt == null).Select(ToDomain).FirstOrDefaultAsync(ct);
 
-    public Task<bool> ExistsActiveAsync(int id, CancellationToken ct) =>
-        db.Jobs.AnyAsync(j => j.Id == id && j.Status == JobStatus.Active && j.DeletedAt == null, ct);
+    public Task<bool> ExistsActiveAsync(int id, CancellationToken ct)
+    {
+        // "Active" here means open for applications: not closed, not deleted and not past its deadline (BUG-18).
+        var today = Today();
+        return db.Jobs.AnyAsync(j => j.Id == id && j.Status == JobStatus.Active && j.DeletedAt == null && (j.Deadline == null || j.Deadline >= today), ct);
+    }
 
     public async Task<IReadOnlyList<RelatedJob>> GetRelatedAsync(Job job, CancellationToken ct)
     {
         var jobId = job.Id;
         var location = job.Location;
-        var query = db.Jobs.AsNoTracking().Where(j => j.Id != jobId && j.Status == JobStatus.Active && j.DeletedAt == null);
+        var today = Today();
+        var query = db.Jobs.AsNoTracking().Where(j => j.Id != jobId && j.Status == JobStatus.Active && j.DeletedAt == null && (j.Deadline == null || j.Deadline >= today));
 
         // SQL `category_id = NULL` is never true, so a job without a category only matches on location (same as PHP).
         query = job.CategoryId is { } categoryId
@@ -78,8 +88,9 @@ internal sealed class EfJobRepository(JobHotDbContext db) : IJobRepository
 
     public async Task<IReadOnlyList<Job>> ListRecommendedAsync(int userId, string? industry, int limit, CancellationToken ct)
     {
+        var today = Today();
         var open = db.Jobs.AsNoTracking()
-            .Where(j => j.Status == JobStatus.Active && j.DeletedAt == null && !db.Applications.Any(a => a.UserId == userId && a.JobId == j.Id));
+            .Where(j => j.Status == JobStatus.Active && j.DeletedAt == null && (j.Deadline == null || j.Deadline >= today) && !db.Applications.Any(a => a.UserId == userId && a.JobId == j.Id));
 
         var picked = new List<Job>();
         if (!string.IsNullOrWhiteSpace(industry))
@@ -110,7 +121,8 @@ internal sealed class EfJobRepository(JobHotDbContext db) : IJobRepository
     public async Task<SiteStats> GetStatsAsync(CancellationToken ct)
     {
         // Same definitions as the PHP endpoint (active jobs, distinct companies over all jobs, all seekers), minus soft-deleted rows.
-        var jobs = await db.Jobs.CountAsync(j => j.Status == JobStatus.Active && j.DeletedAt == null, ct);
+        var today = Today();
+        var jobs = await db.Jobs.CountAsync(j => j.Status == JobStatus.Active && j.DeletedAt == null && (j.Deadline == null || j.Deadline >= today), ct);
         var companies = await db.Jobs.Where(j => j.DeletedAt == null).Select(j => j.Company).Distinct().CountAsync(ct);
         var candidates = await db.Users.CountAsync(u => u.Role == UserRole.User && u.DeletedAt == null, ct);
         return new SiteStats(jobs, companies, candidates);

@@ -39,13 +39,17 @@ EXTRA = {
     "/employer/company": {"company": "Công ty Ánh Dương", "industry": "Công nghệ", "email": "hr@example.com", "website": "https://example.com", "bio": "Mô tả"},
 }
 SESSIONS = {
-    "seeker": {"token": "t", "role": "job_seeker", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"},
+    "seeker": {"token": "t", "role": "user", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"},
     "employer": {"token": "t", "role": "employer", "name": "Công ty Ánh Dương", "email": "hr@example.com", "company": "Công ty Ánh Dương", "rememberMe": "true"},
     "admin": {"token": "t", "role": "admin", "name": "Quản trị", "email": "admin@example.com", "rememberMe": "true"},
 }
+# UI-14: the privacy banner floats over the page until the visitor has answered. Checks that photograph or measure the page start from "already answered" (necessary only);
+# the banner has its own scenarios in a11y-check.py and responsive-check.py.
+CONSENT_INIT = "localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));"
 PAGES = [  # (route, session)
     ("/", None), ("/jobs", None), ("/jobs/1", None), ("/companies", None), ("/contact", None), ("/about", None), ("/privacy", None), ("/terms", None),
     ("/login", None), ("/register", None), ("/forgot-password", None),
+    ("/khong-co-trang-nay", None), ("/admin", "seeker"),  # 404 and 403 (UI-14)
     ("/saved", "seeker"), ("/applications", "seeker"), ("/account", "seeker"), ("/employer", "employer"), ("/admin", "admin"),
 ]
 VIEWPORTS = {"desktop": {"width": 1280, "height": 800}, "phone": {"width": 390, "height": 800}}
@@ -175,7 +179,7 @@ def main():
     def context_for(browser, mode, viewport, session):
         # "attribute": the system setting stays LIGHT, so only <html data-theme="dark"> can make the page dark
         ctx = browser.new_context(viewport=VIEWPORTS[viewport], color_scheme="light" if mode == "attribute" else "dark", locale="vi-VN")
-        init = ""
+        init = CONSENT_INIT
         if session:
             init += "for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v);" % json.dumps(SESSIONS[session])
         if init:
@@ -242,6 +246,7 @@ def main():
 
         # escape hatch: forced light under a dark system setting
         ctx = browser.new_context(viewport=VIEWPORTS["desktop"], color_scheme="dark", locale="vi-VN")
+        ctx.add_init_script(CONSENT_INIT)
         page = ctx.new_page()
         page.goto(base + "/", wait_until="networkidle")
         force(page, "attribute", "light")
@@ -252,6 +257,7 @@ def main():
 
         # per-scheme theme-color
         ctx = browser.new_context(viewport=VIEWPORTS["desktop"], color_scheme="dark")
+        ctx.add_init_script(CONSENT_INIT)
         page = ctx.new_page()
         page.goto(base + "/", wait_until="networkidle")
         metas = page.evaluate("() => [...document.querySelectorAll('meta[name=theme-color]')].map(m => [m.media, m.content])")

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X, SearchX, Briefcase } from 'lucide-react';
 import SearchBar from '../components/jobs/SearchBar';
@@ -25,7 +25,7 @@ const GROUPS: ReadonlyArray<{ param: FilterParam; title: string; field: 'work_ty
     { param: 'category', title: 'Ngành nghề', field: 'category_name' },
 ];
 
-const readList = (params: URLSearchParams, key: string): string[] => (params.get(key) ?? '').split('|').filter(Boolean);
+const readList = (params: URLSearchParams, key: string): string[] => [...new Set([...params.getAll(`${key}[]`), ...params.getAll(key).flatMap((value) => value.split('|'))].filter(Boolean))];
 
 interface FilterGroupsProps {
     options: Record<FilterParam, string[]>;
@@ -66,28 +66,48 @@ const Jobs = () => {
     const [jobs, setJobs] = useState<Job[] | null>(null);
     const [error, setError] = useState('');
     const [visible, setVisible] = useState(PAGE_SIZE);
-    const [sheetOpen, setSheetOpen] = useState(false);
+    const [sheet, setSheet] = useState<{ location: string; keyword: string; selected: Selected } | null>(null);
+    const openSheet = () => setSheet({ location: draftLocation, keyword: draftKeyword, selected });
 
     // Keep the inputs in step with the URL (back/forward, chip removal, links from the landing page).
-    useEffect(() => { setDraftKeyword(keyword); setDraftLocation(location); }, [keyword, location]);
-
-    const load = useCallback(async () => {
-        setError('');
-        setJobs(null);
-        const result = await fetchJobs({ keyword, location });
-
-        if (result.ok) setJobs(result.jobs.filter(isPublicJob));
-        else { setJobs([]); setError(result.message || 'Không tải được danh sách việc làm.'); }
+    useEffect(() => {
+        setDraftKeyword(keyword);
+        setDraftLocation(location);
     }, [keyword, location]);
 
-    useEffect(() => { void load(); }, [load]);
-    useEffect(() => { setVisible(PAGE_SIZE); }, [params]);
+    const activeRequest = useRef<AbortController | null>(null);
+    const load = useCallback(async () => {
+        activeRequest.current?.abort();
+        const request = new AbortController();
+        activeRequest.current = request;
+        setError('');
+        setJobs(null);
+        const result = await fetchJobs({ keyword, location }, request.signal);
+        if (request.signal.aborted) return;
+
+        if (result.ok) setJobs(result.jobs.filter(isPublicJob));
+        else {
+            setJobs([]);
+            setError(result.message || 'Không tải được danh sách việc làm.');
+        }
+    }, [keyword, location]);
+
+    useEffect(() => {
+        void load();
+        return () => activeRequest.current?.abort();
+    }, [load]);
+    useEffect(() => {
+        setVisible(PAGE_SIZE);
+    }, [params]);
 
     const update = (changes: Record<string, string | string[]>) => {
         const next = new URLSearchParams(params);
         Object.entries(changes).forEach(([key, value]) => {
-            const text = Array.isArray(value) ? value.join('|') : value;
-            text ? next.set(key, text) : next.delete(key);
+            next.delete(key);
+            if (Array.isArray(value)) {
+                next.delete(`${key}[]`);
+                value.forEach((item) => next.append(`${key}[]`, item));
+            } else if (value) next.set(key, value);
         });
         setParams(next, { replace: true });
     };
@@ -130,15 +150,41 @@ const Jobs = () => {
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-12 md:pt-10">
             <h1 className="mb-5 text-4xl md:mb-6 md:text-5xl">Việc làm</h1>
 
-            <SearchBar keyword={draftKeyword} location={draftLocation} onKeywordChange={setDraftKeyword} onLocationChange={setDraftLocation} onSubmit={submitSearch} hideLocationOnMobile className="max-md:hidden" />
+            <SearchBar
+                keyword={draftKeyword}
+                location={draftLocation}
+                onKeywordChange={setDraftKeyword}
+                onLocationChange={setDraftLocation}
+                onSubmit={submitSearch}
+                hideLocationOnMobile
+                className="max-md:hidden"
+            />
 
-            <div className="flex gap-3 md:hidden">
-                <form role="search" onSubmit={(event) => { event.preventDefault(); submitSearch(); }} className="flex-1">
-                    <label className="sr-only" htmlFor="mobile-keyword">Từ khoá</label>
-                    <input id="mobile-keyword" type="search" value={draftKeyword} onChange={(event) => setDraftKeyword(event.target.value)} placeholder="Vị trí, kỹ năng" enterKeyHint="search" className="h-12 w-full rounded-control border-2 border-ink bg-surface px-4 text-base placeholder:text-muted focus-ring" />
+            <div className="flex gap-3 lg:hidden md:mt-4">
+                <form
+                    role="search"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        submitSearch();
+                    }}
+                    className="flex-1 md:hidden"
+                >
+                    <label className="sr-only" htmlFor="mobile-keyword">
+                        Từ khoá
+                    </label>
+                    <input
+                        id="mobile-keyword"
+                        type="search"
+                        value={draftKeyword}
+                        onChange={(event) => setDraftKeyword(event.target.value)}
+                        placeholder="Vị trí, kỹ năng"
+                        enterKeyHint="search"
+                        className="h-12 w-full rounded-control border-2 border-ink bg-surface px-4 text-base placeholder:text-muted focus-ring"
+                    />
                 </form>
-                <Button variant="outline" size="lg" className="h-12 border-2" onClick={() => setSheetOpen(true)}>
-                    <SlidersHorizontal className="size-4" aria-hidden="true" />Lọc
+                <Button variant="outline" size="lg" className="h-12 border-2" onClick={openSheet}>
+                    <SlidersHorizontal className="size-4" aria-hidden="true" />
+                    Lọc <span className="hidden md:inline">việc làm</span>
                 </Button>
             </div>
 
@@ -146,11 +192,20 @@ const Jobs = () => {
                 {activeChips.length > 0 && <span>Đang lọc:</span>}
                 {activeChips.map((chip) => (
                     <button key={chip.key} type="button" onClick={chip.remove} aria-label={`Bỏ lọc ${chip.label}`} className="rounded-pill focus-ring">
-                        <Chip tone="ember" className="gap-1.5 hover:brightness-95">{chip.label}<X className="size-3.5" aria-hidden="true" /></Chip>
+                        <Chip tone="ember" className="gap-1.5 hover:brightness-95">
+                            {chip.label}
+                            <X className="size-3.5" aria-hidden="true" />
+                        </Chip>
                     </button>
                 ))}
-                {activeChips.length > 0 && <button type="button" onClick={clearAll} className="rounded-md px-1 font-semibold text-ember-deep underline-offset-4 hover:underline focus-ring">Xóa tất cả</button>}
-                <span className="tnum ml-auto" aria-live="polite">{jobs === null ? '' : `${results.length} kết quả`}</span>
+                {activeChips.length > 0 && (
+                    <button type="button" onClick={clearAll} className="rounded-md px-1 font-semibold text-ember-deep underline-offset-4 hover:underline focus-ring">
+                        Xóa tất cả
+                    </button>
+                )}
+                <span className="tnum ml-auto" aria-live="polite">
+                    {jobs === null ? '' : `${results.length} kết quả`}
+                </span>
             </div>
 
             <div className="mt-6 grid items-start gap-6 lg:grid-cols-[240px_1fr]">
@@ -165,19 +220,34 @@ const Jobs = () => {
                     ) : error ? (
                         <ErrorState message={error} onRetry={load} className="rounded-card border border-line bg-surface" />
                     ) : results.length === 0 ? (
-                        <EmptyState icon={activeChips.length ? SearchX : Briefcase} title={activeChips.length ? 'Không tìm thấy việc phù hợp' : 'Chưa có tin tuyển dụng'} action={activeChips.length > 0 && <Button variant="outline" onClick={clearAll}>Xóa bộ lọc</Button>} className="rounded-card border border-line bg-surface">
+                        <EmptyState
+                            icon={activeChips.length ? SearchX : Briefcase}
+                            title={activeChips.length ? 'Không tìm thấy việc phù hợp' : 'Chưa có tin tuyển dụng'}
+                            action={
+                                activeChips.length > 0 && (
+                                    <Button variant="outline" onClick={clearAll}>
+                                        Xóa bộ lọc
+                                    </Button>
+                                )
+                            }
+                            className="rounded-card border border-line bg-surface"
+                        >
                             {activeChips.length ? 'Thử đổi từ khoá hoặc bỏ bớt bộ lọc để xem thêm kết quả.' : 'Việc làm mới sẽ xuất hiện ở đây.'}
                         </EmptyState>
                     ) : (
                         <>
                             <ul className="flex flex-col gap-3">
                                 {results.slice(0, visible).map((job) => (
-                                    <li key={job.id}><JobCard headingLevel={2} job={job} saved={isSaved(job.id)} onToggleSave={(item) => toggle(item.id)} /></li>
+                                    <li key={job.id}>
+                                        <JobCard headingLevel={2} job={job} saved={isSaved(job.id)} onToggleSave={(item) => toggle(item.id)} />
+                                    </li>
                                 ))}
                             </ul>
                             {results.length > visible && (
                                 <div className="mt-6 text-center">
-                                    <Button variant="outline" size="lg" onClick={() => setVisible((count) => count + PAGE_SIZE)}>Xem thêm ({results.length - visible})</Button>
+                                    <Button variant="outline" size="lg" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
+                                        Xem thêm ({results.length - visible})
+                                    </Button>
                                 </div>
                             )}
                         </>
@@ -185,14 +255,38 @@ const Jobs = () => {
                 </section>
             </div>
 
-            {sheetOpen && (
-                <Dialog variant="sheet" size="md" title="Bộ lọc" onClose={() => setSheetOpen(false)}>
+            {sheet && (
+                <Dialog variant="sheet" size="md" title="Bộ lọc" onClose={() => setSheet(null)}>
                     <div className="flex flex-col gap-6">
-                        <TextField label="Địa điểm" list="job-locations" placeholder="Toàn quốc" value={draftLocation} onChange={(event) => setDraftLocation(event.target.value)} onBlur={submitSearch} />
-                        <FilterGroups options={options} selected={selected} onToggle={toggleFilter} idPrefix="sheet" />
-                        <div className="flex gap-3 border-t border-line pt-4">
-                            <Button variant="outline" size="lg" className="flex-1" onClick={() => { clearAll(); setSheetOpen(false); }}>Xóa tất cả</Button>
-                            <Button size="lg" className="flex-1" onClick={() => { submitSearch(); setSheetOpen(false); }}>Xem {results.length} kết quả</Button>
+                        <TextField label="Từ khoá" value={sheet.keyword} onChange={(event) => setSheet({ ...sheet, keyword: event.target.value })} />
+                        <TextField label="Địa điểm" list="job-locations" placeholder="Toàn quốc" value={sheet.location} onChange={(event) => setSheet({ ...sheet, location: event.target.value })} />
+                        <FilterGroups
+                            options={options}
+                            selected={sheet.selected}
+                            onToggle={(param, value) => {
+                                const list = sheet.selected[param];
+                                setSheet({ ...sheet, selected: { ...sheet.selected, [param]: list.includes(value) ? list.filter((item) => item !== value) : [...list, value] } });
+                            }}
+                            idPrefix="sheet"
+                        />
+                        <div className="sticky bottom-0 flex gap-3 border-t border-line bg-surface py-4">
+                            <Button variant="outline" size="lg" className="flex-1" onClick={() => setSheet({ keyword: '', location: '', selected: { type: [], level: [], category: [] } })}>
+                                Xóa tất cả
+                            </Button>
+                            <Button
+                                size="lg"
+                                className="flex-1"
+                                onClick={() => {
+                                    const keyword = cleanQuery(sheet.keyword),
+                                        location = cleanQuery(sheet.location);
+                                    setDraftKeyword(keyword);
+                                    setDraftLocation(location);
+                                    update({ ...sheet.selected, keyword, location });
+                                    setSheet(null);
+                                }}
+                            >
+                                Áp dụng
+                            </Button>
                         </div>
                     </div>
                 </Dialog>

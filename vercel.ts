@@ -20,6 +20,7 @@ type Route = {
     src?: string;
     dest?: string;
     handle?: 'filesystem';
+    status?: number;
     continue?: boolean;
     headers?: Record<string, string>;
     env?: string[];
@@ -37,6 +38,34 @@ const proxy = (src: string, dest: string): Route => ({
     env: ['API_ORIGIN'],
 });
 
+/**
+ * UI-14: the addresses the app answers (a copy of src/routes/paths.ts; scripts/client-paths.test.mjs keeps the two equal). A request that matches none of them and is no file gets the
+ * 404 page with status 404 instead of the shell with status 200. `:id` is one path segment; a trailing slash is allowed.
+ */
+export const CLIENT_PATHS = [
+    '/',
+    '/jobs',
+    '/jobs/:id',
+    '/companies',
+    '/contact',
+    '/about',
+    '/privacy',
+    '/terms',
+    '/saved',
+    '/applications',
+    '/account',
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/employer',
+    '/admin',
+    '/dashboard',
+    '/home',
+] as const;
+const clientRoutePattern = `^(?:${CLIENT_PATHS.filter((path) => path !== '/')
+    .map((path) => path.replace(/:[a-z]+/g, '[^/]+'))
+    .join('|')}|/)/?$`;
+
 export const config = {
     framework: 'vite',
     buildCommand: 'npm run build',
@@ -48,7 +77,9 @@ export const config = {
         { src: '^/assets/(.*)$', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
         // Real files (index.html, manifest.json, favicon.ico, robots.txt) are served as they are; everything below only runs when no file matched.
         { handle: 'filesystem' },
-        // VER-01: every other path is a client route, so a refresh on /jobs/12 is not a 404. The shell revalidates, so a new deploy is picked up at once.
-        { src: '^/(?!(?:api|server)(?:/|$)).*$', headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' }, dest: '/index.html' },
+        // VER-01: a client route is answered with the shell, so a refresh on /jobs/12 works. The shell revalidates, so a new deploy is picked up at once.
+        { src: clientRoutePattern, headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' }, dest: '/index.html' },
+        // UI-14: anything else is a real 404: the same shell (dist/404.html, written by the build), which draws the 404 page, with status 404 and noindex.
+        { src: '^/.*$', status: 404, headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' }, dest: '/404.html' },
     ] satisfies Route[],
 };

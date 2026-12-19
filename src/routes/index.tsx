@@ -8,6 +8,9 @@ import PublicLayout from '../components/layout/PublicLayout';
 import AuthLayout from '../components/layout/AuthLayout';
 import LandingPage from '../pages/Landing';
 import JobsPage from '../pages/Jobs';
+import NotFoundPage from '../pages/NotFound';
+import ConsentBanner from '../components/system/ConsentBanner';
+import { RouteErrorBoundary } from '../components/system/ErrorBoundary';
 const JobDetailPage = lazy(() => import('../pages/JobDetail'));
 const CompaniesPage = lazy(() => import('../pages/Companies'));
 import LoginPage from '../pages/Login';
@@ -45,6 +48,7 @@ const seeker = (element: ReactElement) => <PrivateRoute allowedRoles={['user']}>
 const AppRoutes = () => (
     <BrowserRouter>
         <AppProviders>
+            <RouteErrorBoundary>
             <Routes>
                 <Route element={<PublicLayout />}>
                     <Route path="/" element={<PublicRoute landingMode><LandingPage /></PublicRoute>} />
@@ -58,6 +62,7 @@ const AppRoutes = () => (
                     <Route path="/saved" element={seeker(page(SavedPage))} />
                     <Route path="/applications" element={seeker(page(ApplicationsPage))} />
                     <Route path="/account" element={seeker(page(AccountPage))} />
+                    <Route path="*" element={<NotFoundPage />} />
                 </Route>
 
                 <Route element={<AuthLayout />}>
@@ -71,8 +76,10 @@ const AppRoutes = () => (
 
                 <Route path="/dashboard" element={<Navigate to="/admin" replace />} />
                 <Route path="/home" element={<Navigate to="/jobs" replace />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+
             </Routes>
+            </RouteErrorBoundary>
+            <ConsentBanner />
         </AppProviders>
     </BrowserRouter>
 );

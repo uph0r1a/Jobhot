@@ -136,12 +136,16 @@ def main():
         Path(shots).mkdir(parents=True, exist_ok=True)
     failures, stats = [], {"pages": 0, "checks": 0, "targets": 0, "tabs": 0}
 
-    def open_page(browser, width, route, session):
+    def open_page(browser, width, route, session, consent=True, setup=None):
         w, h, touch = WIDTHS[width]
         ctx = browser.new_context(viewport={"width": w, "height": h}, locale="vi-VN", has_touch=touch, is_mobile=False)
+        if consent:
+            ctx.add_init_script(dark.CONSENT_INIT)
         if session:
             ctx.add_init_script("for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v);" % json.dumps(dark.SESSIONS[session]))
         page = ctx.new_page()
+        if setup:
+            setup(page)
         page.goto(base + route, wait_until="networkidle")
         page.wait_for_timeout(300)
         return ctx, page
@@ -176,6 +180,19 @@ def main():
                         page.wait_for_timeout(300)
                         check(page, f"{width}px {route} with the filter sheet open", touch, failures, stats)
                 ctx.close()
+            # UI-14: the privacy banner on a first visit, the maintenance screen (the API answers 503) and the 500 page (a page's code cannot be downloaded)
+            if not only:
+                for label, route, session, consent, setup in (
+                    ("privacy banner", "/", None, False, None),
+                    ("privacy banner over a job", "/jobs/1", None, False, None),
+                    ("maintenance screen", "/jobs", None, True, lambda pg: pg.route("**/api/v1/**", lambda r: r.fulfill(status=503, content_type="application/json", body=""))),
+                    ("500 page", "/saved", "seeker", True, lambda pg: pg.route("**/assets/Saved-*.js", lambda r: r.abort())),
+                ):
+                    ctx, page = open_page(browser, width, route, session, consent, setup)
+                    check(page, f"{width}px {label}", touch, failures, stats)
+                    shot(page, f"{width}-{label}")
+                    stats["pages"] += 1
+                    ctx.close()
             # every dashboard tab
             for role, route in (("employer", "/employer"), ("admin", "/admin")):
                 if only and only not in route:

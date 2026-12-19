@@ -125,13 +125,13 @@ public sealed class FileStoreTests
         var storage = new MemoryStorage();
         var store = new FileStore(storage);
         var upload = store.Prepare(FileKinds.Cv, Samples.DataUrl("application/pdf", Samples.Pdf), null).Value;
-        Assert.Equal(0, storage.Files.Count);
+        Assert.Empty(storage.Files);
 
         await store.SaveAsync(upload, CancellationToken.None);
         Assert.Equal(Samples.Pdf, storage.Files[upload.Metadata.StorageKey]);
 
         await store.DiscardAsync([upload, null]);
-        Assert.Equal(0, storage.Files.Count);
+        Assert.Empty(storage.Files);
     }
 
     [Theory]

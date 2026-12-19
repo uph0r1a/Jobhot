@@ -6,7 +6,7 @@ import { config } from '../vercel.ts';
 // VER-01 (deep links survive a refresh, hashed assets cached a year) and VER-03 (same-origin API proxy), checked on the config
 // Vercel receives. It is vercel.ts, not vercel.json, and a `routes`-only config: Vercel refuses `routes` mixed with
 // `rewrites`/`headers`, and the proxy's request-header transform exists only on a route.
-const FILES = new Set(['/index.html', '/manifest.json', '/favicon.ico', '/robots.txt', '/assets/index-abc123.js', '/assets/be-vietnam-pro-latin-400-normal-xyz.woff2']);
+const FILES = new Set(['/index.html', '/manifest.json', '/favicon.ico', '/robots.txt', '/404.html', '/assets/index-abc123.js', '/assets/be-vietnam-pro-latin-400-normal-xyz.woff2']);
 
 /** A small model of Vercel's route phases: routes before `handle: filesystem` run first, then a real file wins, then the rest. */
 function resolveRequest(path) {
@@ -21,6 +21,7 @@ function resolveRequest(path) {
         if (!new RegExp(route.src).test(path)) continue;
         Object.assign(headers, route.headers);
         if (route.continue) continue;
+        if (route.status === 404) return { kind: 'not-found', page: route.dest, headers };
         return route.dest.startsWith('/') ? { kind: 'spa', dest: route.dest, headers, afterFilesystem } : { kind: 'proxy', route, headers };
     }
     return { kind: 'not-found', headers };
@@ -58,7 +59,7 @@ describe('SPA fallback and caching (VER-01)', () => {
         expect(resolveRequest('/server/index.php').kind).toBe('not-found');
         expect(resolveRequest('/server/other.php').kind).toBe('not-found');
         expect(resolveRequest('/api').kind).toBe('not-found');
-        expect(resolveRequest('/apiary').kind).toBe('spa'); // only the exact path segments are reserved
+        expect(resolveRequest('/apiary').kind).toBe('not-found'); // not a client route either: only the exact path segments are reserved, and unknown addresses are 404
     });
 
     it('caches hashed assets for a year as immutable', () => {
@@ -73,6 +74,40 @@ describe('SPA fallback and caching (VER-01)', () => {
 
     it("sets no shell or asset cache header on API paths, so the API's own no-store is not overwritten", () => {
         for (const path of ['/api/v1/jobs']) expect(resolveRequest(path).headers, path).toEqual({});
+    });
+});
+
+describe('real 404 status (UI-14)', () => {
+    it('answers an address no route knows with status 404 and the shell (404.html), not 200', () => {
+        for (const path of ['/nope', '/jobs/12/extra', '/jobz', '/some/deep/client/route', '/apiary', '/admin/users']) {
+            expect(resolveRequest(path), path).toMatchObject({ kind: 'not-found', page: '/404.html' });
+        }
+    });
+    it('still answers every client route, with or without a trailing slash, with the shell', () => {
+        for (const path of [
+            '/',
+            '/jobs',
+            '/jobs/12',
+            '/jobs/12/',
+            '/companies',
+            '/contact',
+            '/about',
+            '/privacy',
+            '/terms',
+            '/saved',
+            '/applications',
+            '/account',
+            '/login',
+            '/register',
+            '/forgot-password',
+            '/employer',
+            '/admin',
+            '/dashboard',
+            '/home',
+            '/privacy/',
+        ]) {
+            expect(resolveRequest(path), path).toMatchObject({ kind: 'spa', dest: '/index.html' });
+        }
     });
 });
 

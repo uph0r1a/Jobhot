@@ -1,3 +1,5 @@
+import { copyFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -34,6 +36,20 @@ const fontPreload = (): Plugin => {
   }
 }
 
+// UI-14: dist/404.html is the app shell again. A host that knows the routes (vercel.ts, deploy/Caddyfile) answers an unknown address with this file and status 404;
+// the browser then runs the app, whose router draws the 404 page. One file, so the 404 page always has the same scripts and styles as the app.
+const notFoundShell = (): Plugin => {
+  let outDir = 'dist'
+  return {
+    name: 'jobhot-404-shell',
+    apply: 'build',
+    configResolved(config) { outDir = config.build.outDir },
+    closeBundle() {
+      copyFileSync(resolve(outDir, 'index.html'), resolve(outDir, '404.html'))
+    },
+  }
+}
+
 // Dev proxy (src/lib/api.ts): `/api/v1/...` on the SPA's own origin, forwarded to the ASP.NET Core API (JOBHOT_API, default :8082).
 // For a deployed build on another origin set VITE_API_BASE instead (see .env.example); the proxy is dev-only.
 export default defineConfig(({ mode }) => {
@@ -41,7 +57,7 @@ export default defineConfig(({ mode }) => {
   const target = process.env['JOBHOT_API'] ?? env['JOBHOT_API'] ?? 'http://127.0.0.1:8082'
 
   return {
-    plugins: [react(), tailwindcss(), fontPreload()],
+    plugins: [react(), tailwindcss(), fontPreload(), notFoundShell()],
     // SEC-25 / DEP-02: a production bundle carries no console output and no debugger statements (API responses and user data must not end up in a
     // visitor's console). Development and tests keep them. scripts/check-no-console.mjs proves it on the built files.
     esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : {},

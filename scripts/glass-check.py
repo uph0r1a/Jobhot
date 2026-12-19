@@ -106,6 +106,7 @@ GLASS_JS = """() => [...document.querySelectorAll('.glass')].filter(el => el.get
 
 def open_context(browser, devices, route_css=None, reduced_transparency=False):
     context = browser.new_context(**devices["Pixel 5"], locale="vi-VN")
+    context.add_init_script("localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));")  # UI-14
     if route_css:
         def rewrite(route):
             response = route.fetch()

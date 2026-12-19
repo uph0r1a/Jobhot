@@ -78,7 +78,7 @@ FOCUS_STATE = r"""() => {
   }
   const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
   return { tag: el.tagName.toLowerCase(), name, outline, shadow, w: Math.round(r.width), h: Math.round(r.height), outlineW: parseFloat(cs.outlineWidth) || 0, ringRatio,
-           visible: r.width > 0 && r.height > 0, id: el.id, insideDialog: !!el.closest('dialog,[role=dialog]') };
+           visible: r.width > 0 && r.height > 0, pickerStop: el.tagName === 'INPUT' && ['date', 'time', 'datetime-local', 'month', 'week'].includes(el.type) && !el.matches(':focus-visible'), id: el.id, insideDialog: !!el.closest('dialog,[role=dialog]') };
 }"""
 
 
@@ -105,6 +105,8 @@ def keyboard_walk(page, where, failures):
             pass  # embedded third-party content draws its own focus; the frame needs a title, which axe checks
         elif not state["visible"]:
             failures.append(f"{where}: Tab stops on an invisible element {state['tag']} '{state['name']}'")
+        elif state["tag"] == "input" and state.get("pickerStop"):
+            pass  # Chromium's calendar button inside a date input: a Tab stop of its own that the page cannot measure; tokens.css styles its :focus-visible ring
         elif not (state["outline"] or state["shadow"]):
             failures.append(f"{where}: no visible focus indicator on {state['tag']} '{state['name']}'")
         elif state["ringRatio"] is not None and state["ringRatio"] < 3.0:
@@ -272,6 +274,68 @@ def scenarios(browser, open_page, failures, stats):
     ctx.close()
 
 
+def system_scenarios(browser, context, base, failures, stats):
+    """UI-14: the privacy banner, the maintenance screen (every API call answers 503) and the 500 page (a page's code cannot be downloaded)."""
+    def fresh(viewport, route, session, consent, setup=None):
+        ctx = context(browser, viewport, session, consent)
+        page = ctx.new_page()
+        if setup:
+            setup(page)
+        page.goto(base + route, wait_until="networkidle")
+        page.wait_for_timeout(300)
+        page.add_script_tag(path=str(AXE))
+        return ctx, page
+
+    def scan(page, where):
+        for name in ("light", "dark"):
+            theme(page, name)
+            stats["axe"] += axe_scan(page, f"{where} ({name})", failures)
+        for name in ("light", "dark"):
+            theme(page, name)
+            stats["stops"] += keyboard_walk(page, f"{where} ({name})", failures)
+        theme(page, "light")
+        stats["pages"] += 1
+
+    banner = "[data-consent-banner]"
+    for viewport in VIEWPORTS:
+        # privacy banner: present on the first visit, reachable by keyboard, remembers the answer, can be reopened from the footer
+        ctx, page = fresh(viewport, "/", None, False)
+        if not page.locator(banner).is_visible():
+            failures.append(f"{viewport} banner: not shown on the first visit")
+        else:
+            scan(page, f"{viewport} privacy banner open")
+            page.locator(f"{banner} button:has-text('Chỉ dùng phần cần thiết')").focus()
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(200)
+            if page.locator(banner).count():
+                failures.append(f"{viewport} banner: still shown after choosing with the keyboard")
+            stored = page.evaluate("() => localStorage.getItem('jobhot.consent')")
+            if not stored or '"diagnostics":false' not in stored:
+                failures.append(f"{viewport} banner: the choice was not stored ({stored})")
+            page.locator("footer button:has-text('Cài đặt riêng tư')").focus()
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(200)
+            if not page.locator(banner).is_visible():
+                failures.append(f"{viewport} banner: the footer button does not reopen it")
+        ctx.close()
+
+        # maintenance screen
+        ctx, page = fresh(viewport, "/jobs", None, True, lambda pg: pg.route("**/api/v1/**", lambda r: r.fulfill(status=503, content_type="application/json", body="")))
+        if not page.get_by_role("heading", name="JobHot đang bảo trì").is_visible():
+            failures.append(f"{viewport} maintenance: a 503 from the API does not show the maintenance screen")
+        else:
+            scan(page, f"{viewport} maintenance screen")
+        ctx.close()
+
+        # 500 (a new deploy: the page's code file is gone)
+        ctx, page = fresh(viewport, "/saved", "seeker", True, lambda pg: pg.route("**/assets/Saved-*.js", lambda r: r.abort()))
+        if not page.get_by_role("heading", name="Đã có phiên bản mới của JobHot").is_visible():
+            failures.append(f"{viewport} 500: a page whose code cannot be downloaded does not show the error page")
+        else:
+            scan(page, f"{viewport} 500 page")
+        ctx.close()
+
+
 def main():
     if not (dark.DIST / "index.html").is_file():
         skip("dist/ is missing (run npm run build)")
@@ -288,14 +352,16 @@ def main():
     only = os.environ.get("A11Y_ONLY", "")
     failures, stats = [], {"pages": 0, "axe": 0, "stops": 0, "tabs": 0}
 
-    def context(browser, viewport, session, **extra):
+    def context(browser, viewport, session, consent=True, **extra):
         ctx = browser.new_context(viewport=VIEWPORTS[viewport], locale="vi-VN", **extra)
+        if consent:
+            ctx.add_init_script(dark.CONSENT_INIT)
         if session:
             ctx.add_init_script("for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v);" % json.dumps(dark.SESSIONS[session]))
         return ctx
 
-    def open_page(browser, viewport, route, session, **extra):
-        ctx = context(browser, viewport, session, **extra)
+    def open_page(browser, viewport, route, session, consent=True, **extra):
+        ctx = context(browser, viewport, session, consent, **extra)
         page = ctx.new_page()
         page.goto(base + route, wait_until="networkidle")
         page.wait_for_timeout(300)
@@ -322,6 +388,7 @@ def main():
                 ctx.close()
         if not only:
             scenarios(browser, open_page, failures, stats)
+            system_scenarios(browser, context, base, failures, stats)
         browser.close()
     server.shutdown()
 

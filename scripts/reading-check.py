@@ -177,6 +177,7 @@ def main():
                     ("rating comment", "/admin", "Đánh giá", True),
                 ):
                     context = browser.new_context(viewport=viewport, locale="vi-VN", reduced_motion="reduce")
+                    context.add_init_script("localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));")  # UI-14
                     if admin:
                         context.add_init_script("localStorage.setItem('token','t'); localStorage.setItem('role','admin'); localStorage.setItem('name','Quản trị');")
                     page = context.new_page()

@@ -8,6 +8,7 @@ using JobHot.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using MySqlConnector;
@@ -39,6 +40,7 @@ public static class DependencyInjection
             .UseMySql(builder.ConnectionString, serverVersion, mysql => mysql.EnableRetryOnFailure(maxRetryCount: 3))
             .UseQueryTrackingBehavior(QueryTrackingBehavior.TrackAll));
 
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IJobRepository, EfJobRepository>();
         services.AddScoped<ICategoryRepository, EfCategoryRepository>();
         services.AddScoped<IUserRepository, EfUserRepository>();

@@ -126,8 +126,8 @@ public sealed class ErrorTrackingTests
         Assert.DoesNotContain("a@b.test", e.Message!);
         var names = e.Exceptions[0].Frames.Select(f => f.Function).ToList();
         Assert.Contains("Throw", names);                       // not "MoveNext"
-        Assert.False(names.Any(n => n!.Contains('<') || n == "MoveNext"));
-        Assert.True(e.Exceptions[0].Frames.Any(f => f.Module == typeof(ErrorTrackingTests).FullName && f.InApp));
+        Assert.DoesNotContain(names, n => n!.Contains('<') || n == "MoveNext");
+        Assert.Contains(e.Exceptions[0].Frames, f => f.Module == typeof(ErrorTrackingTests).FullName && f.InApp);
     }
 
     [Fact]
@@ -293,7 +293,7 @@ public sealed class ErrorTrackingTests
     private static async Task<(WebApplication App, HttpClient Client)> Host(Recorder recorder)
     {
         var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.WebHost.UseSetting("urls", "http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton<IErrorReporter>(recorder);
         var app = builder.Build();

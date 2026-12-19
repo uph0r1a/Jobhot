@@ -19,6 +19,10 @@ const PRIVACY_DATA = [
         title: 'Bộ nhớ trình duyệt',
         body: 'Phiên đăng nhập và một số thông tin hiển thị (tên, email, vai trò, ảnh, ngành, công ty, lựa chọn "ghi nhớ đăng nhập") được lưu trong localStorage của trình duyệt. JobHot không dùng cookie quảng cáo và không có công cụ phân tích bên thứ ba.',
     },
+    {
+        title: 'Báo cáo lỗi trình duyệt (tuỳ chọn)',
+        body: 'Chỉ khi bạn bấm "Cho phép báo cáo lỗi" trong thông báo quyền riêng tư: khi trang gặp lỗi, trình duyệt gửi đến máy chủ của JobHot thông báo lỗi, loại lỗi, đường dẫn trang (không kèm tham số hay mã số) và vị trí lỗi trong mã. Không gửi cookie, nội dung biểu mẫu, email hay tên của bạn. Mặc định là TẮT; bạn đổi lựa chọn bất cứ lúc nào ở "Cài đặt riêng tư" cuối trang. Lựa chọn được ghi nhớ trong localStorage (khoá jobhot.consent, kèm ngày chọn).',
+    },
 ];
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (

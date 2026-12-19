@@ -38,8 +38,8 @@ public sealed class PasswordResetServiceTests
         var result = await _service.RequestAsync("nobody@example.com", CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(0, _resets.Rows.Count);
-        Assert.Equal(0, _email.Codes.Count);
+        Assert.Empty(_resets.Rows);
+        Assert.Empty(_email.Codes);
     }
 
     [Fact]
@@ -57,14 +57,14 @@ public sealed class PasswordResetServiceTests
         var result = await _service.RequestAsync("  AN@example.com ", CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(1, _email.Codes.Count);
+        Assert.Single(_email.Codes);
         var code = _email.Codes[0].Code;
         Assert.Equal(6, code.Length);
         Assert.Equal(Address, _email.Codes[0].To);
 
         var row = _resets.Rows[0];
         Assert.False(row.OtpHash.Contains(code, StringComparison.Ordinal) && row.OtpHash == code);
-        Assert.True(row.OtpHash.StartsWith("h[password-reset-otp]", StringComparison.Ordinal));
+        Assert.StartsWith("h[password-reset-otp]", row.OtpHash, StringComparison.Ordinal);
         Assert.Equal(_clock.GetUtcNow().UtcDateTime.AddMinutes(5), row.OtpExpiresAt);
     }
 
@@ -76,7 +76,7 @@ public sealed class PasswordResetServiceTests
         var again = await _service.RequestAsync(Address, CancellationToken.None);
 
         Assert.True(again.IsSuccess); // same answer, so the cooldown cannot be used to probe
-        Assert.Equal(1, _email.Codes.Count);
+        Assert.Single(_email.Codes);
 
         _clock.Advance(TimeSpan.FromSeconds(40));
         await _service.RequestAsync(Address, CancellationToken.None);
@@ -115,7 +115,7 @@ public sealed class PasswordResetServiceTests
         var row = _resets.Rows[0];
         Assert.NotNull(row.VerifiedAt);
         Assert.NotNull(row.ResetTokenHash);
-        Assert.True(row.ResetTokenHash!.StartsWith("h[password-reset-token]", StringComparison.Ordinal));
+        Assert.StartsWith("h[password-reset-token]", row.ResetTokenHash!, StringComparison.Ordinal);
         Assert.False(row.ResetTokenHash == token);
         Assert.Equal(_clock.GetUtcNow().UtcDateTime.AddMinutes(15), row.ResetExpiresAt);
     }
@@ -206,7 +206,7 @@ public sealed class PasswordResetServiceTests
         var result = await _service.ResetAsync(Address, "a-new-password", "token-that-was-never-issued", CancellationToken.None);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(0, _users.PasswordUpdates.Count);
+        Assert.Empty(_users.PasswordUpdates);
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public sealed class PasswordResetServiceTests
         var result = await _service.ResetAsync(Address, "a-new-password", token, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(0, _users.PasswordUpdates.Count);
+        Assert.Empty(_users.PasswordUpdates);
     }
 
     [Fact]

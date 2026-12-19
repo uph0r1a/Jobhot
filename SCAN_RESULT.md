@@ -377,3 +377,7 @@ Historical. `AGENTS.md` → "State of the repo" holds the current verified state
 - **Compiler finding:** .NET 10 has two `IPNetwork` types (`System.Net` and the obsolete one in `Microsoft.AspNetCore.HttpOverrides`); `ForwardedHeadersOptions.KnownIPNetworks` takes the first, so the file aliases it.
 - **Mutation checks:** secret comparison forced to "trusted" → 11 checks fail; origin gate disabled → 6 checks fail. A first attempt with `if (false)` did not compile (warnings are errors).
 - **Not run:** the real `JobHot.Api` build, `dotnet test`, GitHub Actions, a real Vercel / Caddy / second-origin deployment.
+
+## 2026-12-19 (second pass) — real-stack probes
+
+Measured on the real API (`backend/src/JobHot.Api`, Release build) against a seeded MariaDB 10.11, not the in-memory harness. Searches use the `keyword` parameter. `%`, `_`, `\` and `' OR 1=1` return 0 rows (escaped); `ky su`, `kỹ sư`, `Ky Su Du Lieu` and `dữ liệu` match with and without accents. A 20 000-character keyword gets 414. Forged, tampered and `alg:none` tokens: 401. Seeker on `/admin/*` and `/employer/*`: 403. `PUT /me/profile` with `role: admin` does not change the role. Findings are `NEW-191` to `NEW-196`; the fix for `BUG-18` is verified in `COMPLETE.md`.

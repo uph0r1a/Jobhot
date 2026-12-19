@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\JobHot.Application\JobHot.Application.csproj" />
+    <InternalsVisibleTo Include="JobHot.Infrastructure.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- Hosting abstractions (DI, configuration, logging, health checks) ship with the shared framework. -->

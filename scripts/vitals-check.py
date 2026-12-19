@@ -142,6 +142,11 @@ def cls_of(shifts):
 
 
 def interact(page, steps):
+    # A first-time visitor answers the privacy notice before anything else (it sits over the bottom of the page); LCP and CLS above were measured with it showing.
+    notice = page.locator("[data-consent-banner] button:has-text('Chỉ dùng phần cần thiết')")
+    if notice.count():
+        notice.first.tap(timeout=5000)
+        page.wait_for_timeout(350)
     for kind, selector, text in steps:
         try:
             if kind == "tap":

@@ -1,3 +1,4 @@
+import { openConsentPanel } from '../../lib/consent';
 import { Link } from 'react-router-dom';
 import Button from '../ui/Button';
 import { useSession } from '../../lib/auth';
@@ -33,6 +34,7 @@ const SiteFooter = () => (
                 <Link to="/contact" className={linkClass}>Liên hệ</Link>
                 <Link to="/terms" className={linkClass}>Điều khoản</Link>
                 <Link to="/privacy" className={linkClass}>Quyền riêng tư</Link>
+                <button type="button" onClick={openConsentPanel} className={linkClass}>Cài đặt riêng tư</button>
             </nav>
         </div>
     </footer>

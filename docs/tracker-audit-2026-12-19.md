@@ -122,3 +122,32 @@ This local pass reviewed search controls at mobile/tablet breakpoints, filter UR
 A temporary Testing Library probe reproduced `NEW-186`: closing the mobile filter sheet without confirming left the selected category active and removed the other mocked listing from the result list. The scratch test was removed; fixes remain in TODO. The tablet gap and delimiter ambiguity were identified from the component classes and URL codec, not a real-device run. No production retention credentials were inspected.
 
 `SEC-05` moved from TEST to TODO because current public visibility can be verified with repository-owned fixtures and a disposable stack. COMPLETE is unchanged. The structural inventory now holds **342 TODO, 68 TEST, 86 COMPLETE** with **496 distinct IDs** and matching TEST checklist/detail rows. No commit, push, new PR or live preview was made for this pass.
+
+## Sandbox verification and rule re-audit (second 2026-12-19 pass)
+
+This pass installed the .NET 10 SDK (`dotnet-install.sh`, no root) and MariaDB 10.11 in the agent sandbox, so work that earlier passes filed as "needs a machine with the SDK and a database" could be run instead of handed to the owner.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `lint`, `format:check`, `build` | pass |
+| `npm test` | 564 passed, 37 skipped, 61 files (skips depend on installed tools: `NEW-198`) |
+| `npm audit` | 0 vulnerabilities |
+| `bash scripts/test-ops.sh` | 99 passed, 0 failed |
+| `bash scripts/reset-db.sh` on MariaDB 10.11 | seed and patches import cleanly (the CI "Seed job" failure did not reproduce here) |
+| `dotnet build backend/JobHot.slnx -c Release` before | **failed**: 20 errors (xUnit2009/2012/2013 and `CS1061` `UseUrls`), as CI reported |
+| same, after the fix (`NEW-142`) | 0 errors |
+| `dotnet test` | 13 + 197 + 80 passed (+1 DB-backed test when `JOBHOT_TEST_DB` is set), 0 failed |
+| `bash backend/tests/run-e2e.sh` | 188/188 passed |
+| `dotnet list package --vulnerable` | `MySqlConnector` 2.4.0 moderate (GHSA-473q-m89c-ghf8); fixed by pinning 2.6.2 (`SEC-22`) |
+| Real API on MariaDB, probes | search wildcards and SQL-looking input are safe; forged and `alg:none` tokens give 401; candidate gets 403 on admin and employer routes; rate limit answers 429 after about 10 auth calls |
+
+### Status changes
+
+- **To COMPLETE (4):** `NEW-142`, `SEC-22`, `BUG-18` (deadline enforcement, reproduced then fixed, with a database-backed test) and `NEW-138`.
+- **From TEST to TODO (24, all of section A):** they only need the .NET SDK and MariaDB, which the agent now has. None is marked verified without a run; `MIG-03` and `MIG-03a` carry a progress note. TEST keeps only what needs Docker, GitHub, the real host, a real phone or an owner decision.
+- **New rows (12):** `NEW-191` to `NEW-202` (weak passwords, past seed deadlines, silent role coercion, inconsistent errors, uncacheable public reads, HTML in names, DB tests in CI, silent skips, bootstrap script, package currency, TEST re-triage, tracker check in CI).
+- **Counts:** the headers in `TODO.md` claimed 342 / 68 / 86, this file's previous section 302 / 78 / 86. The rows were 342 / 68 / 86 at the start of the pass; they are now **374 / 44 / 90**, checked by `scripts/check-trackers.py`.
+
+### Not done
+
+Docker, Caddy images, the visual-regression and accessibility jobs (need Chromium), real hosting and real devices were not run. Section E of `TEST.md` may be runnable with Playwright here (`NEW-201`).

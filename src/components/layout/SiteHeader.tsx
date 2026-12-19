@@ -25,7 +25,9 @@ const AccountMenu = ({ session, onLogout }: { session: Session; onLogout: () => 
     const { pathname } = useLocation();
     const displayName = session.name || 'Tài khoản';
 
-    useEffect(() => { setOpen(false); }, [pathname]);
+    useEffect(() => {
+        setOpen(false);
+    }, [pathname]);
 
     useEffect(() => {
         if (!open) return undefined;
@@ -45,7 +47,13 @@ const AccountMenu = ({ session, onLogout }: { session: Session; onLogout: () => 
 
     return (
         <div className="relative" ref={ref}>
-            <button type="button" aria-expanded={open} aria-controls="account-menu" onClick={() => setOpen((value) => !value)} className="flex h-11 items-center gap-2.5 rounded-control border-[1.5px] border-ink pl-1.5 pr-3 focus-ring hover:bg-sunken">
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-controls="account-menu"
+                onClick={() => setOpen((value) => !value)}
+                className="flex h-11 items-center gap-2.5 rounded-control border-[1.5px] border-ink pl-1.5 pr-3 focus-ring hover:bg-sunken"
+            >
                 <Avatar name={displayName} src={session.avatar} size="sm" />
                 <span className="max-w-32 truncate text-sm font-semibold">{displayName}</span>
                 <ChevronDown className={cx('size-4 transition-transform', open && 'rotate-180')} aria-hidden="true" />
@@ -60,14 +68,29 @@ const AccountMenu = ({ session, onLogout }: { session: Session; onLogout: () => 
                     <div className="flex flex-col gap-0.5 pt-2">
                         {session.role === 'user' ? (
                             <>
-                                <Link to="/account" className={menuItem}><UserRound className="size-5" aria-hidden="true" />Hồ sơ của tôi</Link>
-                                <Link to="/saved" className={menuItem}><Bookmark className="size-5" aria-hidden="true" />Việc làm đã lưu</Link>
-                                <Link to="/applications" className={menuItem}><FileText className="size-5" aria-hidden="true" />Đơn ứng tuyển</Link>
+                                <Link to="/account" className={menuItem}>
+                                    <UserRound className="size-5" aria-hidden="true" />
+                                    Hồ sơ của tôi
+                                </Link>
+                                <Link to="/saved" className={menuItem}>
+                                    <Bookmark className="size-5" aria-hidden="true" />
+                                    Việc làm đã lưu
+                                </Link>
+                                <Link to="/applications" className={menuItem}>
+                                    <FileText className="size-5" aria-hidden="true" />
+                                    Đơn ứng tuyển
+                                </Link>
                             </>
                         ) : (
-                            <Link to={homePathFor(session.role)} className={menuItem}><LayoutDashboard className="size-5" aria-hidden="true" />Bảng điều khiển</Link>
+                            <Link to={homePathFor(session.role)} className={menuItem}>
+                                <LayoutDashboard className="size-5" aria-hidden="true" />
+                                Bảng điều khiển
+                            </Link>
                         )}
-                        <button type="button" onClick={onLogout} className={cx(menuItem, 'text-danger')}><LogOut className="size-5" aria-hidden="true" />Đăng xuất</button>
+                        <button type="button" onClick={onLogout} className={cx(menuItem, 'text-danger')}>
+                            <LogOut className="size-5" aria-hidden="true" />
+                            Đăng xuất
+                        </button>
                     </div>
                 </div>
             )}
@@ -83,7 +106,9 @@ const SiteHeader = () => {
 
     const toggleRef = useRef<HTMLButtonElement>(null);
 
-    useEffect(() => { setMobileOpen(false); }, [pathname]);
+    useEffect(() => {
+        setMobileOpen(false);
+    }, [pathname]);
 
     useEffect(() => {
         if (!mobileOpen) return undefined;
@@ -105,13 +130,17 @@ const SiteHeader = () => {
         <div className="sticky top-0 z-40 px-4 pt-3 md:px-0 md:pt-4">
             <SkipLink />
 
-            <div className="mx-auto w-full max-w-[1200px] md:px-12">
+            <div className="mx-auto w-full max-w-[1280px] md:px-12">
                 <header className="glass relative rounded-[20px]">
                     <div className="flex h-16 items-center gap-8 px-4 md:px-6">
                         <Logo />
 
                         <nav aria-label="Điều hướng chính" className="hidden flex-1 items-center gap-7 md:flex">
-                            {NAV.map(({ to, label }) => <NavLink key={to} to={to} className={navClass}>{label}</NavLink>)}
+                            {NAV.map(({ to, label }) => (
+                                <NavLink key={to} to={to} className={navClass}>
+                                    {label}
+                                </NavLink>
+                            ))}
                         </nav>
 
                         <div className="ml-auto hidden items-center gap-3 md:flex">
@@ -119,13 +148,25 @@ const SiteHeader = () => {
                                 <AccountMenu session={session} onLogout={handleLogout} />
                             ) : (
                                 <>
-                                    <Button as={Link} to="/login" variant="outline" size="sm" className="h-11 rounded-xl">Đăng nhập</Button>
-                                    <Button as={Link} to="/register" className="h-11">Đăng ký</Button>
+                                    <Button as={Link} to="/login" variant="outline" size="sm" className="h-11 rounded-xl">
+                                        Đăng nhập
+                                    </Button>
+                                    <Button as={Link} to="/register" className="h-11">
+                                        Đăng ký
+                                    </Button>
                                 </>
                             )}
                         </div>
 
-                        <button ref={toggleRef} type="button" aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'} aria-expanded={mobileOpen} aria-controls="mobile-menu" onClick={() => setMobileOpen((value) => !value)} className="ml-auto flex size-11 items-center justify-center rounded-control focus-ring hover:bg-sunken md:hidden">
+                        <button
+                            ref={toggleRef}
+                            type="button"
+                            aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'}
+                            aria-expanded={mobileOpen}
+                            aria-controls="mobile-menu"
+                            onClick={() => setMobileOpen((value) => !value)}
+                            className="ml-auto flex size-11 items-center justify-center rounded-control focus-ring hover:bg-sunken md:hidden"
+                        >
                             {mobileOpen ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
                         </button>
                     </div>
@@ -134,19 +175,33 @@ const SiteHeader = () => {
                         <div id="mobile-menu" className="border-t border-line px-4 pb-4 pt-2 md:hidden">
                             <nav aria-label="Điều hướng chính (di động)" className="flex flex-col">
                                 {NAV.map(({ to, label }) => (
-                                    <NavLink key={to} to={to} className={({ isActive }) => cx(menuItem, isActive && 'bg-sunken')}>{label}</NavLink>
+                                    <NavLink key={to} to={to} className={({ isActive }) => cx(menuItem, isActive && 'bg-sunken')}>
+                                        {label}
+                                    </NavLink>
                                 ))}
                             </nav>
                             <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
                                 {session.isLoggedIn ? (
                                     <>
-                                        {session.role !== 'user' && <Link to={homePathFor(session.role)} className={menuItem}><LayoutDashboard className="size-5" aria-hidden="true" />Bảng điều khiển</Link>}
-                                        <button type="button" onClick={handleLogout} className={cx(menuItem, 'text-danger')}><LogOut className="size-5" aria-hidden="true" />Đăng xuất</button>
+                                        {session.role !== 'user' && (
+                                            <Link to={homePathFor(session.role)} className={menuItem}>
+                                                <LayoutDashboard className="size-5" aria-hidden="true" />
+                                                Bảng điều khiển
+                                            </Link>
+                                        )}
+                                        <button type="button" onClick={handleLogout} className={cx(menuItem, 'text-danger')}>
+                                            <LogOut className="size-5" aria-hidden="true" />
+                                            Đăng xuất
+                                        </button>
                                     </>
                                 ) : (
                                     <>
-                                        <Button as={Link} to="/login" variant="outline" size="lg" block>Đăng nhập</Button>
-                                        <Button as={Link} to="/register" size="lg" block>Đăng ký</Button>
+                                        <Button as={Link} to="/login" variant="outline" size="lg" block>
+                                            Đăng nhập
+                                        </Button>
+                                        <Button as={Link} to="/register" size="lg" block>
+                                            Đăng ký
+                                        </Button>
                                     </>
                                 )}
                             </div>

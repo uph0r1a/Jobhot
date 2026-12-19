@@ -70,7 +70,7 @@ const Applications = () => {
                                         {item.salary && <p className="tnum mt-2 text-base font-bold">{item.salary}</p>}
                                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
                                             <span>Ứng tuyển ngày {formatDate(item.applied_at)}</span>
-                                            <Link to={`/jobs/${item.job_id}`} className="inline-flex items-center gap-1 rounded-md font-semibold text-ember-deep underline-offset-4 hover:underline focus-ring">Xem tin <ArrowRight className="size-4" aria-hidden="true" /></Link>
+                                            <Link to={`/jobs/${item.job_id}`} className="inline-flex min-h-11 items-center gap-1 rounded-md font-semibold text-ember-deep underline-offset-4 hover:underline focus-ring">Xem tin <ArrowRight className="size-4" aria-hidden="true" /></Link>
                                         </div>
                                     </div>
                                 </li>

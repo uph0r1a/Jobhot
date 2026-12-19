@@ -4,6 +4,7 @@
 // as file name + function + line + column. No cookies, no storage, no form values, no query string, no user.
 
 import { REST_URL } from './config';
+import { diagnosticsAllowed } from './consent';
 
 export interface ClientErrorFrame {
     file: string;
@@ -80,6 +81,8 @@ export function resetErrorReporting(): void {
 /** Sends one report, once per distinct error and at most MAX_REPORTS_PER_PAGE per page load. Never throws and never waits: reporting an error must not cause one. */
 export function reportError(thrown: unknown): void {
     try {
+        // UI-14: optional. Nothing leaves the browser until the visitor has agreed in the privacy banner.
+        if (!diagnosticsAllowed()) return;
         if (sent >= MAX_REPORTS_PER_PAGE) return;
         const report = toReport(thrown, window.location.pathname);
         const key = `${report.type}|${report.message}|${report.frames[0]?.file ?? ''}:${report.frames[0]?.line ?? ''}`;

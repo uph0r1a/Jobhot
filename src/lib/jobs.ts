@@ -39,11 +39,11 @@ const MAX_PAGES = 100;
  * Every public job that matches. The pages filter, sort and group in the browser, so they need the whole set, and
  * `GET /api/v1/jobs` is paged: read it page by page (server-side paging in the UI is FEAT-07).
  */
-export const fetchJobs = async (query: { keyword?: string; location?: string } = {}): Promise<{ ok: boolean; jobs: Job[]; message: string | undefined }> => {
+export const fetchJobs = async (query: { keyword?: string; location?: string } = {}, signal?: AbortSignal): Promise<{ ok: boolean; jobs: Job[]; message: string | undefined }> => {
     const jobs: Job[] = [];
 
     for (let page = 1; page <= MAX_PAGES; page++) {
-        const result = await rest<PagedDto<JobDto>>('/jobs', { auth: false, query: { ...query, page, pageSize: PAGE_SIZE } });
+        const result = await rest<PagedDto<JobDto>>('/jobs', { auth: false, signal, query: { ...query, page, pageSize: PAGE_SIZE } });
         if (!result.ok || !result.data) return { ok: false, jobs: [], message: result.message };
 
         jobs.push(...result.data.items.map(toJob));

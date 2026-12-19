@@ -41,7 +41,7 @@ public sealed class ProfileFilesTests
         var result = await _service.UpdateProfileAsync(3, Command(), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(0, _storage.Files.Count);
+        Assert.Empty(_storage.Files);
         Assert.Null(Assert.Single(_users.Updates).CvFile);
         Assert.Null(_users.Updates[0].AvatarFile);
     }
@@ -53,7 +53,7 @@ public sealed class ProfileFilesTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("profile.cv_invalid", result.Error.Code);
-        Assert.Equal(0, _storage.Files.Count);
+        Assert.Empty(_storage.Files);
         Assert.Empty(_users.Updates);
     }
 
@@ -64,7 +64,7 @@ public sealed class ProfileFilesTests
 
         Assert.True(result.IsSuccess);
         Assert.Null(Assert.Single(_users.Updates).AvatarFile);
-        Assert.Equal(1, _storage.Files.Count);
+        Assert.Single(_storage.Files);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class ProfileFilesTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("profile.email_taken", result.Error.Code);
-        Assert.Equal(0, _storage.Files.Count);
+        Assert.Empty(_storage.Files);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ProfileFilesTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
-        Assert.Equal(0, _storage.Files.Count);
+        Assert.Empty(_storage.Files);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class ProfileFilesTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdateProfileAsync(3, Command(cv: Samples.DataUrl("application/pdf", Samples.Pdf)), CancellationToken.None));
 
-        Assert.Equal(0, _storage.Files.Count);
+        Assert.Empty(_storage.Files);
     }
 
     private sealed class ProfileUsers : IUserRepository

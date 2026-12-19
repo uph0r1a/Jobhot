@@ -113,10 +113,10 @@ describe('.dockerignore', () => {
 describe('what the image serves is what DEP-02 asks for', () => {
     const caddyfile = read('deploy/Caddyfile');
 
-    it('gives hashed assets a year-long immutable cache and index.html a revalidating one, with the SPA fallback', () => {
+    it('gives hashed assets a year-long immutable cache and index.html a revalidating one, with the shell for client routes', () => {
         expect(caddyfile).toContain('Cache-Control "public, max-age=31536000, immutable"');
         expect(caddyfile).toContain('Cache-Control "public, max-age=0, must-revalidate"');
-        expect(caddyfile).toContain('try_files {path} /index.html');
+        expect(caddyfile).toContain('rewrite @client /index.html'); // UI-14: the shell for client routes only; any other address is a real 404 (see client-paths.test.mjs)
     });
 
     it('drops console and debugger statements in production builds (SEC-25)', () => {
