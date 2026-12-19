@@ -19,7 +19,7 @@ jobs:
     name: Front end (typecheck, lint, format, test, build, audit)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -51,7 +51,7 @@ jobs:
     name: Proxy and browser (real Caddy and real Chromium, CSP, glass fallbacks and contrast)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -93,7 +93,7 @@ jobs:
     name: Visual regression (component gallery photographed in light and dark, desktop and phone, against committed baselines)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -123,7 +123,7 @@ jobs:
     # next line) once a few runs show it is stable. docs/performance.md.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -148,7 +148,7 @@ jobs:
     name: Web image (the Dockerfile builds, runs, and serves the SPA with the right headers)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Builds the image from the Dockerfile (DEP-02), starts it and checks fallback, cache headers, CSP, hidden paths and what is inside the image.
@@ -158,7 +158,7 @@ jobs:
     name: API image (the backend Dockerfile builds, runs against MariaDB, is healthy, non-root, secret-free)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Builds backend/Dockerfile (DEP-01), starts it with a throw-away MariaDB and checks user, health, start-up refusal without config, contents and logs.
@@ -168,7 +168,7 @@ jobs:
     name: Proxy image (Caddy plus the rate-limit module builds, validates, answers 429 on the 31st sign-in POST)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Builds deploy/caddy/Dockerfile (DEP-18: xcaddy fetches the pinned caddy-ratelimit commit), checks list-modules and `caddy validate`, then sends 31 POSTs to the sign-in route.
@@ -178,7 +178,7 @@ jobs:
     name: Image scan (no HIGH or CRITICAL finding with a fix in the web, API, proxy and database images)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # DEP-12: Trivy at a pinned, advisory-checked version, run as a container over saved image tarballs. Not the trivy-action (compromised in March 2026): see the header of the script.
@@ -188,7 +188,7 @@ jobs:
     name: Back end (build with warnings as errors, test)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
@@ -210,7 +210,7 @@ jobs:
     name: Database patches + EF mapping (MariaDB 10.11)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # The Ubuntu 24.04 package is MariaDB 10.11, the version ADR 0002 pins. reset-db.sh talks to the local socket as root.
@@ -228,7 +228,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -252,7 +252,7 @@ jobs:
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=24
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
@@ -270,7 +270,7 @@ jobs:
     name: Workflows (actionlint) and the deploy scripts' tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # DEP-08: CD and rollback can only run on GitHub, so their syntax, expressions and shell are linted here with a pinned actionlint, and the server and runner deploy scripts are tested against stand-ins.
@@ -281,7 +281,7 @@ jobs:
     name: Secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -293,7 +293,7 @@ jobs:
     name: Accessibility (axe, keyboard, focus, reduced motion)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -318,7 +318,7 @@ jobs:
     name: Responsive layout (360 / 768 / 1024 / 1440, touch targets)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
