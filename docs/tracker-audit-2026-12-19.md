@@ -55,3 +55,26 @@ The follow-up covered public discovery, job detail and saved jobs, shared dashbo
 Additional status changes: `SEC-22` and `DES-09` moved from TEST to TODO because their next verification is repository-side work, not an owner acceptance task. `DEP-04` now asks only for staging proxy acceptance; its failing repository smoke prerequisites stay in TODO. `NEW-66` moved from TODO to COMPLETE: a temporary React Testing Library probe received a mocked job-detail 404, followed another link and advanced the fake clock by 2.1 seconds; the new route remained active. The two failing probes above leave the defects open; the temporary probe file was removed and no application code changed.
 
 The final inventory is **297 TODO, 78 TEST, 85 COMPLETE** (460 distinct IDs, including the new findings). Canonical IDs do not overlap, every TEST checklist ID has exactly one detail row, and the displayed counts match. This is a second structural reconciliation and an evidence-based review of concrete status exceptions, not an independent live verification of every row.
+
+## PR #16 rescan
+
+The documentation-only PR run [50453488797](https://github.com/uph0r1a/Jobhot/actions/runs/50453488797) repeated the backend, seed, proxy, visual and image failures. Its secret scan passed, unlike the audited main run; this is new evidence, not a diagnosis of the earlier failure. The PR-only design-sync check also passed. A local fixture supplied four controlled changed-file lists to the real script and confirmed rejection, frame acceptance, exemption acceptance and documentation-only acceptance. `DES-09` moves to COMPLETE; no owner test is needed for that item. No deployment or real-device results changed, so TEST remains at 78.
+
+| Added | Category | Evidence |
+| --- | --- | --- |
+| `NEW-155` | Feature | Saved jobs are shown as a flat list; private shortlists are a proposed feature. |
+| `NEW-156` | Bug | `Saved.tsx` and its bookmark hook independently request the saved list on mount (code review). |
+| `NEW-157` | Security/privacy | The mail worker passes transport exceptions to the logger. Potential provider-message disclosure, not an observed incident. |
+| `NEW-158` | Edge case | Drop-write queue configuration and failure reporting disagree about what `TryWrite` guarantees (code review; no .NET load test run here). |
+| `NEW-159` | Quality of life | Public route changes reset scroll but leave focus unmanaged (code review). |
+| `NEW-160` | Practice | A Bash reproduction confirmed a failing command can be masked by `tee` without pipeline failure propagation. The CI check needs explicit handling. |
+
+The Vietnam deadline issue was added to existing `API-03`, not filed twice: with a UTC browser clock at 18:00 UTC, the current date-only construction reports an open deadline while 23:59:59 in Vietnam has already passed. Final inventory: **302 TODO, 78 TEST, 86 COMPLETE**. The structural reconciliation is exhaustive; historical runtime and production claims were not all rerun.
+
+## Repository and session rescan
+
+This pass reviewed the client API contract, session cleanup, saved-job workflows, request rate-limit feedback, and workflow dependencies. Two temporary Vitest probes reproduced client defects using synthetic responses: an HTML response marked HTTP 200 was accepted as a successful POST (`NEW-162`), and an older request returning 401 cleared a newly established session (`NEW-164`). The scratch test file was removed; neither defect was fixed in this documentation PR. The remaining additions are scoped proposals or code-review findings: saved-job comparison (`NEW-161`), server-side sign-out (`NEW-163`), retry guidance (`NEW-165`) and immutable CI action pins (`NEW-166`). Browser-session cleanup in `NEW-56` is complete, but its historical note no longer implies server revocation was finished.
+
+Five repository-owned verification items moved from TEST to TODO: `API-05`, `NEW-138`, `MIG-05`, `SEC-11` and `QOL-26`. These require a working test runner or disposable dev stack, not owner credentials, sign-off or production access. Main and PR CI failures described above remain open; no historical production acceptance was rerun. The current inventory is **313 TODO, 73 TEST, 86 COMPLETE**. The ID and count check covers every row; individual implementation and deployment claims are not certified by that structural check.
+
+Local rerun: `npm test -- --maxWorkers=4` reported 564 passed and 37 skipped across 61 files. Formatting and `git diff --check` passed. The two intentionally failing diagnostic probes were run separately and are not part of that suite result.
