@@ -4,7 +4,7 @@ namespace JobHot.Application.Admin;
 /// The icon keys a category may carry (UI-04). The database stores the key (<c>code</c>, <c>megaphone</c>…), the front end draws it from its icon set
 /// (<c>src/lib/categoryIcons.tsx</c>); an emoji is never stored. <see cref="Normalize"/> also accepts the emoji the old admin screen and the removed PHP
 /// <c>?action=</c> API used to send and turns them into their key, so an old client keeps working. Keep the list in step with the front end and with
-/// <c>backend/db/008_category_icon_keys.sql</c> (<c>scripts/category-icons.test.mjs</c> compares all three).
+/// <c>backend/db/008_category_icon_keys.sql</c> (<c>scripts/category-icons.test.ts</c> compares all three).
 /// </summary>
 public static class CategoryIcons
 {

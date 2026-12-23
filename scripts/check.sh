@@ -15,9 +15,9 @@ bash scripts/smoke-deploy.test.sh
 bash scripts/test-ci-deploy.sh
 bash scripts/lint-workflows.sh || [ $? -eq 2 ] || exit 1   # exit 2 = actionlint could not be fetched (offline): CI still lints
 bash scripts/backup-offsite.test.sh
-npm run build:app
-node scripts/check-csp.mjs
-node scripts/check-no-console.mjs
+npm run build
+node scripts/check-csp.ts
+node scripts/check-no-console.ts
 # The two proxy checks need the caddy binary (and, for the browser one, Playwright + Chromium); CI always runs them, here they run when present.
 if command -v caddy >/dev/null 2>&1 || [ -n "${CADDY_BIN:-}" ]; then
   python3 scripts/smoke-caddy.py

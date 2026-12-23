@@ -42,6 +42,7 @@ builder.Services.AddScoped<AccountAccessService>();
 builder.Services.AddScoped<SeekerService>();
 builder.Services.AddScoped<EmployerService>();
 builder.Services.AddScoped<FeedbackService>();
+builder.Services.AddScoped<JobHot.Application.Billing.BillingService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddScoped<FileStore>();

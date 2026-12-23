@@ -21,7 +21,7 @@ JobHot sets no tracking or advertising cookies and loads no third-party script. 
 
 ## A real 404 status
 
-A single-page app answers every address with `index.html`, so an unknown address would be a 200 that merely draws a 404 page. The hosts therefore know the routes (the list is `src/routes/paths.ts`; `scripts/client-paths.test.mjs` fails when it, `routes/index.tsx`, `vercel.ts` and the Caddyfile disagree):
+A single-page app answers every address with `index.html`, so an unknown address would be a 200 that merely draws a 404 page. The hosts therefore know the routes (the list is `src/routes/paths.ts`; `scripts/client-paths.test.ts` fails when it, `routes/index.tsx`, `vercel.ts` and the Caddyfile disagree):
 
 - **Client routes** (`/`, `/jobs`, `/jobs/12`, with or without a trailing slash): `index.html`, status 200.
 - **Real files** (`favicon.ico`, `robots.txt`, `manifest.json`, `/assets/*`): as they are. A missing `/assets/*` file is a plain 404, never HTML (a stale deploy must not answer a script URL with a page).
@@ -33,7 +33,7 @@ A single-page app answers every address with `index.html`, so an unknown address
 
 ## Checks
 
-- `scripts/vercel-config.test.mjs` and `scripts/client-paths.test.mjs`: the Vercel routes give 404 to unknown addresses and 200 to every client route; the four route lists agree. `python3 scripts/smoke-caddy.py` (needs the caddy binary, so CI or your machine) checks the real statuses.
+- `scripts/vercel-config.test.ts` and `scripts/client-paths.test.ts`: the Vercel routes give 404 to unknown addresses and 200 to every client route; the four route lists agree. `python3 scripts/smoke-caddy.py` (needs the caddy binary, so CI or your machine) checks the real statuses.
 - `src/components/system/System.test.tsx` (16): each page, the boundary reset, chunk-failure wording, maintenance recovery by timer and by button, every banner path, damaged stored values; `src/lib/errorReporting.test.ts`: nothing is sent before consent.
 - `python3 scripts/a11y-check.py`: axe in both themes, keyboard walk and ring contrast on the 404 and 403 pages, and the banner, maintenance and 500 pages (driven by intercepting the network), at desktop and phone width.
 - `python3 scripts/responsive-check.py`: the same pages at 360 / 768 / 1024 / 1440 px.

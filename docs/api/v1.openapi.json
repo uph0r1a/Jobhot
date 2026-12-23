@@ -1466,6 +1466,239 @@
         "security": []
       }
     },
+    "/api/v1/billing/": {
+      "get": {
+        "operationId": "getBilling",
+        "tags": [
+          "billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (the handler does not declare a body type)."
+          },
+          "401": {
+            "description": "Not signed in, or the session is no longer valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is suspended, or its role may not call this route.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details with a stable `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-roles": [
+          "employer"
+        ]
+      }
+    },
+    "/api/v1/billing/feature": {
+      "post": {
+        "operationId": "postBillingFeature",
+        "tags": [
+          "billing"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (the handler does not declare a body type)."
+          },
+          "401": {
+            "description": "Not signed in, or the session is no longer valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is suspended, or its role may not call this route.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details with a stable `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-roles": [
+          "employer"
+        ],
+        "x-max-request-body-bytes": 1024
+      }
+    },
+    "/api/v1/billing/featured": {
+      "get": {
+        "operationId": "getBillingFeatured",
+        "tags": [
+          "billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (the handler does not declare a body type)."
+          },
+          "default": {
+            "description": "Problem details with a stable `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/billing/purchase": {
+      "post": {
+        "operationId": "postBillingPurchase",
+        "tags": [
+          "billing"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (the handler does not declare a body type)."
+          },
+          "401": {
+            "description": "Not signed in, or the session is no longer valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is suspended, or its role may not call this route.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details with a stable `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-roles": [
+          "employer"
+        ],
+        "x-max-request-body-bytes": 1024
+      }
+    },
+    "/api/v1/billing/webhook": {
+      "post": {
+        "operationId": "postBillingWebhook",
+        "tags": [
+          "billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (the handler does not declare a body type)."
+          },
+          "default": {
+            "description": "Problem details with a stable `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "x-max-request-body-bytes": 65536
+      }
+    },
     "/api/v1/categories": {
       "get": {
         "operationId": "getCategories",
@@ -4424,6 +4657,18 @@
           "shortlistedApplicants"
         ]
       },
+      "FeatureInput": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "job"
+        ]
+      },
       "ForgotPasswordBody": {
         "type": "object",
         "properties": {
@@ -4928,6 +5173,22 @@
             "type": "string"
           }
         }
+      },
+      "PurchaseInput": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "nullable": true
+          },
+          "months": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "months"
+        ]
       },
       "RatingBody": {
         "type": "object",

@@ -11,7 +11,7 @@ Base: `73d9f37`. Working copy only. The [prior tracker report](tracker-audit-202
 
 ## Scope and confidence
 
-The ID comparison covered all 496 original items. All 502 current entries are checked by `scripts/trackers.test.mjs` for unique assignment, totals, row numbering and TEST checklist parity. It runs under `npm test`. The test intentionally ignores historical prose. It does not prove a feature works.
+The ID comparison covered all 496 original items. All 502 current entries are checked by `scripts/trackers.test.ts` for unique assignment, totals, row numbering and TEST checklist parity. It runs under `npm test`. The test intentionally ignores historical prose. It does not prove a feature works.
 
 The implementation review focused on Landing, Jobs, search inputs, result cards, links, API mapping, JobQueryService, EfJobRepository, the HTTP harness, and the build/test gates. Status review included the TEST plan, the backlog inventory and closed claims, with targeted source checks. Unchanged historical closures retain their prior evidence; this is **not** a fresh independent functional certification of every row, production deployment, security assessment or release approval.
 

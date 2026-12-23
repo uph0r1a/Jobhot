@@ -12,14 +12,14 @@
 # FromAddress/SiteUrl. Optional: JOBHOT_REGISTRY (image prefix, e.g. ghcr.io/owner/), HSTS_VALUE, CSP_REPORT_ONLY, CSP_CONNECT_SRC, Email__Smtp__Port/EnableSsl/FromName,
 # Auth__AccessTokenMinutes, AllowedHosts, NET_SUBNET (default 172.28.0.0/16; give the second project on a host a different one).
 #
-# What it guarantees (scripts/compose-files.test.mjs checks each): only the proxy publishes ports (80, 443); db and api publish none; every service restarts unless stopped and
+# What it guarantees (scripts/compose-files.test.ts checks each): only the proxy publishes ports (80, 443); db and api publish none; every service restarts unless stopped and
 # has a healthcheck (migrate excepted: it exits); api starts after migrate succeeded and db is healthy; the proxy starts after the api is healthy; named volumes for the
 # database, uploaded files, the key ring and Caddy's certificates; resource limits on every long-running service.
 # The API connects as MARIADB_USER, which the migrate service leaves with SELECT, INSERT, UPDATE, DELETE on jobhot and nothing else (DEP-06; scripts/check-migrate.sh).
 # Hardening (DEP-12, docs/server-hardening.md section 3): every service drops ALL Linux capabilities and adds back only what it needs, cannot gain privileges (no-new-privileges),
 # has a process limit and rotated logs; api, proxy and migrate also have a read-only root filesystem (only /tmp and the named volumes are writable). The API image runs as a
 # non-root user. Caddy and MariaDB start as root inside their containers (MariaDB drops to its own user at once) with the few capabilities listed on them; why they are not
-# non-root, and what is left, is written in docs/server-hardening.md. scripts/compose-files.test.mjs checks each of these.
+# non-root, and what is left, is written in docs/server-hardening.md. scripts/compose-files.test.ts checks each of these.
 # NOT run against the real images yet (they have not been built or pushed: DEP-08, DEP-20, DEP-19); scripts/test-ops-compose.sh runs the same ops.sh contract with stand-ins.
 
 x-restart: &restart
@@ -102,6 +102,9 @@ services:
       Security__HashKey: ${Security__HashKey:?set Security__HashKey in the env file}
       DataProtection__KeysPath: /var/lib/jobhot/keys
       Storage__Path: /var/lib/jobhot/files
+      Billing__SecretKey: ${Billing__SecretKey:-}
+      Billing__WebhookSecret: ${Billing__WebhookSecret:-}
+      Billing__PublicOrigin: ${Billing__PublicOrigin:-}
       Email__Smtp__Host: ${Email__Smtp__Host:?set Email__Smtp__Host in the env file}
       Email__Smtp__Port: ${Email__Smtp__Port:-587}
       Email__Smtp__EnableSsl: ${Email__Smtp__EnableSsl:-true}

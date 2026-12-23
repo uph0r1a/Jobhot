@@ -21,6 +21,9 @@ Names are environment variables; a double underscore is a nested key (`Email__Sm
 | `Email__Smtp__FromAddress` | yes | no | | A dedicated sender on your own domain, with SPF, DKIM and DMARC (`docs/domain-dns-tls-mail.md`). |
 | `Email__Smtp__FromName` | no | no | `JobHot` | |
 | `Email__Smtp__SiteUrl` | yes | no | | The public address that e-mail links point to (the app base URL). https only. |
+| `Billing__SecretKey` | no | yes | | Stripe secret key. Billing stays off until all three `Billing__*` values are set. |
+| `Billing__WebhookSecret` | no | yes | | Signing secret of the Stripe webhook (`/api/v1/billing/webhook`). |
+| `Billing__PublicOrigin` | no | no | | Public site address Stripe returns the buyer to. |
 | `Auth__AccessTokenMinutes` | no | no | `480` | Lifetime of a sign-in token. |
 | `RateLimiting__AuthPermitsPerMinute` and six more | no | no | `10`, `300`, `120`, `20`, `30`, `5`, `10` | `GeneralPermitsPerMinute`, `SearchPermitsPerMinute` (job search/listing), `OtpPermitsPerHour` (password reset: ask, check, set), `RegisterPermitsPerHour`, `ContactPermitsPerHour`, `RatingPermitsPerHour`. Per client address; sign-in, sign-up and the three reset steps also share the per-minute `Auth` bucket. |
 | `Cors__AllowedOrigins__N`, `Cors__AllowCredentials`, `Cors__RejectUnlistedOrigins` | only for a UI on another origin | no | empty, `false`, `true` | Exact origins. See `docs/custom-domain.md`. |
@@ -40,7 +43,7 @@ The .NET API does not issue JWTs. It issues ASP.NET bearer tokens that are prote
 The API connects as `MARIADB_USER`, never as `root`, and that account holds **`SELECT, INSERT, UPDATE, DELETE` on `jobhot.*` and nothing else** (DEP-06): it cannot create, alter or drop a table, create accounts, grant rights, read files or see any other database.
 
 - **Who sets it.** The `migrate` service (`deploy/migrate/migrate.sh`), as `root`, after the patches and on every deploy, before the API starts: it creates the account if it is missing, sets its password from `MARIADB_PASSWORD`, revokes everything the account had and grants the four rights, then reads the result back from `information_schema` and stops the deploy if it differs. The database image is deliberately **not** given `MARIADB_USER` (it would grant `ALL` on `jobhot`). An account left over from an older deploy is narrowed by the next one.
-- **Why four rights are enough.** The API never changes the schema: every statement comes from EF Core queries, with no raw SQL, no `EnsureCreated` and no `Migrate()` at start-up. The schema belongs to `backend/db/*.sql` (later the EF migrations bundle, `MIG-09`), applied by `migrate` as root. `scripts/db-privileges.test.mjs` fails the build when backend code gains raw SQL or DDL, or when the grant widens.
+- **Why four rights are enough.** The API never changes the schema: every statement comes from EF Core queries, with no raw SQL, no `EnsureCreated` and no `Migrate()` at start-up. The schema belongs to `backend/db/*.sql` (later the EF migrations bundle, `MIG-09`), applied by `migrate` as root. `scripts/db-privileges.test.ts` fails the build when backend code gains raw SQL or DDL, or when the grant widens.
 - **If the API ever logs a "command denied" error** (MariaDB errors 1044, 1142, 1227, 1370), a new statement needs a right the account lacks. Do not grant `ALL`: add the one right to `migrate.sh` and to `scripts/check-migrate.sh`, with the reason.
 - **Other tools.** Backups, the retention job and `admin create` use their own accounts or the API's (`admin create` only inserts and reads users); `scripts/db-backup.sh` and `scripts/retention.sh` take their account from `MARIADB_ARGS`, never from here.
 - **Proof.** `bash scripts/check-migrate.sh` runs the whole step on a real MariaDB and checks what the account can and cannot do (21 checks). `bash scripts/check-api-account.sh` (DEP-06) then runs, as that account on a scratch MariaDB, the statements of registration, profile files, application, password reset and admin changes (32 checks: every table usable, cascades and unique keys work, nothing beyond DML is allowed); the real repositories run as the account in `ApiAccountFlowsTests` (`JOBHOT_TEST_API_DB`, needs the .NET SDK).
@@ -75,7 +78,7 @@ Pick one; do not combine them for the same setting (setting both is refused).
 2. **Docker / Compose secrets, read from a file.** Mount the secret and name the file: `Security__HashKey_FILE=/run/secrets/hash_key`. This works for any `Section__Key` (`ConnectionStrings__JobHot_FILE`, `Email__Smtp__Password_FILE`, `ForwardedHeaders__OriginSecret_FILE`). The secret then never appears in the container's environment, in `docker inspect` or in a process listing. One trailing newline in the file is dropped; nothing else is trimmed. Only names that contain `__` are treated this way, so the database image's own `MARIADB_PASSWORD_FILE` is left alone.
 3. **The platform's secret store** (GitHub Environments for CI/CD, the host's secret manager) feeding the environment of the container.
 
-For a developer machine use `dotnet user-secrets` (Development) and keep the throw-away defaults. `scripts/env-guard.mjs` already fails a front-end build whose `VITE_*` variable looks like a secret, because those values ship to the browser.
+For a developer machine use `dotnet user-secrets` (Development) and keep the throw-away defaults. `scripts/env-guard.ts` already fails a front-end build whose `VITE_*` variable looks like a secret, because those values ship to the browser.
 
 ## One set of values per environment
 
@@ -109,9 +112,6 @@ After any rotation: restart, check `/health/ready`, sign in once, request a pass
 
 ## How this is kept honest
 
-- `scripts/env-example.test.mjs` (Vitest, part of `npm test`) reads the settings classes, the direct configuration reads and `appsettings.json` in `backend/src`, and fails when one of them is missing from `.env.example`, when `.env.example` names a setting the code does not have, when it contains an active (uncommented) assignment, or when a secret's example value is not an obvious placeholder.
+- `scripts/env-example.test.ts` (Vitest, part of `npm test`) reads the settings classes, the direct configuration reads and `appsettings.json` in `backend/src`, and fails when one of them is missing from `.env.example`, when `.env.example` names a setting the code does not have, when it contains an active (uncommented) assignment, or when a secret's example value is not an obvious placeholder.
 - `backend/tests/run-e2e.sh` section 4 starts the API in Production with each kind of bad value and expects a refusal that names the setting, with every problem at once and without printing a value; it also covers the `*_FILE` secrets.
 
-## Legacy PHP server database settings (NEW-04)
-
-`server/index.php` reads `JOBHOT_DB_HOST` (default `localhost`), `JOBHOT_DB_NAME` (`jobhot`), `JOBHOT_DB_USER` (`root`), `JOBHOT_DB_PASS` (empty) and `JOBHOT_DB_SOCKET` (empty; a Unix socket path for servers such as XAMPP, e.g. `/opt/lampp/var/mysql/mysql.sock`). MariaDB is the only supported database: [ADR 0006](decisions/0006-mariadb-only.md).

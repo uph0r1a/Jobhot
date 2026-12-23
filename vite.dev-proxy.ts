@@ -4,7 +4,7 @@
 //                  (a deployed staging API) or any other .NET instance. Unset = the local .NET API. It is read by the dev server only; no application code uses
 //                  it, so it never ends up in a bundle. (VITE_API_BASE is a different thing: the base URL the BROWSER calls in a build, no proxy involved.)
 //   JOBHOT_API     the name this setting had before MIG-07; still honoured when VITE_API_URL is not set.
-//   PRODUCTION_API_ORIGINS   (optional, comma-separated) the same list scripts/preview-guard.mjs uses: a dev server refuses to proxy to one of them, because a
+//   PRODUCTION_API_ORIGINS   (optional, comma-separated) the same list scripts/preview-guard.ts uses: a dev server refuses to proxy to one of them, because a
 //                  developer's browser session would then write to production data.
 //
 // Anything but a plain http(s) origin stops the dev server with a message that names the setting; a half-understood target silently sending requests somewhere

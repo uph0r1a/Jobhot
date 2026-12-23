@@ -48,7 +48,7 @@ api.example.com {
 | Where | Setting | Value |
 |---|---|---|
 | | `VITE_API_BASE` | `https://api.example.com/api/v1` |
-| | `SITE_URL` | `https://example.com` (read only by `scripts/site-guard.mjs`) |
+| | `SITE_URL` | `https://example.com` (read only by `scripts/site-guard.ts`) |
 | | `SITE_DOMAIN` | only if the site is on a subdomain: `example.com` |
 | API | `Cors__AllowedOrigins__0` | `https://example.com` (exact origin: no `*`, no path, no trailing slash) |
 | API | `Email__Smtp__SiteUrl` | `https://example.com` (links in e-mails) |
@@ -64,7 +64,7 @@ api.example.com {
 
 ## The build guard
 
-`scripts/site-guard.mjs` runs in `npm run build`. If `VITE_API_BASE` is an absolute URL it checks, against `SITE_URL`, that:
+`scripts/site-guard.ts` runs in `npm run build`. If `VITE_API_BASE` is an absolute URL it checks, against `SITE_URL`, that:
 
 - the API host is the site's domain or a subdomain of it, matched on a dot boundary (`api.notexample.com` and `example.com.evil.test` fail);
 - the API URL is https and `SITE_URL` is an https origin with no path;
@@ -94,4 +94,4 @@ Previews are on `*.vercel.app`, so a cross-origin cookie from a preview to the s
 
 ## Undoing it
 
-Remove `scripts/site-guard.mjs` from `prebuild`, and either set both `VITE_API_*` back to relative paths (single origin or the proxy) or keep absolute URLs with `ALLOW_CROSS_SITE_API=1`.
+Remove `scripts/site-guard.ts` from `prebuild`, and either set both `VITE_API_*` back to relative paths (single origin or the proxy) or keep absolute URLs with `ALLOW_CROSS_SITE_API=1`.

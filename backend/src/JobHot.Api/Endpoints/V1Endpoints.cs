@@ -23,6 +23,7 @@ public static class V1Endpoints
     {
         var api = app.MapGroup("/api/v1");
         api.MapMessages();
+        api.MapBilling();
 
         api.MapGet("/jobs", async ([AsParameters] JobsQuery query, JobQueryService jobs, CancellationToken ct) =>
         {

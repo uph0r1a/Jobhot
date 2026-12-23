@@ -13,7 +13,7 @@
 // Environment (Vercel project settings, per environment):
 //   API_ORIGIN     https origin of the API, no path, no trailing slash
 //   ORIGIN_SECRET  32+ random characters; sent to the API as `x-origin-secret`, replacing anything the visitor sent
-// scripts/vercel-proxy-guard.mjs (prebuild) fails a Vercel build when either is missing or malformed.
+// scripts/vercel-proxy-guard.ts (prebuild) fails a Vercel build when either is missing or malformed.
 
 /** The fields of a Vercel route that this file uses (https://vercel.com/docs/project-configuration/vercel-json#routes). */
 type Route = {
@@ -39,7 +39,7 @@ const proxy = (src: string, dest: string): Route => ({
 });
 
 /**
- * UI-14: the addresses the app answers (a copy of src/routes/paths.ts; scripts/client-paths.test.mjs keeps the two equal). A request that matches none of them and is no file gets the
+ * UI-14: the addresses the app answers (a copy of src/routes/paths.ts; scripts/client-paths.test.ts keeps the two equal). A request that matches none of them and is no file gets the
  * 404 page with status 404 instead of the shell with status 200. `:id` is one path segment; a trailing slash is allowed.
  */
 export const CLIENT_PATHS = [
@@ -69,7 +69,7 @@ const clientRoutePattern = `^(?:${CLIENT_PATHS.filter((path) => path !== '/')
 
 export const config = {
     framework: 'vite',
-    buildCommand: 'npm run build:app',
+    buildCommand: 'npm run build',
     outputDirectory: 'dist',
     routes: [
         // API first: these paths are never answered with the HTML shell (and no static file lives at them).

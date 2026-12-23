@@ -3,7 +3,7 @@
 -- Forward-only and safe to run twice: the UPDATE touches only rows that are not already a key, and the emoji are compared by their bytes (HEX), because under
 -- utf8mb4_unicode_ci many different emoji compare as equal. The variation selector U+FE0F is removed first (a stored construction-site emoji is two code points), on the bytes (CAST AS BINARY): a text literal here has another collation than the column and MariaDB refuses the mix (error 1270, found by running the patch 2026-12-20).
 -- An emoji that is not in the list (the API used to accept any 10 characters) and a NULL become 'folder'.
--- Keep the list in step with src/lib/categoryIcons.tsx and backend/src/JobHot.Application/Admin/CategoryIcons.cs (scripts/category-icons.test.mjs checks all three).
+-- Keep the list in step with src/lib/categoryIcons.tsx and backend/src/JobHot.Application/Admin/CategoryIcons.cs (scripts/category-icons.test.ts checks all three).
 
 ALTER TABLE categories MODIFY COLUMN icon VARCHAR(32) DEFAULT 'folder';
 

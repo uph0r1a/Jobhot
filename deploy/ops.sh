@@ -6,7 +6,7 @@
 #   make logs     ENV=staging|prod [SERVICE=api] [TAIL=200]
 #   make maintenance ENV=staging|prod MODE=on|off|status [CONFIRM=prod]    (DEP-10: the proxy answers every request with the 503 maintenance page while it is on)
 #
-# It drives the compose stack of DEP-03 (deploy/docker-compose.yml, written to meet the CONTRACT below; scripts/compose-files.test.mjs checks it, and
+# It drives the compose stack of DEP-03 (deploy/docker-compose.yml, written to meet the CONTRACT below; scripts/compose-files.test.ts checks it, and
 # scripts/test-ops-compose.sh runs this script through the real `docker compose` with stand-in services). The contract:
 #   - deploy/docker-compose.yml (and optionally deploy/docker-compose.<env>.yml on top of it) with the services `api` and `db` (names can be changed with
 #     API_SERVICE / DB_SERVICE) and the proxy; the images are referenced as ${JOBHOT_TAG}, which this script sets from TAG.

@@ -36,4 +36,4 @@ for _ in $(seq 1 90); do
 done
 curl -fsS "http://127.0.0.1:8082/api/v1/stats" >/dev/null || { echo "API did not start; see /tmp/jobhot-api.log" >&2; exit 1; }
 echo ">> API  http://127.0.0.1:8082/api/v1   |  App  http://localhost:5173   (Ctrl-C stops both)"
-npx vite --config vite.app.config.ts --port 5173 --strictPort
+npx vite --port 5173 --strictPort

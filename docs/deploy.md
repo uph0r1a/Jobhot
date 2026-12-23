@@ -78,7 +78,7 @@ At your registrar or DNS host, create:
 Check what the world sees (on your own machine, from the repository folder):
 
 ```bash
-node scripts/domain-check.mjs --domain jobhot.example --expect-ip 203.0.113.10 --skip-http
+node scripts/domain-check.ts --domain jobhot.example --expect-ip 203.0.113.10 --skip-http
 ```
 
 `PASS` on the address checks means you can go on. DNS changes spread at the speed of the old TTL; lower it to 300 seconds while you set up.
@@ -259,7 +259,7 @@ Sign in at `/login` with that address and password. **There is no "change passwo
 Run the two checks the go-live gate asks for. The first must print nothing, the second must print a number of 1 or more:
 
 ```bash
-node scripts/production-schema.mjs test-user-query | dcp exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot -N -B jobhot'
+node scripts/production-schema.ts test-user-query | dcp exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot -N -B jobhot'
 echo "select count(*) from users where role = 'admin' and status = 'active'" | dcp exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot -N -B jobhot'
 ```
 
@@ -267,11 +267,11 @@ echo "select count(*) from users where role = 'admin' and status = 'active'" | d
 
 ### 6.4 Go to the real domain
 
-1. Make the DNS records of section 3.2 and wait until `node scripts/domain-check.mjs --domain jobhot.example --expect-ip 203.0.113.10 --skip-http` passes.
+1. Make the DNS records of section 3.2 and wait until `node scripts/domain-check.ts --domain jobhot.example --expect-ip 203.0.113.10 --skip-http` passes.
 2. Set `SITE_ADDRESS=jobhot.example` in `deploy/prod.env`. For the first time under a real certificate set `CSP_REPORT_ONLY=1` too (browsers then report policy violations in the console and block nothing).
 3. Redeploy the same tag: `make deploy ENV=prod TAG=$TAG CONFIRM=prod NO_PULL=1`. Caddy gets the certificate on its first start. **Do not restart it repeatedly while the domain does not resolve**: the certificate authority rate-limits failed attempts (`docs/domain-dns-tls-mail.md` section 3 has a staging-certificate trick for the first try).
 4. Open `https://jobhot.example/` with the browser console open: front page, a job, login, contact page, an employer dashboard. If nothing is reported, remove `CSP_REPORT_ONLY` from the file and redeploy.
-5. Run the full check from your machine: `node scripts/domain-check.mjs --domain jobhot.example --expect-ip 203.0.113.10` (and `--dkim-selector <selector>` if you use your own mail domain). Then the external scans of `docs/runbook-go-05.md` (SSL Labs, securityheaders.com).
+5. Run the full check from your machine: `node scripts/domain-check.ts --domain jobhot.example --expect-ip 203.0.113.10` (and `--dkim-selector <selector>` if you use your own mail domain). Then the external scans of `docs/runbook-go-05.md` (SSL Labs, securityheaders.com).
 6. **HSTS last, in steps.** It cannot be undone for a browser until its time runs out, so it stays off until https is proven. Set `HSTS_VALUE=max-age=300`, redeploy, wait a day; then `86400`, a week; `2592000`, a month; `31536000`, steady. Details and the back-out: `docs/domain-dns-tls-mail.md` section 5.
 
 ### 6.5 Switch on backups before anyone uses the site
@@ -394,7 +394,7 @@ Do this the same day. The automatic smoke test covers the first four lines; the 
 - [ ] `https://jobhot.example/` loads; a job page loads; **refresh on a job page** (a deep link) still loads.
 - [ ] Sign in as a normal user and as the administrator. Save a job, open "Saved". Upload a CV or avatar and open it again.
 - [ ] Request a password reset for your own address and see the mail arrive (it proves mail, the hash key and the database together).
-- [ ] The certificate: `node scripts/domain-check.mjs --domain jobhot.example` (on your machine) has no `FAIL`, and a `WARN` about fewer than 30 days left means renewal is failing: read the `proxy` log.
+- [ ] The certificate: `node scripts/domain-check.ts --domain jobhot.example` (on your machine) has no `FAIL`, and a `WARN` about fewer than 30 days left means renewal is failing: read the `proxy` log.
 - [ ] Backups: `systemctl list-timers jobhot-backup.timer` shows a next run and the last one succeeded.
 - [ ] Updates waiting for a reboot: `ls /var/run/reboot-required` (a kernel update; reboot in a quiet hour with `sudo reboot`, the stack restarts by itself, then repeat the first two lines). `make harden-check` still prints `0 failed`.
 - [ ] Disk: `df -h /` and `docker system df`. Below 20% free, clean old images (`docker image prune`) and look at `/var/backups/jobhot`.
@@ -463,7 +463,7 @@ Fill this in once the choices are made (`DEP-21`, `DEP-11`) and keep it current.
 | Database set-up and patches | `deploy/migrate/`, `backend/db/*.sql` |
 | The smoke test | `scripts/smoke-deploy.sh` |
 | Settings and secrets | `.env.example`, `docs/configuration.md` |
-| Domain, DNS, certificate, mail, HSTS | `docs/domain-dns-tls-mail.md`, `scripts/domain-check.mjs` |
+| Domain, DNS, certificate, mail, HSTS | `docs/domain-dns-tls-mail.md`, `scripts/domain-check.ts` |
 | Go-live checks (headers, mail, rate limits) | `docs/runbook-go-05.md` |
 | Staging, the rehearsal, before production | `docs/runbook-release.md` |
 | Health URLs, the uptime check, the monitor and its alerts, logs, maintenance mode | `docs/monitoring.md`, `deploy/monitor.sh`, `make maintenance` |

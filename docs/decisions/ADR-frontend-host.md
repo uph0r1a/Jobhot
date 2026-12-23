@@ -44,7 +44,7 @@ Status: **accepted (2026-12-14, by the owner, in answer to the five questions at
 | **Front-end config** | `VITE_API_URL` unset (relative paths), `Cors:AllowedOrigins` unset, `ForwardedHeaders:Enabled=true` **with Caddy's network in `ForwardedHeaders:KnownNetworks`**, `DataProtection:KeysPath` and `Storage:Path` on persistent volumes. |
 | **Caching** | Fingerprinted assets `Cache-Control: public, max-age=31536000, immutable`; `index.html` `no-cache`; API responses keep their own `no-store`. |
 | **Body size** | As in fact 3: Caddy's limits match the API's per route, 16 MB only where a CV or avatar travels. |
-| **Previews / staging** | No per-PR previews. A staging stack (`DEP-15`) with its own database, secrets and fake mail covers pre-release checks. `scripts/preview-guard.mjs` stays in `prebuild`; it only acts on a host that marks a build as a preview, so it costs nothing here. |
+| **Previews / staging** | No per-PR previews. A staging stack (`DEP-15`) with its own database, secrets and fake mail covers pre-release checks. `scripts/preview-guard.ts` stays in `prebuild`; it only acts on a host that marks a build as a preview, so it costs nothing here. |
 
 ## Domain
 
@@ -105,7 +105,7 @@ What the owner's answers 6 to 9 settle, what stays open, and what each choice co
 
 ## Alternatives rejected
 
-- **Vercel (Hobby or Pro).** Good developer experience and per-PR previews, but Hobby is not allowed for a commercial product and Pro is per seat. It also adds a second deploy target plus either CORS and cookie-domain work (SEC-27) or a `/api` rewrite whose extra hop, bandwidth accounting, timeouts and body-size limits could break CV uploads and hide client IPs (VER-02/03). If chosen anyway, the `/api` proxy is configured in `vercel.ts` (VER-03, the old `vercel.json` was replaced) and described in `docs/vercel-api-proxy.md`. The split-domain variant (UI on `example.com`, API on `api.example.com`) is in `docs/custom-domain.md`, with a build guard (`scripts/site-guard.mjs`).
+- **Vercel (Hobby or Pro).** Good developer experience and per-PR previews, but Hobby is not allowed for a commercial product and Pro is per seat. It also adds a second deploy target plus either CORS and cookie-domain work (SEC-27) or a `/api` rewrite whose extra hop, bandwidth accounting, timeouts and body-size limits could break CV uploads and hide client IPs (VER-02/03). If chosen anyway, the `/api` proxy is configured in `vercel.ts` (VER-03, the old `vercel.json` was replaced) and described in `docs/vercel-api-proxy.md`. The split-domain variant (UI on `example.com`, API on `api.example.com`) is in `docs/custom-domain.md`, with a build guard (`scripts/site-guard.ts`).
 - **Cloudflare Pages / Netlify.** Cheap static hosting with previews, but the same split-origin cost. Read their current commercial terms before choosing either.
 - **Hybrid (C).** Keeps option A's server and adds a CDN for static files: the likely first scaling step (`docs/capacity.md` step 6), not a starting point.
 

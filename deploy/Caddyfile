@@ -36,7 +36,7 @@
 	}
 }
 
-# Content-Security-Policy (SEC-18, DEP-04). The page is a Vite build: every script and stylesheet is a same-origin file (scripts/check-csp.mjs fails the build when
+# Content-Security-Policy (SEC-18, DEP-04). The page is a Vite build: every script and stylesheet is a same-origin file (scripts/check-csp.ts fails the build when
 # that stops being true), fonts are self-hosted, the API is same-origin. What is deliberately allowed beyond 'self':
 #   img-src data: blob: https:   avatars are served by the API as same-origin /api/v1/avatars/... files (older rows may still hold data: URIs), company logos may be any https URL until the app stores them itself (SEC-12); images cannot run code
 #   frame-src google.com/maps/   the map on /contact (src/pages/Contact.tsx)
@@ -161,7 +161,7 @@
 	}
 
 	# The SPA (UI-14): real files are served as they are (favicon, manifest, robots.txt); the addresses the app knows (src/routes/paths.ts, kept equal by
-	# scripts/client-paths.test.mjs) get index.html with status 200; any other address is a real 404 (see handle_errors below).
+	# scripts/client-paths.test.ts) get index.html with status 200; any other address is a real 404 (see handle_errors below).
 	handle {
 		root * {$WEB_ROOT:/srv}
 		header Cache-Control "public, max-age=0, must-revalidate"

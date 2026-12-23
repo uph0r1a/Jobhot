@@ -515,6 +515,8 @@ public static class Setup
         services.AddSingleton<IPasswordResetRepository, FakeResets>();
         services.AddSingleton<IFileStorage, MemoryFileStorage>();
         services.AddSingleton<IFileCatalog, FakeFileCatalog>();
+        services.AddSingleton<JobHot.Application.Billing.IBillingRepository, FakeBilling>();
+        services.AddSingleton<JobHot.Application.Billing.IPaymentGateway, FakeGateway>();
         services.AddHealthChecks().AddCheck("database", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["ready"]);
         return services;
     }

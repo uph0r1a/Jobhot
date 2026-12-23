@@ -21,7 +21,7 @@ Nothing said so, and the legacy PHP code carried one machine's XAMPP socket path
 4. **No machine-specific connection details in code.** The legacy PHP server reads `JOBHOT_DB_HOST`, `JOBHOT_DB_NAME`, `JOBHOT_DB_USER`,
    `JOBHOT_DB_PASS` and `JOBHOT_DB_SOCKET` (all optional; defaults are the old local-development values). XAMPP users set
    `JOBHOT_DB_SOCKET=/opt/lampp/var/mysql/mysql.sock`. The .NET API takes a connection string from configuration only.
-5. **`scripts/mariadb-only.test.mjs` keeps this true:** no hard-coded socket path, MariaDB pinned and used by CI, every table InnoDB + utf8mb4.
+5. **`scripts/mariadb-only.test.ts` keeps this true:** no hard-coded socket path, MariaDB pinned and used by CI, every table InnoDB + utf8mb4.
 
 ## Consequences
 

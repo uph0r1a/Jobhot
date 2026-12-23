@@ -39,11 +39,11 @@ jobs:
       - run: bash scripts/test-ops-compose.sh
       # DEP-14: the smoke-test script against a local stand-in site (good site passes, each kind of broken site fails).
       - run: bash scripts/smoke-deploy.test.sh
-      - run: npm run build:app
+      - run: npm run build
       # The built app has to fit the Content-Security-Policy of deploy/Caddyfile (no inline script/style, no new external host): SEC-18, DEP-04.
-      - run: node scripts/check-csp.mjs
+      - run: node scripts/check-csp.ts
       # No console output or debugger statements in the production bundle (SEC-25, DEP-02).
-      - run: node scripts/check-no-console.mjs
+      - run: node scripts/check-no-console.ts
       - name: Dependency audit
         run: npm audit --audit-level=high
 
@@ -59,7 +59,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:app
+      - run: npm run build
       # Caddy 2.10.0, checked against the release's published checksum before it is trusted.
       - name: Install Caddy
         run: |
@@ -131,7 +131,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:app
+      - run: npm run build
       - run: pip install playwright==1.63.0 pillow && playwright install --with-deps chromium
       - run: python3 scripts/vitals-check.py
         env:
@@ -318,7 +318,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:app
+      - run: npm run build
       - run: pip install playwright==1.63.0 pillow && playwright install --with-deps chromium
       - run: python3 scripts/a11y-check.py
         env:
@@ -343,7 +343,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:app
+      - run: npm run build
       - run: pip install playwright==1.63.0 && playwright install --with-deps chromium
       - run: python3 scripts/responsive-check.py --selftest
         env:

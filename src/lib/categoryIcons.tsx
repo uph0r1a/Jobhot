@@ -31,7 +31,7 @@ import {
 /**
  * Category icons (UI-04). The database stores a KEY (`code`, `megaphone`…), never an emoji; this is the one place that turns a key into a drawing, from the one
  * icon set the app uses (lucide). The same keys are in `backend/src/JobHot.Application/Admin/CategoryIcons.cs` (what the API accepts) and in
- * `backend/db/008_category_icon_keys.sql` (the old emoji mapped to keys); `scripts/category-icons.test.mjs` fails when the three lists differ.
+ * `backend/db/008_category_icon_keys.sql` (the old emoji mapped to keys); `scripts/category-icons.test.ts` fails when the three lists differ.
  * Icons are imported by name, not looked up dynamically, so the bundle holds only these.
  */
 export interface CategoryIconOption {

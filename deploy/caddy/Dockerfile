@@ -6,7 +6,7 @@
 # `caddy validate`, and sends 31 sign-in POSTs (the 31st must be a 429). The job failed on main because the builder stage could not see CADDY_VERSION (see the ARG
 # line in the build stage); the module's Caddyfile syntax was checked against its source at the pinned commit (caddyfile.go; its go.mod asks for Caddy v2.10.0, the
 # version used here) and ratelimit.caddy is rejected as "unrecognized directive: rate_limit" by stock Caddy 2.10.0, as it should be. Static recipe checks:
-# scripts/proxy-image.test.mjs. The image itself has still to be built by CI (TEST.md, DEP-18): the sandbox that fixed this has no Docker and no Go module proxy.
+# scripts/proxy-image.test.ts. The image itself has still to be built by CI (TEST.md, DEP-18): the sandbox that fixed this has no Docker and no Go module proxy.
 ARG CADDY_VERSION=2.10.0
 
 FROM caddy:${CADDY_VERSION}-builder AS build

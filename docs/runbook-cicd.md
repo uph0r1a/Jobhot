@@ -2,7 +2,7 @@
 
 What happens on a pull request, what happens on a merge, how to roll back, and the one-time set-up that only you can do (GitHub settings, a server user, two keys). Nothing in
 this runbook has run against a real GitHub repository or a real server yet: the workflows are linted (`bash scripts/lint-workflows.sh`) and their policy and scripts are tested
-(`npx vitest run scripts/cd-workflow.test.mjs`, `bash scripts/test-ci-deploy.sh`), but a workflow can only really run on GitHub. Section 5 is the first-run checklist.
+(`npx vitest run scripts/cd-workflow.test.ts`, `bash scripts/test-ci-deploy.sh`), but a workflow can only really run on GitHub. Section 5 is the first-run checklist.
 
 ## 1. The pipeline
 
@@ -34,7 +34,7 @@ Do this on both the staging host and the production host (they are different hos
    - `production`: **required reviewers** (you, plus one more person if you have one), "Prevent self-review" if there are two of you, optionally a wait timer, and **Deployment branches: only `main`**.
    - `staging`: no reviewers (it deploys by itself); also restricted to `main`.
 2. **Environment secrets**, in each environment (different values: staging and production are different servers and different keys): `DEPLOY_HOST` (name or address), `DEPLOY_USER`, `DEPLOY_SSH_KEY` (the private key file's whole content), `DEPLOY_KNOWN_HOSTS` (the checked line), and optionally `DEPLOY_PORT`. **Deploy credentials live only here**: not in repository secrets, not in variables, not in the repository.
-3. **Repository variables** (Settings, Secrets and variables, Actions, Variables; these are public values, the legal pages print them): `VITE_OPERATOR_NAME`, `VITE_OPERATOR_ADDRESS`, `VITE_PRIVACY_EMAIL`, optionally `VITE_API_BASE`; and per environment a variable `SITE_URL` (for example `https://staging.jobhot.example`), shown as the deployment's link. The web build refuses to run without the three operator values (`scripts/legal-guard.mjs`).
+3. **Repository variables** (Settings, Secrets and variables, Actions, Variables; these are public values, the legal pages print them): `VITE_OPERATOR_NAME`, `VITE_OPERATOR_ADDRESS`, `VITE_PRIVACY_EMAIL`, optionally `VITE_API_BASE`; and per environment a variable `SITE_URL` (for example `https://staging.jobhot.example`), shown as the deployment's link. The web build refuses to run without the three operator values (`scripts/legal-guard.ts`).
 4. **Branch protection** on `main` (Settings, Branches): require a pull request, require the status checks to pass (select every job of `CI`: Front end, Back end, Database, Seed, Web image, API image, Proxy image, Image scan, Secret scan, Workflows, and the others listed there), no force pushes. Without it, "CI is green" does not stop a merge and the pipeline is advice, not a gate.
 5. **Actions settings**: "Workflow permissions" to read-only by default (the workflows ask for `packages: write` only in the job that pushes), and "Require approval for first-time contributors" for forks.
 

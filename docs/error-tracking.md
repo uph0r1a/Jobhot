@@ -53,6 +53,6 @@ When the DSN is set, error events (technical details, possibly a fragment of an 
 
 ## 7. Tests and what is not verified
 
-Run: `dotnet test backend/JobHot.slnx` (`ErrorTrackingTests`, `RateLimitingTests`), `npx vitest run src/lib/errorReporting.test.ts scripts/error-tracking.test.mjs`.
+Run: `dotnet test backend/JobHot.slnx` (`ErrorTrackingTests`, `RateLimitingTests`), `npx vitest run src/lib/errorReporting.test.ts scripts/error-tracking.test.ts`.
 
 On 2026-12-17 the C# files were compiled with warnings as errors and their 37 tests run in a scratch project against the real ASP.NET Core 10 framework (the full solution could not restore NuGet packages there). **Not verified:** a real Sentry or GlitchTip accepting the envelope (the format follows the documented envelope and store protocol; the proof is section 3 step 5), the real browser stack formats beyond the Chrome and Firefox samples in the tests, and `dotnet test` of the whole solution. Those are in `TEST.md`.

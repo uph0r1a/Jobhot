@@ -2,7 +2,7 @@
 # Builds the in-memory API harness, starts it (once per scenario that needs different settings), runs the end-to-end scripts against it and stops it again.
 # Needs only the .NET SDK, curl and python3 (no database, no NuGet packages).
 #
-#   e2e/e2e.py         the main instance: routing, authorisation, validation, legacy adapter, password reset, CORS + origin gate
+#   e2e/e2e.py         the main instance: routing, authorisation, validation, password reset, CORS + origin gate
 #   e2e/openapi_check.py  MIG-02: /openapi/v1.json (valid, refs resolve, roles, equals docs/api/v1.openapi.json; 404 with OpenApi__Enabled=false)
 #   e2e/e2e_proxy.py   NEW-133 / NEW-135 / NEW-136: forwarded headers (by address, by secret), Cors flags
 #   expect_refused     a bad ForwardedHeaders / Cors setting must stop the start-up with a message that says what is wrong

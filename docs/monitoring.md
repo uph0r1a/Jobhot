@@ -2,7 +2,7 @@
 
 What watches the site, how you are told, how to read the logs, and how to put the site into maintenance mode. It is written for one person running one server: nothing here needs a monitoring product, a log server or a NuGet package. The install is in section 3; the rest you can read when something happens.
 
-**What is proven and what is not.** `deploy/monitor.sh`, the alert scripts and the maintenance switch are tested against stand-ins (`bash scripts/test-monitor.sh`, `bash scripts/test-ops.sh`, `npx vitest run scripts/monitoring.test.mjs`). **Nothing here has run on a real server, against the real images, or through a real Caddy yet** (no Docker Hub, no Caddy binary, no .NET packages in the sandbox that wrote it): `TEST.md` (DEP-10) lists the one run that proves it.
+**What is proven and what is not.** `deploy/monitor.sh`, the alert scripts and the maintenance switch are tested against stand-ins (`bash scripts/test-monitor.sh`, `bash scripts/test-ops.sh`, `npx vitest run scripts/monitoring.test.ts`). **Nothing here has run on a real server, against the real images, or through a real Caddy yet** (no Docker Hub, no Caddy binary, no .NET packages in the sandbox that wrote it): `TEST.md` (DEP-10) lists the one run that proves it.
 
 ## 1. What you get
 

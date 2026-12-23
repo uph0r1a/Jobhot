@@ -23,7 +23,7 @@ import type { Job } from '../types/api';
 // UI-18. Every component of the library in its states, one `<section data-case="...">` per component: scripts/visual-check.py photographs each section in the light and dark theme
 // at desktop and phone width and compares it with the committed baseline (tests/visual/baselines). Nothing here is random or time-dependent: the test pins the browser clock to
 // FROZEN_NOW (2026-12-17 08:00), so "Còn n ngày" and "Mới" are stable. Dialogs are modal (top layer), so they are shown alone with `?modal=<id>` and photographed as themselves.
-// Add a component: add a case here and run `python3 scripts/visual-check.py --update`; scripts/visual.test.mjs fails when a component file of the library has no case.
+// Add a component: add a case here and run `python3 scripts/visual-check.py --update`; scripts/visual.test.ts fails when a component file of the library has no case.
 
 export const MODALS = ['dialog-center', 'dialog-sheet', 'confirm-dialog'] as const;
 

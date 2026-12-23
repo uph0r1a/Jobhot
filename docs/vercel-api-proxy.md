@@ -8,7 +8,7 @@ Status: the configuration, the build guard and their tests are in the repo. **No
 
 `vercel.ts` (the project's Vercel config; there is no `vercel.json`) has one proxy route, `/api/*`. It forwards to `$API_ORIGIN` and sets a request header `x-origin-secret` to `$ORIGIN_SECRET`. Both are placeholders that Vercel's routing layer fills in from the project's environment variables of the deployment's scope, so no address or secret is committed and Preview can point at the staging API. Each proxy route also sets `respectOriginCacheControl: false`, so Vercel's CDN never caches a proxied answer.
 
-**Why a `routes`-only `vercel.ts`:** Vercel rejects a `vercel.json` that has `routes` together with `rewrites`, `redirects`, `headers`, `cleanUrls` or `trailingSlash` ("invalid_mixed_routes", listed in Vercel's error documentation; the `@vercel/config` package says the same in its own source). The first version of this proxy used `routes` for the proxy and `rewrites`/`headers` for the SPA fallback and caching, so the first deploy would have failed (it also wrote the origin as `${API_ORIGIN}`, while Vercel's own helper uses the `$API_ORIGIN` form). The fix is one `routes` list: the two proxies (written out in the shape the `rewrite` helper of `@vercel/config` emits, with the `env` and `transforms` Vercel expects; the package itself is not a dependency because its current release pulls in a high-severity `path-to-regexp` and would fail the `npm audit` gate), then a `/assets/*` cache rule, `handle: filesystem` (real files win) and the SPA fallback to `/index.html`. `scripts/vercel-config.test.mjs` models those phases and fails if `rewrites`/`headers` or a `vercel.json` ever reappear. **Not provable offline:** that Vercel accepts the compiled config and fills the placeholders; check it on the first preview deploy.
+**Why a `routes`-only `vercel.ts`:** Vercel rejects a `vercel.json` that has `routes` together with `rewrites`, `redirects`, `headers`, `cleanUrls` or `trailingSlash` ("invalid_mixed_routes", listed in Vercel's error documentation; the `@vercel/config` package says the same in its own source). The first version of this proxy used `routes` for the proxy and `rewrites`/`headers` for the SPA fallback and caching, so the first deploy would have failed (it also wrote the origin as `${API_ORIGIN}`, while Vercel's own helper uses the `$API_ORIGIN` form). The fix is one `routes` list: the two proxies (written out in the shape the `rewrite` helper of `@vercel/config` emits, with the `env` and `transforms` Vercel expects; the package itself is not a dependency because its current release pulls in a high-severity `path-to-regexp` and would fail the `npm audit` gate), then a `/assets/*` cache rule, `handle: filesystem` (real files win) and the SPA fallback to `/index.html`. `scripts/vercel-config.test.ts` models those phases and fails if `rewrites`/`headers` or a `vercel.json` ever reappear. **Not provable offline:** that Vercel accepts the compiled config and fills the placeholders; check it on the first preview deploy.
 
 | Variable | Where | Value |
 |---|---|---|
@@ -18,8 +18,8 @@ Status: the configuration, the build guard and their tests are in the repo. **No
 
 Guards that run in `npm run build` (the `prebuild` step):
 
-- `scripts/vercel-proxy-guard.mjs`: on a Vercel build (`VERCEL=1`) fails unless `API_ORIGIN` is a clean https origin (no path, no credentials, not localhost/private) and `ORIGIN_SECRET` has 32+ characters. This matters because Vercel leaves an unset `${VAR}` as literal text, which would proxy to nowhere without any error.
-- `scripts/preview-guard.mjs` (VER-05): in a preview build, `API_ORIGIN` must not be a production origin. Relative `VITE_API_*` are accepted when `API_ORIGIN` is set.
+- `scripts/vercel-proxy-guard.ts`: on a Vercel build (`VERCEL=1`) fails unless `API_ORIGIN` is a clean https origin (no path, no credentials, not localhost/private) and `ORIGIN_SECRET` has 32+ characters. This matters because Vercel leaves an unset `${VAR}` as literal text, which would proxy to nowhere without any error.
+- `scripts/preview-guard.ts` (VER-05): in a preview build, `API_ORIGIN` must not be a production origin. Relative `VITE_API_*` are accepted when `API_ORIGIN` is set.
 
 `vercel.ts` also keeps `/api/*` and `/server/*` out of the shell cache-control rule (so the API's own `Cache-Control: no-store` is not overwritten) and turns off CDN caching of the proxied answers (`respectOriginCacheControl: false`).
 
@@ -73,4 +73,4 @@ Verified by running the real API harness (`bash backend/tests/run-e2e.sh`, .NET 
 
 ## Undoing it
 
-Delete the proxy route from `vercel.ts`, remove `scripts/vercel-proxy-guard.mjs` from `prebuild`, and set absolute `VITE_API_BASE` plus the API's CORS origin list.
+Delete the proxy route from `vercel.ts`, remove `scripts/vercel-proxy-guard.ts` from `prebuild`, and set absolute `VITE_API_BASE` plus the API's CORS origin list.

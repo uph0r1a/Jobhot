@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using JobHot.Application.Abstractions;
+using JobHot.Application.Billing;
+using JobHot.Infrastructure.Billing;
 using JobHot.Application.Files;
 using JobHot.Infrastructure.Files;
 using JobHot.Infrastructure.Email;
@@ -47,6 +49,9 @@ public static class DependencyInjection
         services.AddScoped<ISavedJobRepository, EfSavedJobRepository>();
         services.AddScoped<IApplicationRepository, EfApplicationRepository>();
         services.AddScoped<IMessageRepository, EfMessageRepository>();
+        services.AddScoped<IBillingRepository, EfBillingRepository>();
+        services.Configure<BillingOptions>(configuration.GetSection(BillingOptions.Section));
+        services.AddHttpClient<IPaymentGateway, StripeGateway>(client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<IEmployerRepository, EfEmployerRepository>();
         services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
         services.AddScoped<IAdminRepository, EfAdminRepository>();

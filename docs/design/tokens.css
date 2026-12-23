@@ -7,7 +7,7 @@
    Revision 3 (2026-12-05, UI-02): dark values. Token names are ROLES, not shades: cream = page background, surface = card, ink = text, ember-deep = orange text,
    and so on. A dark theme redefines the same names, so every utility (bg-cream, text-ink, border-line ...) follows without a `dark:` prefix anywhere.
    Colours that must NOT change with the theme are separate tokens, listed in the FIXED block below (text on the orange fill, the footer band, solid fills with white text, the dialog scrim).
-   Theme is chosen by the system (prefers-color-scheme) and can be forced with <html data-theme="light|dark"> (no switch is built yet). Every pair is measured in scripts/theme-tokens.test.mjs. */
+   Theme is chosen by the system (prefers-color-scheme) and can be forced with <html data-theme="light|dark"> (no switch is built yet). Every pair is measured in scripts/theme-tokens.test.ts. */
 @theme {
   --color-cream: #FFF8F0;        /* page background */
   --color-surface: #FFFFFF;      /* cards, inputs */
@@ -46,7 +46,7 @@
 
   --font-display: "Fraunces Variable", "Fraunces", Georgia, serif; /* headings only (@fontsource-variable family name first). Vietnamese verified: latin + latin-ext + vietnamese subsets cover every tested diacritic.
      DISPLAY TYPE RULE (NEW-80, DES-02): line-height >= 1.15 for Fraunces headings (clean at 64 px with ẤẦẨẪẬ ỔỖỘ ỨỪỬỮỰ ẾỀỂỄỆ), >= 1.25 for all-caps or any text set tighter than 1.15 elsewhere;
-     never overflow:hidden / truncate / line-clamp on a heading or its wrapper (stacked diacritics would be cut). scripts/display-type.test.mjs enforces it. */
+     never overflow:hidden / truncate / line-clamp on a heading or its wrapper (stacked diacritics would be cut). scripts/display-type.test.ts enforces it. */
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;       /* UI + body; load the latin, latin-ext AND vietnamese subsets (each holds different glyphs) */
 
   --radius-control: 0.875rem;    /* buttons, inputs (14px) */
@@ -65,7 +65,7 @@
 }
 
 /* DARK THEME (UI-02). The values are written twice, once for "the system says dark and nobody forced light", once for "forced dark";
-   scripts/theme-tokens.test.mjs fails if the two blocks ever differ. Unlayered, so they beat Tailwind's layered theme variables. */
+   scripts/theme-tokens.test.ts fails if the two blocks ever differ. Unlayered, so they beat Tailwind's layered theme variables. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
@@ -132,7 +132,7 @@
   background: rgb(var(--glass-rgb) / 0.94);
   border: 1px solid var(--color-line);
   /* 0.88, not lighter: the mobile nav's small muted labels measured 3.6:1 over a black backdrop and 3.8:1 over the footer's ink band at 0.72 (DES-08);
-     at 0.88 the worst case is above 5:1. scripts/glass-contrast.test.mjs and scripts/glass-check.py keep it that way. Text allowed on glass: ink, muted. --glass-rgb is the page background as three numbers (below), so the glass follows the theme. */
+     at 0.88 the worst case is above 5:1. scripts/glass-contrast.test.ts and scripts/glass-check.py keep it that way. Text allowed on glass: ink, muted. --glass-rgb is the page background as three numbers (below), so the glass follows the theme. */
   @supports (backdrop-filter: blur(1px)) {
     background: rgb(var(--glass-rgb) / 0.88);
     backdrop-filter: blur(20px) saturate(1.5);

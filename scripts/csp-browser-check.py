@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load the built app in a real browser under the production Content-Security-Policy and fail on any violation (DEP-04, SEC-18).
 
-scripts/check-csp.mjs proves from the files that the build has no inline script/style; this proves what a browser does with it.
+scripts/check-csp.ts proves from the files that the build has no inline script/style; this proves what a browser does with it.
 It starts deploy/Caddyfile for real (so the CSP is the one production sends, enforced, not report-only) in front of dist/ and a
 stub API, opens every public route in headless Chromium, and fails when:
   * the browser reports a CSP violation (a `securitypolicyviolation` event or a "Refused to ..." console message),

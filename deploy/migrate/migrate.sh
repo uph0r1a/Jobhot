@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The one-shot `migrate` service of deploy/docker-compose.yml (DEP-03, DEP-06): runs before the API on every deploy and exits.
-#   1. an empty database gets the production schema (deploy/migrate/schema.sql = `node scripts/production-schema.mjs`: tables and the reference categories, NO demo
-#      rows; scripts/compose-files.test.mjs fails when the file drifts from the generator);
+#   1. an empty database gets the production schema (deploy/migrate/schema.sql = `node scripts/production-schema.ts`: tables and the reference categories, NO demo
+#      rows; scripts/compose-files.test.ts fails when the file drifts from the generator);
 #   2. every forward-only patch in backend/db/*.sql is applied in file-name order. They are all safe to run twice (tested on a real MariaDB: scripts/check-migrate.sh);
 #   3. the API's own database account (MARIADB_USER, MARIADB_PASSWORD) is created if missing, gets the password from the env file, and is left with exactly
 #      SELECT, INSERT, UPDATE, DELETE on jobhot.* and nothing else (DEP-06): everything it was given before is revoked first, so an account the database image created
 #      with all rights, or one left over from an older deploy, is narrowed too. The result is read back from information_schema and the deploy stops if it differs.
-#      Why DML is enough: the API never changes the schema. Every statement comes from EF Core queries (no raw SQL, no EnsureCreated/Migrate: scripts/db-privileges.test.mjs
+#      Why DML is enough: the API never changes the schema. Every statement comes from EF Core queries (no raw SQL, no EnsureCreated/Migrate: scripts/db-privileges.test.ts
 #      fails when one appears); the schema belongs to the patches above, which run as root here.
 # Nothing is ever dropped or undone here: a patch that fails stops the deploy before the new API starts (`up --wait` fails, ops.sh puts the previous tag back).
 # Needs: MARIADB_ROOT_PASSWORD (the image's root account; the API itself never uses it), MARIADB_USER and MARIADB_PASSWORD (the API's account, never root).

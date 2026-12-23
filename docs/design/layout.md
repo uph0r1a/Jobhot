@@ -12,7 +12,7 @@ System pages (`SystemPage`) and the first-load fallback use the same container r
 
 ## Container widths
 
-Set in `src/index.css` (`@theme`), used as `max-w-*`. Do not write a pixel width in a page (`scripts/layout-rules.test.mjs` fails on `max-w-[1200px]`, `[1280px]`, `[760px]`).
+Set in `src/index.css` (`@theme`), used as `max-w-*`. Do not write a pixel width in a page (`scripts/layout-rules.test.ts` fails on `max-w-[1200px]`, `[1280px]`, `[760px]`).
 
 | Class | Width | For |
 |---|---|---|

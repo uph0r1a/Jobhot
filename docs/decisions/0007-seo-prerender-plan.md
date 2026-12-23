@@ -32,7 +32,7 @@ Google describes bot-only rendering as a workaround rather than a goal, and it i
 - `JobPosting` JSON-LD on the job detail page for Google, built from the data the page already loaded.
 
 ### Phase 2 — prerender the fixed pages
-- A build step (`scripts/prerender.mjs`, run after `vite build`) opens the built site in headless Chromium (already used for `scripts/glass-check.py`), waits for the page to settle with the API stubbed to fixed demo-free fixtures, and writes `dist/<route>/index.html` for the five fixed routes. Dynamic data stays out of the snapshot (the list areas render their loading state; the SPA fills them in).
+- A build step (`scripts/prerender.ts`, run after `vite build`) opens the built site in headless Chromium (already used for `scripts/glass-check.py`), waits for the page to settle with the API stubbed to fixed demo-free fixtures, and writes `dist/<route>/index.html` for the five fixed routes. Dynamic data stays out of the snapshot (the list areas render their loading state; the SPA fills them in).
 - The host serves a real file for those routes; every other route falls back to the shell as today. A test fails the build if a prerendered file is missing or contains private data.
 
 ### Phase 3 — server-rendered job pages (the main work, .NET)

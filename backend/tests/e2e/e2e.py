@@ -1,5 +1,5 @@
 """End-to-end checks against the in-memory harness (backend/tests/run-e2e.sh): the real HTTP layer and Application services,
-fake repositories. Covers routing, authorisation, validation, status codes, the legacy adapter and the password-reset flow.
+fake repositories. Covers routing, authorisation, validation, status codes and the password-reset flow.
 It does NOT cover the EF repositories or the SQL patches (they need MariaDB)."""
 import json, os, sys, time, urllib.error, urllib.request
 
@@ -20,10 +20,6 @@ def call(method, path, body=None, token=None):
         return code, (json.loads(raw) if raw else None)
     except Exception:
         return code, raw
-
-
-def legacy(action, body=None, token=None, method=None):
-    return call(method or ('POST' if body is not None else 'GET'), f'/index.php?action={action}', body, token)
 
 
 def check(name, cond, info=''):
@@ -49,8 +45,6 @@ admin = login('admin@jobhot.test', 'Admin#12345')
 emp = login('emp@jobhot.test', 'Employer#123')
 seeker = login('seeker@jobhot.test', 'Seeker#12345')
 check('logins', admin and emp and seeker, (admin, emp, seeker))
-_, lg = legacy('login', {'email': 'admin@jobhot.test', 'password': 'Admin#12345'})
-ltoken = lg['data']['token']
 
 # ---- GET /me/recommended-jobs (BUG-14): seekers only, never a job already applied to, bad input is a 400 not a 500
 REC = '/api/v1/me/recommended-jobs'
@@ -84,19 +78,25 @@ for m, p in ADMIN_ROUTES:
     check(f'anon 401 {m} {p}', c == 401, c)
     c, _ = call(m, '/api/v1/admin' + p, body, token=seeker if m != 'GET' else emp)
     check(f'non-admin 403 {m} {p}', c == 403, c)
-for a in ['admin-get-stats', 'admin-get-users', 'approve-job']:
-    body = {'job_id': 2} if a == 'approve-job' else None
-    c, b = legacy(a, body, token=seeker)
-    check(f'legacy non-admin blocked {a}', c == 403 and b['success'] is False, (c, b))
-    c, b = legacy(a, body)
-    check(f'legacy anon blocked {a}', c == 401, c)
+
+# ---- billing (FEAT-20), provider not configured
+c, b = call('GET', '/api/v1/billing/featured')
+check('billing: the featured list is public', c == 200 and b == [], (c, b))
+for m, p in [('GET', '/api/v1/billing'), ('POST', '/api/v1/billing/purchase'), ('POST', '/api/v1/billing/feature')]:
+    body = {'plan': 'Pro', 'months': 1, 'job': 1} if m == 'POST' else None
+    c, _ = call(m, p, body)
+    check(f'billing: anonymous 401 {m} {p}', c == 401, c)
+    c, _ = call(m, p, body, token=seeker)
+    check(f'billing: seeker 403 {m} {p}', c == 403, c)
+c, b = call('POST', '/api/v1/billing/purchase', {'plan': 'Pro', 'months': 1}, emp)
+check('billing: nothing can be bought without a provider', c == 409 and code_of(b) == 'billing.not_configured', (c, b))
+c, b = call('POST', '/api/v1/billing/webhook', {'type': 'checkout.session.completed'})
+check('billing: an unsigned webhook is refused', c == 400 and code_of(b) == 'billing.bad_signature', (c, b))
 
 # ---- stats
 c, s = call('GET', '/api/v1/admin/stats', token=admin)
 check('stats', c == 200 and (s['totalJobs'], s['activeJobs'], s['pendingJobs'], s['totalUsers'], s['totalEmployers'], s['totalSeekers'], s['totalCategories'], s['totalApplications']) == (3, 1, 1, 3, 1, 2, 3, 1), s)
 check('stats categoryStats ordered', s['categoryStats'][0]['name'] == 'Công nghệ thông tin' and s['categoryStats'][0]['jobCount'] == 2, s['categoryStats'])
-c, l = legacy('admin-get-stats', token=ltoken)
-check('legacy stats shape', c == 200 and l['success'] and l['data']['totalJobs'] == 3 and l['data']['categoryStats'][0]['job_count'] == 2, l)
 
 # ---- users: server-side paging + filters
 c, u = call('GET', '/api/v1/admin/users', token=admin)
@@ -109,8 +109,6 @@ c, u = call('GET', '/api/v1/admin/users?search=' + urllib.request.quote('ứng v
 check('users search (Vietnamese, case-insensitive)', c == 200 and u['total'] == 1 and u['items'][0]['id'] == 4, u)
 c, b = call('GET', '/api/v1/admin/users?role=admin', token=admin)
 check('users role=admin filter never lists administrators', c == 200 and all(x['role'] != 'admin' for x in b['items']), (c, b))
-c, l = legacy('admin-get-users', token=ltoken)
-check('legacy users: everything, legacy shape', l['data']['users'][0].keys() >= {'id', 'full_name', 'email', 'role', 'status', 'company', 'position', 'created_at'} and len(l['data']['users']) == 3, l['data']['users'][0])
 
 # ---- user writes
 c, _ = call('PATCH', '/api/v1/admin/users/4', {'status': 'suspended'}, admin)
@@ -136,10 +134,6 @@ check('empty patch 400', c == 400, (c, b))
 c, b = call('PATCH', '/api/v1/admin/users/3', {'fullName': '  Ứng Viên Mới '}, admin)
 c2, u = call('GET', '/api/v1/admin/users', token=admin)
 check('rename + trim', c == 204 and any(x['fullName'] == 'Ứng Viên Mới' for x in u['items']), (c, [x['fullName'] for x in u['items']]))
-c, b = legacy('admin-update-user', {'id': 3, 'full_name': 'Ứng Viên'}, ltoken)
-check('legacy update-user', c == 200 and b['message'] == 'Cập nhật người dùng thành công.', b)
-c, b = legacy('admin-update-user', {'full_name': 'x'}, ltoken)
-check('legacy update-user missing id', c == 400, (c, b))
 
 # ---- jobs / approve
 c, j = call('GET', '/api/v1/admin/jobs', token=admin)
@@ -148,8 +142,6 @@ c, j = call('GET', '/api/v1/admin/jobs?status=pending', token=admin)
 check('jobs status filter', c == 200 and j['total'] == 1 and j['items'][0]['id'] == 2, j)
 c, j = call('GET', '/api/v1/admin/jobs?search=marketing', token=admin)
 check('jobs search', c == 200 and j['total'] == 1 and j['items'][0]['id'] == 3, j)
-c, l = legacy('admin-get-jobs', token=ltoken)
-check('legacy jobs shape', l['data']['jobs'][0].keys() >= {'id', 'title', 'company', 'location', 'work_type', 'level', 'salary', 'status', 'created_at', 'deadline', 'applicants', 'category_name', 'category_icon'}, l['data']['jobs'][0])
 
 
 def public_ids():
@@ -165,23 +157,21 @@ c, b = call('POST', '/api/v1/admin/jobs/2/approve', token=admin)
 check('approving an active job is 409 (no silent no-op)', c == 409 and code_of(b) == 'job.already_active', (c, b))
 c, b = call('POST', '/api/v1/admin/jobs/999/approve', token=admin)
 check('approve missing 404', c == 404, (c, b))
-c, b = legacy('approve-job', {'job_id': 3}, ltoken)
-check('legacy approve-job', c == 200 and b['message'] == 'Đã duyệt tin tuyển dụng.', b)
-c, b = legacy('approve-job', {}, ltoken)
-check('legacy approve-job missing id 400', c == 400, (c, b))
+c, b = call('POST', '/api/v1/admin/jobs/999999/approve', token=admin)
+check('approve unknown id is 404', c == 404, (c, b))
 c, _ = call('PATCH', '/api/v1/admin/jobs/3', {'status': 'closed', 'salary': ''}, admin)
 check('close + clear salary', c == 204, c)
 c, b = call('PATCH', '/api/v1/admin/jobs/3', {'status': 'weird'}, admin)
 check('job invalid status 400', c == 400, (c, b))
 c, b = call('PATCH', '/api/v1/admin/jobs/3', {'title': '  '}, admin)
 check('job empty title 400', c == 400, (c, b))
-c, b = legacy('admin-update-job', {'id': 3, 'title': 'Marketing Lead', 'status': 'active'}, ltoken)
-check('legacy update-job', c == 200 and b['message'] == 'Cập nhật bài đăng thành công.', b)
-c, b = legacy('admin-update-job', {'id': 999, 'title': 'x'}, ltoken)
-check('legacy update missing job 404', c == 404 and b['success'] is False, (c, b))
-c, b = legacy('delete-job', {'job_id': 3}, ltoken)
-check('legacy delete-job', c == 200 and b['message'] == 'Đã xóa tin tuyển dụng.', b)
-c, b = legacy('admin-delete-job', {'id': 3}, ltoken)
+c, b = call('PATCH', '/api/v1/admin/jobs/3', {'title': 'Marketing Lead', 'status': 'active'}, admin)
+check('update job', c == 204, (c, b))
+c, b = call('PATCH', '/api/v1/admin/jobs/999', {'title': 'x'}, admin)
+check('update missing job 404', c == 404, (c, b))
+c, b = call('DELETE', '/api/v1/admin/jobs/3', token=admin)
+check('delete job', c == 204, (c, b))
+c, b = call('DELETE', '/api/v1/admin/jobs/3', token=admin)
 check('delete again 404', c == 404, (c, b))
 c, _ = call('DELETE', '/api/v1/admin/jobs/2', token=admin)
 check('REST delete job', c == 204, c)
@@ -232,15 +222,9 @@ c, b = call('PUT', f'/api/v1/admin/categories/{cid}', {'name': 'Marketing'}, adm
 check('rename to taken 409', c == 409, (c, b))
 c, b = call('PUT', '/api/v1/admin/categories/999', {'name': 'Zzz'}, admin)
 check('update missing 404', c == 404, (c, b))
-c, l = legacy('admin-get-categories', token=ltoken)
-check('legacy categories shape', l['data']['categories'][0].keys() >= {'id', 'name', 'icon', 'created_at'}, l)
-c, b = legacy('admin-add-category', {'name': 'Pháp lý', 'icon': '⚖️'}, ltoken)
-check('legacy add category', c == 200 and b['message'] == 'Thêm danh mục thành công.' and b['data']['id'] > 0, b)
-c, b = legacy('admin-update-category', {'id': cid, 'name': 'HR', 'icon': '👥'}, ltoken)
-check('legacy update category', c == 200 and b['message'] == 'Cập nhật danh mục thành công.', b)
-c, b = legacy('admin-delete-category', {'id': 1}, ltoken)
-check('legacy delete category', c == 200 and b['message'] == 'Đã xóa danh mục.', b)
-c, b = legacy('admin-delete-category', {'id': 1}, ltoken)
+c, b = call('DELETE', '/api/v1/admin/categories/1', token=admin)
+check('delete category', c == 204, (c, b))
+c, b = call('DELETE', '/api/v1/admin/categories/1', token=admin)
 check('delete category twice 404', c == 404, (c, b))
 c, j = call('GET', '/api/v1/admin/jobs', token=admin)
 check('jobs keep existing, uncategorised', all(x['categoryName'] is None for x in j['items'] if x['id'] == 1), j)
@@ -273,8 +257,8 @@ check('page size is clamped, not an error', c == 200 and b['pageSize'] <= 100, b
 # ---- delete user (employer): closes their jobs
 c, b = call('DELETE', '/api/v1/admin/users/1', token=admin)
 check('cannot delete admin 403', c == 403, (c, b))
-c, b = legacy('admin-delete-user', {'id': 2}, ltoken)
-check('legacy delete employer', c == 200 and b['message'] == 'Đã xóa người dùng.', b)
+c, b = call('DELETE', '/api/v1/admin/users/2', token=admin)
+check('delete employer', c == 204, (c, b))
 c, j = call('GET', '/api/v1/admin/jobs', token=admin)
 check('employer jobs closed', all(x['status'] == 'closed' for x in j['items']), j)
 c, b = call('DELETE', '/api/v1/admin/users/2', token=admin)
@@ -379,23 +363,6 @@ for _ in range(8):
 after = len([x for x in sent() if x['to'] == 'seeker2@jobhot.test'])
 check('hourly cap stops mail flooding', 0 < after - before < 8, (before, after))
 
-# ---- legacy reset flow (what the current Forgot Password page calls)
-age(4000)
-c, b = legacy('forgot-password', {'email': 'seeker2@jobhot.test'})
-check('legacy forgot-password', c == 200 and b['success'], (c, b))
-c, b = legacy('forgot-password', {'email': 'ghost@x.test'})
-check('legacy forgot unknown: same success shape', c == 200 and b['success'], (c, b))
-code4 = last_code('seeker2@jobhot.test')
-c, b = legacy('verify-otp', {'email': 'seeker2@jobhot.test', 'otp': code4})
-check('legacy verify-otp', c == 200 and b['success'] and b['data']['verificationToken'], (c, b))
-p2 = b['data']['verificationToken']
-c, b = legacy('reset-password', {'email': 'seeker2@jobhot.test', 'password': 'Legacy#Pass99', 'verificationToken': p2})
-check('legacy reset-password', c == 200 and b['message'] == 'Đặt lại mật khẩu thành công.', (c, b))
-c, b = legacy('login', {'email': 'seeker2@jobhot.test', 'password': 'Legacy#Pass99'})
-check('legacy login with reset password', c == 200 and b['success'], (c, b))
-c, b = legacy('verify-otp', {'email': 'seeker2@jobhot.test'})
-check('legacy verify missing otp 400', c == 400, (c, b))
-
 # ---- MIG-03 part 2: avatars and CVs are files, not base64 in rows
 import base64, re
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082')
@@ -421,8 +388,6 @@ c, body, hdr = raw_get(avatar_url or '/api/v1/avatars/none')
 check('the avatar URL serves the exact bytes', c == 200 and body == PNG, (c, len(body)))
 check('...typed from the bytes, not from the client', hdr.get('Content-Type') == 'image/png', hdr.get('Content-Type'))
 check('...cacheable for a year and never sniffed', 'immutable' in hdr.get('Cache-Control', '') and hdr.get('X-Content-Type-Options') == 'nosniff', hdr)
-_, lg2 = legacy('login', {'email': 'avatar1@jobhot.test', 'password': 'Avatar#12345'})
-check('legacy login returns the same avatar URL', lg2['data']['avatar'] == avatar_url, lg2)
 
 for name, url in (('HTML posing as a PNG', 'data:image/png;base64,' + base64.b64encode(b'<script>alert(1)</script>').decode()),
                   ('an SVG', 'data:image/svg+xml;base64,' + base64.b64encode(b'<svg onload=alert(1)/>').decode()),

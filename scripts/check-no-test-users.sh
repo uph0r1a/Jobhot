@@ -13,13 +13,13 @@ SQL=(mariadb "${ARGS[@]}" --default-character-set=utf8mb4 -N -B "$DB")
 
 fail() { echo "NOT READY FOR PRODUCTION: $*" >&2; exit 1; }
 
-query=$(node scripts/production-schema.mjs test-user-query) || fail "could not derive the seeded accounts from backend/db/seed/jobhot.sql"
+query=$(node scripts/production-schema.ts test-user-query) || fail "could not derive the seeded accounts from backend/db/seed/jobhot.sql"
 "${SQL[@]}" -e "select 1" >/dev/null 2>&1 || fail "cannot connect to MariaDB (MARIADB_ARGS='${MARIADB_ARGS:--uroot}', DB_NAME='$DB')"
 
 found=$("${SQL[@]}" -e "$query")
 if [[ -n "$found" ]]; then
   echo "$found" >&2
-  fail "the accounts above come from the demo seed (they share a known password). Delete them, and never load backend/db/seed/jobhot.sql into production: use 'node scripts/production-schema.mjs'."
+  fail "the accounts above come from the demo seed (they share a known password). Delete them, and never load backend/db/seed/jobhot.sql into production: use 'node scripts/production-schema.ts'."
 fi
 
 admins=$("${SQL[@]}" -e "select count(*) from users where role = 'admin' and status = 'active'")

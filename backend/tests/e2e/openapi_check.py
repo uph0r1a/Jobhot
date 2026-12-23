@@ -40,7 +40,7 @@ check(set(doc["components"]["securitySchemes"]) == {"bearer", "sessionCookie"}, 
 
 ops = [(p, m, o) for p, item in doc["paths"].items() for m, o in item.items() if m in ("get", "post", "put", "patch", "delete")]
 check(len(ops) >= 50, f"{len(ops)} operations described", str(len(ops)))
-check(all(p.startswith("/api/v1/") for p, _, _ in ops), "only /api/v1 is described (the legacy ?action= adapter has docs/api/legacy-php.openapi.json)")
+check(all(p.startswith("/api/v1/") for p, _, _ in ops), "only /api/v1 is described")
 
 ids = [o["operationId"] for _, _, o in ops]
 check(len(ids) == len(set(ids)), "operationIds are unique")

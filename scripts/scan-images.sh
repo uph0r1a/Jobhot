@@ -12,7 +12,7 @@
 # It is deliberately NOT the aquasecurity/trivy-action GitHub Action: in March 2026 76 of its 77 tags were force-pushed to malicious commits (GHSA-69fq-xp46-6x23),
 # and the Trivy binary and images 0.69.4 to 0.69.6 were malicious too. 0.69.3 is the version that advisory lists as clean (immutable release). Move to a newer
 # one only after reading its release notes, and pin it by digest when you do: `bash scripts/pin-trivy.sh [version]` resolves the digest, verifies the cosign signature and rewrites the default below (DEP-23).
-# scripts/hardening.test.mjs refuses `latest`, a missing tag, and the action.
+# scripts/hardening.test.ts refuses `latest`, a missing tag, and the action.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 

@@ -1,5 +1,5 @@
 // The one place that reads public, build-time settings (VER-04). Everything here ends up in the browser bundle, so only
-// VITE_* values belong in it and never a secret: `scripts/env-guard.mjs` (the `prebuild` step) fails a build that tries.
+// VITE_* values belong in it and never a secret: `scripts/env-guard.ts` (the `prebuild` step) fails a build that tries.
 
 /** The ASP.NET Core REST API (`/api/v1`), also relative by default. Set `VITE_API_BASE` to a full URL to bypass the proxy. */
 const REST_API_PATH = '/api/v1';

@@ -19,6 +19,8 @@ internal sealed class JobHotDbContext(DbContextOptions<JobHotDbContext> options)
     public DbSet<JobEntity> Jobs => Set<JobEntity>();
     public DbSet<ApplicationEntity> Applications => Set<ApplicationEntity>();
     public DbSet<MessageEntity> Messages => Set<MessageEntity>();
+    public DbSet<BillingOrderEntity> BillingOrders => Set<BillingOrderEntity>();
+    public DbSet<BillingFeatureEntity> BillingFeatures => Set<BillingFeatureEntity>();
     public DbSet<SavedJobEntity> SavedJobs => Set<SavedJobEntity>();
     public DbSet<ContactMessageEntity> ContactMessages => Set<ContactMessageEntity>();
     public DbSet<SiteRatingEntity> SiteRatings => Set<SiteRatingEntity>();
@@ -78,6 +80,20 @@ internal sealed class JobHotDbContext(DbContextOptions<JobHotDbContext> options)
         {
             e.ToTable("application_messages");
             e.HasKey(x => x.Id);
+        });
+
+        modelBuilder.Entity<BillingOrderEntity>(e =>
+        {
+            e.ToTable("billing_orders");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(36).IsFixedLength();
+        });
+
+        modelBuilder.Entity<BillingFeatureEntity>(e =>
+        {
+            e.ToTable("billing_features");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.OrderId).HasMaxLength(36).IsFixedLength();
         });
 
         modelBuilder.Entity<ApplicationEntity>(e =>

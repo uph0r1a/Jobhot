@@ -6,7 +6,7 @@
 
 What it does, in this order (docs/legacy-import.md has the runbook):
 
-  1. Preflight: the target database exists and has NO tables; the dump holds no demo-seed account (`node scripts/production-schema.mjs test-user-query`
+  1. Preflight: the target database exists and has NO tables; the dump holds no demo-seed account (`node scripts/production-schema.ts test-user-query`
      lists them: e-mails and the one password hash they share), unless --allow-demo-data.
   2. Loads the dump into the target database (CREATE DATABASE / USE lines are dropped, so the dump lands where you point it).
   3. Normalises the category names and `users.industry` to NFC (the patches merge duplicate categories by name).
@@ -54,7 +54,7 @@ LEGACY_UTC_COLUMNS = [
     ("employers", "created_at"),
 ]
 # Tables that hold nothing at import time. A row in one of them would be a datetime nobody converted.
-EMPTY_AT_IMPORT = ["otp_tokens", "password_resets", "contact_messages", "admin_audit_log", "refresh_tokens", "email_verifications", "application_messages"]
+EMPTY_AT_IMPORT = ["otp_tokens", "password_resets", "contact_messages", "admin_audit_log", "refresh_tokens", "email_verifications", "application_messages", "billing_orders", "billing_features"]
 # Columns the patches add that the legacy schema never filled: all NULL after the import.
 NULL_AT_IMPORT = [("users", "deleted_at"), ("users", "email_verified_at"), ("users", "consent_at"), ("users", "password_changed_at"), ("jobs", "deleted_at"), ("stored_files", "deleted_at")]
 # Written by the import itself, in UTC (database defaults).
@@ -179,9 +179,9 @@ def open_dump(path: Path):
 
 def demo_markers() -> tuple[list[bytes], list[bytes]]:
     """The accounts of backend/db/seed/jobhot.sql, from the same query scripts/check-no-test-users.sh runs."""
-    query = subprocess.run(["node", str(ROOT / "scripts" / "production-schema.mjs"), "test-user-query"], capture_output=True, text=True, cwd=ROOT)
+    query = subprocess.run(["node", str(ROOT / "scripts" / "production-schema.ts"), "test-user-query"], capture_output=True, text=True, cwd=ROOT)
     if query.returncode != 0:
-        raise Refused("could not derive the demo accounts (node scripts/production-schema.mjs test-user-query failed); install node or pass --allow-demo-data")
+        raise Refused("could not derive the demo accounts (node scripts/production-schema.ts test-user-query failed); install node or pass --allow-demo-data")
     emails = [e.lower().encode() for e in re.findall(r"'([^']+@[^']+)'", query.stdout)]
     hashes = [h.encode() for h in re.findall(r"'(\$2[aby]\$[^']+)'", query.stdout)]
     return emails, hashes

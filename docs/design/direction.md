@@ -32,7 +32,7 @@ Rule: orange is a *fill* (with dark text) or, as text, only the deep variant. Co
 
 ## 4b. Dark theme (UI-02, 2026-12-05)
 
-Chosen by the system (`prefers-color-scheme`) and forceable with `<html data-theme="light|dark">`; the DES-07 gallery offers a theme switch. **Measured:** every pair below is checked by `scripts/theme-tokens.test.mjs`, and the DES-07 mobile application frame was reviewed in dark mode in Chromium.
+Chosen by the system (`prefers-color-scheme`) and forceable with `<html data-theme="light|dark">`; the DES-07 gallery offers a theme switch. **Measured:** every pair below is checked by `scripts/theme-tokens.test.ts`, and the DES-07 mobile application frame was reviewed in dark mode in Chromium.
 
 Token names are roles, so the dark theme redefines the same names and no component carries a `dark:` class. The orange fill keeps its value, because it already works on dark: it is the one accent that does not flip.
 
@@ -55,7 +55,7 @@ Display: **Fraunces** (headings only). UI/body: **Be Vietnam Pro**. Both via sel
 8-pt grid; content max-width ≈ 1200 px; cards 16 px radius, controls 14 px, panels up to 32 px; hairline borders (`line`) instead of heavy shadows; generous whitespace on public pages, **denser, flat, glass-free surfaces for employer/admin tables** (see §11).
 
 ## 7. Glass rules (floating chrome only)
-Allowed: header, mobile bottom nav, sticky summary/apply bar, filter bottom sheet. Forbidden: cards, forms, tables, reading text. Required: solid fallback for `prefers-reduced-transparency` and no `backdrop-filter` support; test blur on a mid-range Android before shipping; keep text ≥ 4.5:1 over the worst-case background. Measured and enforced (DES-08): glass is 88% cream, text on it is `ink` or `muted` only (`ember-deep` fails over a dark backdrop), `scripts/glass-contrast.test.mjs` checks the numbers and `scripts/glass-check.py` measures the rendered pixels in Chromium in the glass state, with `prefers-reduced-transparency` and without `backdrop-filter`. The on-device scroll test is `docs/design/glass-device-test.md`.
+Allowed: header, mobile bottom nav, sticky summary/apply bar, filter bottom sheet. Forbidden: cards, forms, tables, reading text. Required: solid fallback for `prefers-reduced-transparency` and no `backdrop-filter` support; test blur on a mid-range Android before shipping; keep text ≥ 4.5:1 over the worst-case background. Measured and enforced (DES-08): glass is 88% cream, text on it is `ink` or `muted` only (`ember-deep` fails over a dark backdrop), `scripts/glass-contrast.test.ts` checks the numbers and `scripts/glass-check.py` measures the rendered pixels in Chromium in the glass state, with `prefers-reduced-transparency` and without `backdrop-filter`. The on-device scroll test is `docs/design/glass-device-test.md`.
 
 ## 8. Motion, imagery, icons
 Short (150–200 ms) ease-out transitions; honour `prefers-reduced-motion`. No decorative circles/gradients. Replace emoji with one line-icon set (e.g. lucide); category icons stored as keys (UI-04: `src/lib/categoryIcons.tsx` draws them, the API accepts only those keys, `backend/db/008_category_icon_keys.sql` converted the old data). The one emoji left in the app is the chat's emoji picker, because there the user types an emoji into a message. Company logos with initials fallback.

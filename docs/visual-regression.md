@@ -23,7 +23,7 @@ A unit test says a button renders; it cannot say the button still _looks_ right 
 
 Each is taken **in the light and the dark theme** (`<html data-theme>`) **at desktop (1024 px) and phone (390 px) width**: 80 pictures (20 cases x 2 themes x 2 widths), about 3 MB, in `tests/visual/baselines/` (`<case>.<theme>.<width>.png`). Page layouts (the header, the footer, whole routes) are not in this suite: `dark-check.py`, `reading-check.py`, `glass-check.py` and `csp-browser-check.py` cover the pages.
 
-The gallery is a **second Vite entry** (`gallery.html`, `vite.gallery.config.ts`, `npm run build:gallery` -> `dist-gallery/`). `index.html` does not import it, the production build has one entry, and the Dockerfile builds only that, so it cannot reach `dist/` or the image (`scripts/visual.test.mjs` checks this).
+The gallery is a **second Vite entry** (`gallery.html`, `vite.gallery.config.ts`, `npm run build:gallery` -> `dist-gallery/`). `index.html` does not import it, the production build has one entry, and the Dockerfile builds only that, so it cannot reach `dist/` or the image (`scripts/visual.test.ts` checks this).
 
 ## 2. Run it
 
@@ -67,7 +67,7 @@ The gallery is photographed at `/components`, not `/`: `src/gallery/main.tsx` sh
 
 ## 6. Adding a component
 
-Add a `<Case id="...">` to `src/gallery/Gallery.tsx` (and a `focus` attribute if its focus ring matters), run `make visual-update`, look at the new pictures, commit them. `scripts/visual.test.mjs` fails when a component file of `src/components/ui`, `dashboard/kit` or `jobs` is not used by the gallery, when a case lacks any of its four baselines, or when a baseline is left over.
+Add a `<Case id="...">` to `src/gallery/Gallery.tsx` (and a `focus` attribute if its focus ring matters), run `make visual-update`, look at the new pictures, commit them. `scripts/visual.test.ts` fails when a component file of `src/components/ui`, `dashboard/kit` or `jobs` is not used by the gallery, when a case lacks any of its four baselines, or when a baseline is left over.
 
 ## 7. Not done
 
