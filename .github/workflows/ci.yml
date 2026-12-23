@@ -109,7 +109,7 @@ jobs:
       - run: python3 scripts/visual-check.py
         env:
           REQUIRE_BROWSER: '1'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: visual-differences
@@ -137,7 +137,7 @@ jobs:
         env:
           REQUIRE_BROWSER: '1'
           VITALS_JSON: vitals.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: vitals
@@ -332,7 +332,7 @@ jobs:
         env:
           REQUIRE_BROWSER: '1'
           A11Y_JSON: a11y.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: a11y
@@ -366,7 +366,7 @@ jobs:
       - run: python3 scripts/frames-check.py
         env:
           REQUIRE_BROWSER: '1'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: responsive
