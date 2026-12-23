@@ -34,6 +34,8 @@ DIST = ROOT / "dist-gallery"
 BASELINES = ROOT / "tests" / "visual" / "baselines"
 RESULTS = ROOT / "test-results" / "visual"
 PORT = 18097
+# The component gallery lives at /components: src/gallery/main.tsx shows the Ember design review (DES-07) at "/" and with ?des07, so a photo taken at "/" has no [data-case].
+GALLERY_PATH = "/components"
 
 FROZEN_NOW = "2026-12-17T08:00:00+07:00"
 THEMES = ("light", "dark")
@@ -162,7 +164,7 @@ def settle(page, theme):
 def photos(page, theme, viewport, only):
     """Yield (name, png bytes) for one theme and viewport. Each name is <case>.<theme>.<viewport>."""
     suffix = f"{theme}.{viewport}"
-    page.goto(f"http://127.0.0.1:{PORT}/")
+    page.goto(f"http://127.0.0.1:{PORT}{GALLERY_PATH}")
     page.wait_for_selector("[data-case]")
     settle(page, theme)
     cases = page.evaluate("() => [...document.querySelectorAll('[data-case]')].map(e => [e.dataset.case, e.hasAttribute('data-focus')])")
@@ -185,7 +187,7 @@ def photos(page, theme, viewport, only):
         # focused control (the close button) would show or hide its ring depending on it.
         fresh = page.context.new_page()
         fresh.clock.set_fixed_time(FROZEN_NOW)
-        fresh.goto(f"http://127.0.0.1:{PORT}/?modal={modal}")
+        fresh.goto(f"http://127.0.0.1:{PORT}{GALLERY_PATH}?modal={modal}")
         fresh.wait_for_selector("dialog[open]")
         settle(fresh, theme)
         shot = fresh.screenshot(animations="disabled", caret="hide")

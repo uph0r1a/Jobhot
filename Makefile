@@ -5,7 +5,7 @@ SHELL := /bin/bash
 export TAG CONFIRM SMOKE_URL SERVICE TAIL WAIT NO_PULL
 .DEFAULT_GOAL := help
 
-.PHONY: responsive a11y help dev dev-reset test e2e check build web-image api-image seed-check reset-db backup backup-check restore logs deploy rollback ops-compose-test scan harden-check maintenance monitor monitor-test visual visual-update vitals
+.PHONY: frames frames-seed responsive a11y help dev dev-reset test e2e check build web-image api-image seed-check reset-db backup backup-check restore logs deploy rollback ops-compose-test scan harden-check maintenance monitor monitor-test visual visual-update vitals
 
 help: ## List the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_-]+:.*## / { printf "  make %-13s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -39,6 +39,15 @@ build: ## Production build of the front end (and the API, when the .NET SDK is i
 vitals: ## Core Web Vitals on a throttled mid-range phone: LCP < 2.5 s, CLS < 0.1, INP < 200 ms (UI-17; needs Playwright + Chromium, about 2 minutes)
 	npm run build
 	python3 scripts/vitals-check.py
+
+frames: ## Home, Jobs and Job detail against docs/design/frames at 360 / 768 / 1024 / 1440 px (DES-06; needs Playwright + Chromium; FRAMES_SHOTS=dir saves screenshots)
+	npm run build
+	python3 scripts/frames-check.py --selftest
+	python3 scripts/frames-check.py
+
+frames-seed: ## The same three screens on the real seed data (local MariaDB: bash scripts/reset-db.sh first), with the filter sheet and the empty/error/loading states (DES-06)
+	npm run build
+	python3 scripts/frames-seed.py
 
 responsive: ## Layout at 360 / 768 / 1024 / 1440 px: no horizontal scroll, touch targets of 44 px or more (UI-15; needs Playwright + Chromium, about 2 minutes)
 	npm run build
@@ -75,8 +84,11 @@ harden-check: ## On the SERVER: report whether SSH, firewall, Docker ports, upda
 proxy-image: ## Build the Caddy image with the rate-limit module (deploy/caddy/Dockerfile) and check it, incl. the 31st sign-in POST being a 429 (needs a Docker daemon)
 	bash scripts/smoke-caddy-image.sh
 
-seed-check: ## Import server/jobhot.sql as a fresh clone would and assert it (DROPS the local jobhot database)
+seed-check: ## Import backend/db/seed/jobhot.sql as a fresh clone would and assert it (DROPS the local jobhot database)
 	bash scripts/check-seed.sh
+
+golden: ## MIG-01: replay the 130 recorded PHP answers against the real PHP on a freshly seeded scratch database (DROPS the local jobhot database; needs php and mariadb)
+	bash scripts/check-golden.sh
 
 reset-db: ## Drop and re-import the local database, then apply backend/db/*.sql
 	bash scripts/reset-db.sh

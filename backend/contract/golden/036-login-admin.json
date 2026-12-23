@@ -1,0 +1,30 @@
+{
+  "name": "login-admin",
+  "action": "login",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "email": "admin@jobhot.vn",
+      "password": "Passw0rd!golden"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đăng nhập thành công.",
+      "data": {
+        "token": "<token>",
+        "role": "admin",
+        "name": "Quản trị viên JobHot",
+        "email": "admin@jobhot.vn",
+        "industry": null,
+        "company": null,
+        "avatar": null
+      }
+    }
+  }
+}

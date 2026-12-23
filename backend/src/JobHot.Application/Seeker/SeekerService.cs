@@ -72,6 +72,10 @@ public sealed class SeekerService(IJobRepository jobs, ISavedJobRepository saved
 
     public Task<IReadOnlyList<AppliedJob>> ListApplicationsAsync(int userId, CancellationToken ct) => applications.ListForUserAsync(userId, ct);
 
+    public Task<PagedResult<SavedJob>> ListSavedPageAsync(int userId, int page, int pageSize, CancellationToken ct) => saved.ListPageAsync(userId, page, pageSize, ct);
+
+    public Task<PagedResult<AppliedJob>> ListApplicationsPageAsync(int userId, int page, int pageSize, CancellationToken ct) => applications.ListPageAsync(userId, page, pageSize, ct);
+
     public async Task<Result<Unit>> ApplyAsync(int userId, int jobId, CancellationToken ct)
     {
         if (jobId <= 0) return MissingJobId;

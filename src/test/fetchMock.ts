@@ -6,6 +6,7 @@ export interface MockRequest {
     query: URLSearchParams;
     body: unknown;
     headers: Headers;
+    credentials: RequestCredentials | undefined;
 }
 
 export interface MockReply {
@@ -34,6 +35,7 @@ export const mockFetch = (routes: Record<string, Handler>) => {
                 query: url.searchParams,
                 body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
                 headers: new Headers(init?.headers),
+                credentials: init?.credentials,
             };
             calls.push(request);
 
@@ -49,5 +51,10 @@ export const mockFetch = (routes: Record<string, Handler>) => {
 
     return calls;
 };
+
+/** A paged list answer (`{ items, page, pageSize, total }`, API-01); `total` defaults to the number of items given. */
+export const paged = <T>(items: T[], { total = items.length, page = 1, pageSize = 50 }: { total?: number; page?: number; pageSize?: number } = {}): MockReply => ({
+    body: { items, page, pageSize, total },
+});
 
 export const problem = (status: number, detail: string, code: string): MockReply => ({ status, body: { detail, code, status } });

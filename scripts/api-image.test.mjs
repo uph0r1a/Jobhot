@@ -40,7 +40,7 @@ describe('the API image recipe (DEP-01)', () => {
 
     it('pins both base images to exact versions, never to a moving tag', () => {
         expect(globalArgs.DOTNET_SDK_TAG).toMatch(/^\d+\.\d+\.\d+$/);
-        expect(globalArgs.DOTNET_RUNTIME_TAG).toMatch(/^\d+\.\d+\.\d+-alpine$/);
+        expect(globalArgs.DOTNET_RUNTIME_TAG).toMatch(/^\d+\.\d+\.\d+-alpine\d+\.\d+$/);
         expect(dockerfile).not.toMatch(/:latest\b/);
     });
 

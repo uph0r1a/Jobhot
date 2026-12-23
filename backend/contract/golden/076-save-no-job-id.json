@@ -1,0 +1,19 @@
+{
+  "name": "save-no-job-id",
+  "action": "save-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {},
+    "rawBody": null,
+    "as": "seeker2"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Thiếu job_id.",
+      "data": []
+    }
+  }
+}

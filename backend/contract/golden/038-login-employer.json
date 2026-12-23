@@ -1,0 +1,30 @@
+{
+  "name": "login-employer",
+  "action": "login",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "email": "b@email.com",
+      "password": "Passw0rd!golden"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đăng nhập thành công.",
+      "data": {
+        "token": "<token>",
+        "role": "employer",
+        "name": "Trần Thị B",
+        "email": "b@email.com",
+        "industry": null,
+        "company": "FPT Software",
+        "avatar": null
+      }
+    }
+  }
+}

@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, EfUserRepository>();
         services.AddScoped<ISavedJobRepository, EfSavedJobRepository>();
         services.AddScoped<IApplicationRepository, EfApplicationRepository>();
+        services.AddScoped<IMessageRepository, EfMessageRepository>();
         services.AddScoped<IEmployerRepository, EfEmployerRepository>();
         services.AddScoped<IFeedbackRepository, EfFeedbackRepository>();
         services.AddScoped<IAdminRepository, EfAdminRepository>();

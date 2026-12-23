@@ -17,6 +17,7 @@ import LoginPage from '../pages/Login';
 const RegisterPage = lazy(() => import('../pages/Register'));
 const ForgotPasswordPage = lazy(() => import('../pages/ForgotPassword'));
 const SavedPage = lazy(() => import('../pages/Saved'));
+const MessagesPage = lazy(() => import('../pages/Messages'));
 const ApplicationsPage = lazy(() => import('../pages/Applications'));
 const AccountPage = lazy(() => import('../pages/Account'));
 const EmployerPage = lazy(() => import('../pages/Employer'));
@@ -30,7 +31,7 @@ const TermsPage = lazy(() => import('../pages/Terms'));
 // so a visitor does not download the employer and admin dashboards to read the job list. The fallback is as tall as a screen: the footer then starts below the fold, and the
 // page that replaces it does not push the footer (a layout shift) in front of the reader.
 const PageFallback = () => (
-    <div role="status" aria-label="Đang tải trang" className="min-h-svh px-4 py-8 md:px-12">
+    <div role="status" aria-label="Đang tải trang" className="min-h-svh px-page py-8">
         <Skeleton className="mb-4 h-10 w-2/3 max-w-md" />
         <Skeleton className="mb-6 h-5 w-40" />
         <Skeleton className="h-64 max-w-3xl rounded-card" />
@@ -61,6 +62,7 @@ const AppRoutes = () => (
                     <Route path="/terms" element={page(TermsPage)} />
                     <Route path="/saved" element={seeker(page(SavedPage))} />
                     <Route path="/applications" element={seeker(page(ApplicationsPage))} />
+                    <Route path="/messages" element={<PrivateRoute allowedRoles={['user', 'employer']}>{page(MessagesPage)}</PrivateRoute>} />
                     <Route path="/account" element={seeker(page(AccountPage))} />
                     <Route path="*" element={<NotFoundPage />} />
                 </Route>

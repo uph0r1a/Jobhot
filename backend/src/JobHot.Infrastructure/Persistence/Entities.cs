@@ -196,3 +196,14 @@ internal sealed class AdminAuditEntity
     public string? Details { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+internal sealed class MessageEntity
+{
+    public int Id { get; set; }
+    public int ApplicationId { get; set; }
+    public int EmployerId { get; set; }
+    public int SenderId { get; set; }
+    public string Body { get; set; } = "";
+    public DateTime SentAt { get; set; }
+    public bool Seen { get; set; }
+}

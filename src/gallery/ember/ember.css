@@ -1,0 +1,889 @@
+.ember {
+    --paper: var(--color-surface);
+    --text: var(--color-ink);
+    --sub: var(--color-muted);
+    --line: var(--color-line);
+    --accent: var(--color-ember);
+    --link: var(--color-ember-deep);
+    --well: var(--color-sunken);
+    --outline: var(--color-line-strong);
+    font: 400 15px/1.5 var(--font-sans);
+    color: var(--text);
+    min-height: 100vh;
+    background: var(--color-cream);
+    overflow-wrap: anywhere;
+    & .wrap {
+        width: min(1160px, 88%);
+        margin: auto;
+    }
+    & .mast {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+    }
+    & :is(button, summary, select) {
+        cursor: pointer;
+        transition:
+            background-color 160ms ease-out,
+            color 160ms ease-out;
+    }
+    & button:disabled {
+        cursor: not-allowed;
+        opacity: 0.48;
+    }
+    & :focus-visible,
+    & .control:focus-within {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 3px;
+    }
+    & .control :focus {
+        outline: none;
+    }
+    & .lucide {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        stroke-width: 1.8;
+    }
+    & :where(.bar, nav, .tools, summary, .brand, .tabs button, .icon, .btn, .line, .actions, .control, .toolbar, .intro, .job, .place, .pagination, .toast, footer, footer button, .dropdown button) {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    & .bar {
+        min-height: 76px;
+        gap: clamp(40px, 6vw, 96px);
+    }
+    & .brand {
+        font: 760 32px/1.2 var(--font-display);
+        letter-spacing: -1.3px;
+        gap: 6px;
+    }
+    & .brand img {
+        width: 32px;
+    }
+    & nav {
+        align-self: stretch;
+        gap: 36px;
+        font-weight: 500;
+    }
+    & nav button {
+        position: relative;
+        white-space: nowrap;
+        height: 100%;
+        min-height: 48px;
+    }
+    & nav [aria-current],
+    & nav button:hover,
+    & .dropdown button:hover {
+        color: var(--link);
+    }
+    & nav [aria-current] {
+        font-weight: 600;
+    }
+    & nav [aria-current]::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 -1px;
+        background: var(--accent);
+        height: 3px;
+        border-radius: 4px;
+    }
+    & .tools {
+        margin-left: auto;
+        gap: 4px;
+    }
+    & .icon {
+        width: 44px;
+        height: 44px;
+        justify-content: center;
+        border-radius: 50%;
+        position: relative;
+    }
+    & .icon:hover,
+    & .dropdown button:hover,
+    & .pagination button:enabled:hover,
+    & .btn:not(.primary, .destructive):hover {
+        background: var(--well);
+    }
+    & .icon .lucide {
+        width: 22px;
+        height: 22px;
+    }
+    & .icon i {
+        position: absolute;
+        right: 9px;
+        top: 8px;
+        width: 10px;
+        height: 10px;
+        background: var(--accent);
+        border-radius: 50%;
+        border: 1.5px solid var(--paper);
+    }
+    & details {
+        position: relative;
+        margin-left: 14px;
+        padding-left: 24px;
+        border-left: 1px solid var(--line);
+    }
+    & summary {
+        list-style: none;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    & summary::-webkit-details-marker {
+        display: none;
+    }
+    & summary img {
+        border-radius: 50%;
+        width: 38px;
+        height: 38px;
+        object-fit: cover;
+    }
+    & summary svg.lucide {
+        width: 17px;
+    }
+    & .panel {
+        background: var(--paper);
+        border-radius: var(--radius-card);
+        border: 1px solid var(--line);
+    }
+    & .dropdown {
+        position: absolute;
+        right: 0;
+        top: 52px;
+        width: 248px;
+        z-index: 4;
+        box-shadow: var(--shadow-menu);
+        padding: 8px;
+    }
+    & .dropdown button {
+        width: 100%;
+        padding: 12px;
+        border-radius: 10px;
+    }
+    & hr {
+        border-color: var(--line);
+        margin: 6px;
+    }
+    & .intro {
+        justify-content: space-between;
+        padding-top: 22px;
+        min-height: 156px;
+    }
+    & h1 {
+        font: 700 clamp(38px, 4vw, 54px)/1.18 var(--font-display);
+        letter-spacing: -0.035em;
+    }
+    & p {
+        color: var(--sub);
+        line-height: 1.65;
+    }
+    & .intro p {
+        margin-top: 10px;
+        font-size: 16px;
+    }
+    & .flight {
+        width: clamp(245px, 26vw, 330px);
+        margin: 8px 2% 0 0;
+        transform: rotate(-3deg);
+        flex: none;
+    }
+    & nav.tabs {
+        height: 64px;
+        border-bottom: 1px solid var(--line);
+        gap: 38px;
+        margin-top: 10px;
+        font-size: 16px;
+        color: var(--sub);
+    }
+    & .tabs button span {
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        min-width: 25px;
+        padding: 2px 8px;
+        background: color-mix(in srgb, var(--text) 8%, transparent);
+    }
+    & .tabs [aria-current] span {
+        background: var(--color-ember-soft);
+    }
+    & .toolbar {
+        margin: 24px 0 20px;
+        gap: 12px;
+    }
+    & .control,
+    & .btn {
+        min-height: 48px;
+        border: 1px solid color-mix(in srgb, var(--outline) 39%, var(--paper));
+        background: var(--paper);
+        border-radius: var(--radius-control);
+        padding: 0 16px;
+        position: relative;
+        font-size: 14px;
+        font-weight: 500;
+    }
+    & .control:hover {
+        border-color: var(--outline);
+    }
+    & .control select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+    }
+    & .control .lucide:last-of-type:not(:first-child) {
+        width: 16px;
+        margin-left: 5px;
+    }
+    & .find {
+        width: min(41%, 420px);
+        margin-right: auto;
+        color: var(--sub);
+    }
+    & .find input {
+        width: 100%;
+        height: 44px;
+        min-width: 0;
+        font-weight: 400;
+        color: var(--text);
+    }
+    & input::placeholder {
+        color: var(--sub);
+        opacity: 0.9;
+    }
+    & .records {
+        overflow: clip;
+    }
+    & .gridrow,
+    & .op {
+        display: grid;
+        grid-template-columns: 37% 23% 19% 1fr 44px;
+        align-items: center;
+        padding: 0 24px;
+        min-height: 88px;
+        gap: 0;
+        font-size: 14px;
+    }
+    & .record,
+    & .op:not(.headrow),
+    & .pagination {
+        border-top: 1px solid var(--line);
+    }
+    & .headrow {
+        background: color-mix(in srgb, var(--well) 55%, var(--paper));
+        min-height: 50px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--sub);
+        font-weight: 600;
+    }
+    & .record:hover,
+    & .op:not(.headrow):hover {
+        background: color-mix(in srgb, var(--color-cream) 53%, var(--paper));
+    }
+    & .job {
+        text-align: left;
+        gap: 16px;
+        padding-right: 10px;
+    }
+    & .job strong,
+    & .op strong {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        display: block;
+    }
+    & .job:hover strong {
+        color: var(--link);
+    }
+    & small {
+        font-size: 14px;
+        color: var(--sub);
+        margin-top: 3px;
+        display: block;
+    }
+    & .company-logo {
+        width: 50px;
+        height: 50px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--color-on-solid);
+    }
+    & .company-logo img {
+        width: 30px;
+        height: 30px;
+    }
+    & .place {
+        gap: 7px;
+    }
+    & .place .lucide {
+        width: 17px;
+        color: var(--sub);
+    }
+    & .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        padding: 5px 12px;
+        border-radius: 99px;
+        font-weight: 500;
+        justify-self: start;
+        width: fit-content;
+    }
+    & .badge::before {
+        content: '';
+        height: 7px;
+        width: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    & .info {
+        color: var(--color-info);
+        background: var(--color-info-soft);
+    }
+    & .success {
+        color: var(--color-success);
+        background: var(--color-success-soft);
+    }
+    & .warn {
+        color: var(--color-warn-ink);
+        background: var(--color-warn-soft);
+    }
+    & .danger {
+        color: var(--color-danger);
+        background: var(--color-danger-soft);
+    }
+    & .neutral {
+        background: var(--well);
+        color: var(--sub);
+    }
+    & .pagination {
+        padding: 16px 24px;
+        gap: 6px;
+        font-size: 14px;
+    }
+    & .pagination span {
+        margin-right: auto;
+        color: var(--sub);
+    }
+    & .pagination button {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+    }
+    & .pagination [aria-current] {
+        background: var(--color-ember-soft);
+        color: var(--link);
+        font-weight: 600;
+    }
+    & footer.wrap {
+        margin: 36px auto 0;
+        border-top: 1px solid var(--line);
+        padding: 24px 0 36px;
+        gap: 22px;
+        color: var(--sub);
+        font-size: 13px;
+        flex-wrap: wrap;
+    }
+    & footer span {
+        margin-right: auto;
+    }
+    & footer button:hover,
+    & .link:hover {
+        text-decoration: underline;
+    }
+    & main {
+        min-height: 74vh;
+    }
+    & .form,
+    & .form label:not(.btn, .line),
+    & .center {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+    & .form label:not(.btn, .line) {
+        gap: 7px;
+        font-weight: 500;
+        font-size: 14px;
+    }
+    & .form :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+        display: block;
+        background: var(--paper);
+        border: 1px solid var(--outline);
+        padding: 11px 14px;
+        width: 100%;
+        min-height: 48px;
+        border-radius: var(--radius-control);
+        font-weight: 400;
+    }
+    & .form textarea {
+        min-height: 120px;
+    }
+    & .form input:is([type='checkbox'], [type='radio']) {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--color-ember-solid);
+    }
+    & .actions {
+        flex-wrap: wrap;
+    }
+    & .btn {
+        justify-content: center;
+        font-weight: 600;
+        border-color: var(--outline);
+        padding: 10px 17px;
+    }
+    & .btn.primary {
+        background: var(--accent);
+        color: var(--color-on-ember);
+        border-color: transparent;
+    }
+    & .btn.primary:enabled:hover,
+    & .btn.destructive:hover {
+        filter: brightness(0.92);
+    }
+    & .btn.destructive {
+        background: var(--color-danger-solid);
+        color: var(--color-on-solid);
+        border-color: transparent;
+    }
+    & .link {
+        font-weight: 600;
+        color: var(--link);
+        text-align: left;
+        min-height: 44px;
+    }
+    & .center {
+        align-items: center;
+        text-align: center;
+        padding: 64px 20px;
+        margin-top: 24px;
+    }
+    & .center > .lucide {
+        width: 42px;
+        height: 42px;
+        color: var(--link);
+    }
+    & .profile,
+    & .cards .panel {
+        padding: 28px;
+        margin-top: 24px;
+    }
+    & .profile .btn {
+        align-self: flex-start;
+    }
+    & .portrait {
+        width: 68px;
+        height: 68px;
+        object-fit: cover;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    & .fields,
+    & .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+    & .cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    & .cards .panel {
+        margin-top: 0;
+        gap: 6px;
+    }
+    & h2 {
+        font-size: 26px;
+    }
+    & .dense .intro {
+        min-height: 105px;
+    }
+    & .dense h1,
+    & .system h1 {
+        font-size: 38px;
+    }
+    & .op {
+        grid-template-columns: 30% 30% 24% 16%;
+        min-height: 58px;
+        column-gap: 0;
+    }
+    & .op > * {
+        margin-right: 10px;
+    }
+    & .op.headrow {
+        min-height: 44px;
+    }
+    & .op strong {
+        font-size: 14px;
+    }
+    & .system {
+        width: min(100%, 520px);
+        margin: 56px auto 0;
+        padding: 32px;
+    }
+    & .number {
+        font: 700 88px/1.15 var(--font-display);
+        color: var(--link);
+    }
+    & .progress {
+        display: flex;
+        gap: 10px;
+        color: var(--sub);
+        font-size: 13px;
+    }
+    & .progress span {
+        border-bottom: 3px solid var(--line);
+        padding-bottom: 8px;
+        flex: 1;
+    }
+    & .progress [aria-current] {
+        border-color: var(--accent);
+        color: var(--text);
+        font-weight: 600;
+    }
+    & .password {
+        position: relative;
+    }
+    & .password button {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+    }
+    & .form .password input {
+        padding-right: 50px;
+    }
+    & .toast {
+        position: fixed;
+        inset: auto 50% 24px auto;
+        transform: translateX(50%);
+        background: var(--color-band);
+        color: var(--color-on-band);
+        padding: 14px 20px;
+        border-radius: 16px;
+        box-shadow: var(--shadow-toast);
+        width: max-content;
+        max-width: 90%;
+        z-index: 5;
+    }
+    & .notice {
+        text-align: left;
+        padding: 12px;
+        border-radius: 12px;
+        background: var(--well);
+    }
+    & .skeleton {
+        width: 100%;
+    }
+    & .skeleton div {
+        height: 48px;
+        border-radius: 12px;
+        background: var(--well);
+        margin-bottom: 15px;
+    }
+    @media (max-width: 1050px) {
+        & .wrap {
+            width: 94%;
+        }
+        & .bar {
+            gap: 30px;
+        }
+        & nav {
+            gap: 22px;
+        }
+        & summary span {
+            display: none;
+        }
+        & .gridrow {
+            grid-template-columns: 34% 22% 19% 1fr 36px;
+            padding: 0 15px;
+        }
+        & .job {
+            gap: 10px;
+        }
+        & .job strong {
+            font-size: 15px;
+        }
+        & .intro p {
+            font-size: 14px;
+        }
+    }
+    @media (max-width: 850px) {
+        & .wrap {
+            width: calc(100% - 36px);
+        }
+        & .bar {
+            flex-wrap: wrap;
+            gap: 0;
+            padding-top: 12px;
+        }
+        & .bar nav {
+            order: 3;
+            width: 100%;
+            justify-content: space-around;
+            gap: 10px;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+        & .brand {
+            font-size: 28px;
+        }
+        & .brand img {
+            width: 27px;
+        }
+        & .tools {
+            gap: 0;
+        }
+        & details {
+            padding-left: 10px;
+            margin-left: 4px;
+        }
+        & .intro {
+            position: relative;
+            min-height: 120px;
+            padding: 28px 0 8px;
+        }
+        & .intro p {
+            max-width: 65%;
+        }
+        & .flight {
+            width: 30%;
+            position: absolute;
+            right: 0;
+            margin: 0;
+        }
+        & nav.tabs {
+            gap: 20px;
+            font-size: 14px;
+            height: 56px;
+            justify-content: start;
+        }
+        & .tabs button {
+            gap: 6px;
+        }
+        & .toolbar {
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 16px 0;
+        }
+        & .find {
+            width: 100%;
+        }
+        & .toolbar > *:not(.find) {
+            flex: 1;
+            justify-content: center;
+            white-space: nowrap;
+        }
+        & .gridrow.headrow,
+        & .op.headrow {
+            display: none;
+        }
+        & .record:first-of-type {
+            border: none;
+        }
+        & .record {
+            grid-template-columns: 1fr auto 44px;
+            grid-template-areas: 'job status more' 'place date more';
+            padding: 16px;
+            row-gap: 8px;
+            column-gap: 8px;
+        }
+        & .job {
+            grid-area: job;
+        }
+        & .place {
+            grid-area: place;
+            margin-left: 60px;
+        }
+        & .record time {
+            grid-area: date;
+        }
+        & .more {
+            grid-area: more;
+        }
+        & .status {
+            grid-area: status;
+        }
+        & .op {
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 14px 16px;
+        }
+        & .op > *:nth-child(even) {
+            text-align: right;
+            margin: 0;
+        }
+        & .cards {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    @media (max-width: 600px) {
+        & .brand {
+            font-size: 25px;
+        }
+        & .bar nav {
+            font-size: 13px;
+            justify-content: space-between;
+        }
+        & .tools .icon {
+            width: 39px;
+        }
+        & summary {
+            gap: 4px;
+        }
+        & summary img {
+            width: 34px;
+            height: 34px;
+        }
+        & h1,
+        & .dense h1,
+        & .system h1 {
+            font-size: 31px;
+        }
+        & .intro p {
+            max-width: 100%;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        & .intro {
+            min-height: auto;
+            padding: 24px 0 6px;
+        }
+        & .flight {
+            width: 25%;
+            top: 19px;
+            right: -5px;
+        }
+        & .dense .intro {
+            min-height: 0;
+        }
+        & nav.tabs {
+            gap: 6px;
+            justify-content: space-between;
+            font-size: 13px;
+            height: 50px;
+        }
+        & .tabs .lucide {
+            display: none;
+        }
+        & .tabs button span {
+            font-size: 11px;
+            min-width: 18px;
+            padding: 2px 5px;
+        }
+        & .toolbar {
+            gap: 8px;
+        }
+        & .control {
+            padding: 0 10px;
+            gap: 7px;
+            font-size: 13px;
+        }
+        & .control .lucide {
+            width: 17px;
+        }
+        & .control .lucide:last-of-type:not(:first-child) {
+            margin: 0;
+        }
+        & .record {
+            grid-template-columns: 1fr auto 30px;
+            grid-template-areas: 'job job more' 'place place place' 'status date date';
+            row-gap: 6px;
+            padding: 14px;
+        }
+        & .company-logo {
+            width: 44px;
+            height: 44px;
+        }
+        & .company-logo img {
+            width: 26px;
+            height: 26px;
+        }
+        & .place {
+            margin-left: 54px;
+        }
+        & .place,
+        & time,
+        & small {
+            font-size: 12px;
+            color: var(--sub);
+        }
+        & .place .lucide {
+            width: 14px;
+        }
+        & .job {
+            padding-right: 0;
+        }
+        & .job strong {
+            font-size: 15px;
+        }
+        & .status {
+            margin-top: 4px;
+        }
+        & .badge {
+            font-size: 12px;
+            padding: 4px 9px;
+        }
+        & .more {
+            margin-left: -6px;
+        }
+        & .pagination {
+            padding: 12px;
+            gap: 2px;
+            font-size: 12px;
+            flex-wrap: wrap;
+        }
+        & .pagination button {
+            width: 30px;
+        }
+        & .fields,
+        & .cards {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        & .system,
+        & .profile {
+            padding: 20px;
+            margin-top: 22px;
+        }
+        & footer.wrap {
+            gap: 14px;
+            font-size: 12px;
+        }
+        & footer span {
+            width: 100%;
+        }
+        & .btn {
+            font-size: 13px;
+            padding: 10px 12px;
+        }
+    }
+    @media (max-width: 359px) {
+        & .flight {
+            display: none;
+        }
+        & nav.tabs {
+            font-size: 12px;
+        }
+        & .control {
+            gap: 5px;
+            padding: 0 7px;
+        }
+        & .bar nav {
+            font-size: 12px;
+        }
+        & .tabs button span {
+            display: none;
+        }
+    }
+}

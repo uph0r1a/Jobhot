@@ -1,0 +1,19 @@
+{
+  "name": "admin-stats-seeker",
+  "action": "admin-get-stats",
+  "request": {
+    "method": "GET",
+    "query": {},
+    "body": null,
+    "rawBody": null,
+    "as": "seeker"
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "success": false,
+      "message": "Bạn không có quyền truy cập.",
+      "data": []
+    }
+  }
+}

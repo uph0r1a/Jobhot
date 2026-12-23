@@ -1,0 +1,24 @@
+{
+  "name": "job-status-after",
+  "action": "check-job-status",
+  "request": {
+    "method": "GET",
+    "query": {
+      "job_id": "5"
+    },
+    "body": null,
+    "rawBody": null,
+    "as": "seeker2"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "applied": true,
+        "saved": true
+      }
+    }
+  }
+}

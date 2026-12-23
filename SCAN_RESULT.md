@@ -179,7 +179,7 @@ Method: re-extracted the archive, re-ran the metric checks (identical to the fif
 - Add a **route manifest** (`routes.ts`) holding path, access rule (public / seeker / employer / admin), and default redirect, used by `PrivateRoute`, the header and the footer so links can't point at a route the viewer can't open (NEW-59, NEW-63).
 - Add a **content review** step before launch: every number, superlative and security statement on Landing/About must have a source or be removed (NEW-61).
 
-**Tracked findings:** `NEW-58` → TODO · Bugs, `NEW-59` → TODO · Bugs, `NEW-60` → TODO · Bugs, `NEW-61` → TODO · Bugs, `NEW-62` → TODO · Bugs, `NEW-63` → TODO · Bugs, `NEW-64` → TODO · Bugs, `NEW-65` → TODO · Quality-of-life, `NEW-66` → TODO · Bugs
+**Tracked findings:** `NEW-58` → TODO · Bugs, `NEW-59` → TODO · Bugs, `NEW-60` → COMPLETE.md, `NEW-61` → TODO · Bugs, `NEW-62` → TODO · Bugs, `NEW-63` → TODO · Bugs, `NEW-64` → TODO · Bugs, `NEW-65` → TODO · Quality-of-life, `NEW-66` → TODO · Bugs
 
 
 ---

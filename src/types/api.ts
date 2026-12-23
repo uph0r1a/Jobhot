@@ -28,6 +28,7 @@ export interface RelatedJob {
 }
 
 export interface Job {
+  featured?: boolean;
   id: number | string;
   title: string;
   company: string;

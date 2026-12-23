@@ -52,7 +52,7 @@ describe('404 (UI-14)', () => {
 
 describe('403 (UI-14)', () => {
     const open = (role: string | null) => {
-        if (role) saveSession({ token: 't', role });
+        if (role) saveSession({ role });
         else clearSession();
         return render(
             <MemoryRouter initialEntries={['/admin']}>

@@ -34,7 +34,7 @@ const Terms = () => {
     useDocumentTitle('Điều khoản sử dụng');
 
     return (
-        <article className="mx-auto max-w-[760px] px-4 pb-20 pt-10 md:pt-14">
+        <article className="mx-auto max-w-reading px-4 pb-20 pt-10 md:pt-14">
             <h1 className="text-4xl md:text-5xl">Điều khoản sử dụng</h1>
             <p className="mt-2 text-sm text-muted">
                 Phiên bản ngày {LEGAL_DATE}. Đơn vị vận hành: {operator.name}, {operator.address}. Liên hệ: {operator.privacyEmail}.

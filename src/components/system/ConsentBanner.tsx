@@ -30,7 +30,7 @@ const ConsentBanner = () => {
         <section
             aria-labelledby="consent-title"
             data-consent-banner
-            className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-card border border-line-strong bg-surface p-4 md:p-5 shadow-(--shadow-menu) md:bottom-4"
+            className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-xl rounded-card border border-line-strong bg-surface p-4 md:p-5 shadow-(--shadow-menu) md:bottom-4"
         >
             <h2 id="consent-title" className="font-sans text-base font-bold tracking-normal">
                 Quyền riêng tư của bạn

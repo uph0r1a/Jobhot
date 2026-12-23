@@ -23,6 +23,7 @@ Logo link 32 px, footer links 28, "Phổ biến" pills 25, filter pills and dash
 3. The notch / home bar (safe areas) on an iPhone; the address bar collapsing while scrolling.
 4. Thumb reach: the main action of each screen is easy to hit one-handed.
 5. Long Vietnamese content: a 60-character job title and a long company name wrap and do not push the layout.
+6. The dashboards (`/employer`, `/admin`) on a phone: the bottom navigation sits above the home indicator, the top bar under the status bar, **Khác** opens its sheet, and the last card is not under the bar (UI-06, `docs/design/layout.md`).
 
 ## Not covered
 

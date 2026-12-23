@@ -1,0 +1,21 @@
+{
+  "name": "approve-job-not-found",
+  "action": "approve-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 9999
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Không tìm thấy tin tuyển dụng.",
+      "data": []
+    }
+  }
+}

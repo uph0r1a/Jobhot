@@ -306,6 +306,7 @@ internal sealed class FakeAdmin : IAdminRepository
     }
 
     public Task<IReadOnlyList<AdminCategory>> ListCategoriesAsync(CancellationToken ct) => throw new NotSupportedException();
+    public Task<PagedResult<AdminCategory>> ListCategoriesPageAsync(int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<int?> AddCategoryAsync(string name, string icon, CancellationToken ct)
     {

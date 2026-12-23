@@ -1,0 +1,31 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import AccountLibrary from './AccountLibrary';
+import { blank } from './model';
+
+it('builds a CV from the profile, persists by account and falls back to the other CV on primary deletion', async () => {
+    const user = userEvent.setup();
+    const mount = (owner = 'mai@example.com') => render(<AccountLibrary owner={owner} profile={{ ...blank, name: 'Mai' }} uploaded={false} />);
+    const click = async (name: string) => user.click(screen.getByRole('button', { name }));
+    const first = mount();
+    await click('Tạo CV mới');
+    expect(screen.getByLabelText('Họ và tên')).toHaveValue('Mai');
+    await user.type(screen.getByLabelText('Tên CV'), 'Design');
+    await click('Lưu CV');
+    expect(await screen.findByText('Mặc định')).toBeVisible();
+    first.unmount();
+    const other = mount('another@example.com');
+    expect(screen.queryByText('Design')).not.toBeInTheDocument();
+    other.unmount();
+    mount();
+    await click('Tùy chọn Design');
+    await click('Nhân bản');
+    expect(await screen.findByText('Design (Bản sao)')).toBeVisible();
+    await click('Tùy chọn Design');
+    await click('Xóa CV');
+    await click('Xóa CV');
+    const remaining = screen.getByRole('article');
+    expect(within(remaining).getByText('Design (Bản sao)')).toBeVisible();
+    expect(within(remaining).getByText('Mặc định')).toBeVisible();
+});

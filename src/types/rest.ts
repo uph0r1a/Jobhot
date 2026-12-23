@@ -234,7 +234,8 @@ export interface ApplicationDto {
 }
 
 export interface LoginResponse {
-    accessToken: string;
+    /** Always absent for the web app: the token goes into an HttpOnly cookie (SEC-10). */
+    accessToken?: string | null;
     user: { id: number; name: string; email: string; role: Role; industry: string | null; company: string | null; avatar: string | null };
 }
 
@@ -263,4 +264,19 @@ export interface CompanyProfileDto {
     companySize: string | null;
     industry: string | null;
     bio: string | null;
+}
+
+/** `GET /api/v1/stats`: counts of what is really on the site (BUG-34). */
+export interface StatsDto {
+    jobs: number;
+    companies: number;
+    candidates: number;
+}
+
+/** `GET /api/v1/ratings/featured` (FEAT-36, not built yet): site ratings the operator has chosen to publish. */
+export interface FeaturedRatingDto {
+    id: number;
+    rating: number;
+    comment: string;
+    createdAt: string;
 }

@@ -1,0 +1,19 @@
+{
+  "name": "jobs-by-industry-anonymous",
+  "action": "get-jobs-by-industry",
+  "request": {
+    "method": "GET",
+    "query": {},
+    "body": null,
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "success": false,
+      "message": "Bạn cần đăng nhập.",
+      "data": []
+    }
+  }
+}

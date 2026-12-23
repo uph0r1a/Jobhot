@@ -357,7 +357,7 @@ def main():
         if consent:
             ctx.add_init_script(dark.CONSENT_INIT)
         if session:
-            ctx.add_init_script("for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v);" % json.dumps(dark.SESSIONS[session]))
+            ctx.add_init_script(dark.session_init(dark.SESSIONS[session]))
         return ctx
 
     def open_page(browser, viewport, route, session, consent=True, **extra):

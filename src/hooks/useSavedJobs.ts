@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '../lib/auth';
 import { useLoginPrompt, useToast } from '../providers/AppProviders';
-import { fetchSavedJobs, setJobSaved } from '../lib/jobs';
+import { fetchAllSavedJobIds, setJobSaved } from '../lib/jobs';
 
 interface ToggleOptions {
     onUnsaved?: (jobId: number) => void;
@@ -27,8 +27,8 @@ const useSavedJobs = (): SavedJobs => {
         }
 
         let cancelled = false;
-        void fetchSavedJobs().then((result) => {
-            if (!cancelled && result.ok) setSavedIds(new Set(result.jobs.map((job) => Number(job.id))));
+        void fetchAllSavedJobIds().then((result) => {
+            if (!cancelled && result.ok) setSavedIds(new Set(result.ids));
         });
 
         return () => { cancelled = true; };

@@ -1,0 +1,21 @@
+{
+  "name": "admin-delete-job",
+  "action": "admin-delete-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "id": 3
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đã xóa bài đăng.",
+      "data": []
+    }
+  }
+}

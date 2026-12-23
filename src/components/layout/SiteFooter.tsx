@@ -8,7 +8,7 @@ export const EmployerCta = () => {
     const employerTarget = role === 'employer' ? '/employer' : '/register';
 
     return (
-        <section className="bg-band px-4 py-16 text-on-band md:px-12" aria-labelledby="employer-cta">
+        <section className="bg-band px-page py-16 text-on-band" aria-labelledby="employer-cta">
             <div className="mx-auto flex max-w-[1104px] flex-col justify-between gap-8 md:flex-row md:items-center">
                 <div>
                     <h2 id="employer-cta" className="text-4xl">Bạn đang tuyển người?</h2>
@@ -25,7 +25,7 @@ export const EmployerCta = () => {
 const linkClass = 'inline-flex min-h-11 items-center rounded-md text-on-band/85 lg:min-h-0 lg:py-1 underline-offset-4 hover:text-on-band hover:underline focus-ring';
 
 const SiteFooter = () => (
-    <footer className="bg-band px-4 py-10 text-sm text-on-band/85 md:px-12">
+    <footer className="bg-band px-page py-10 text-sm text-on-band/85">
         <div className="mx-auto flex max-w-[1104px] flex-col justify-between gap-4 md:flex-row">
             <span>© {new Date().getFullYear()} JobHot</span>
             <nav aria-label="Chân trang" className="flex flex-wrap gap-x-6 gap-y-1">

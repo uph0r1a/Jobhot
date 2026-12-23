@@ -1,0 +1,21 @@
+{
+  "name": "admin-add-category-empty",
+  "action": "admin-add-category",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "name": ""
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Tên danh mục không được để trống.",
+      "data": []
+    }
+  }
+}

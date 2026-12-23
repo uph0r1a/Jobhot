@@ -64,6 +64,13 @@ if python3 -c "import playwright" >/dev/null 2>&1; then
 else
   echo "playwright not installed: responsive-check.py skipped (CI still runs it)"
 fi
+# The three public screens against the reference frames (DES-06): Home, Jobs, Job detail at four widths.
+if python3 -c "import playwright" >/dev/null 2>&1; then
+  python3 scripts/frames-check.py --selftest
+  python3 scripts/frames-check.py
+else
+  echo "playwright not installed: frames-check.py skipped (CI still runs it)"
+fi
 # Accessibility (UI-16): axe, keyboard walk, focus rings, dialogs, reduced motion on the built app.
 if python3 -c "import playwright" >/dev/null 2>&1; then
   python3 scripts/a11y-check.py

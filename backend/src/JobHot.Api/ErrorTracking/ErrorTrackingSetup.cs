@@ -1,4 +1,6 @@
 using System.Text.Json;
+using JobHot.Api.Infrastructure;
+using JobHot.Application.Common;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace JobHot.Api.ErrorTracking;
@@ -37,7 +39,7 @@ public static class ErrorTrackingSetup
             }
             catch (JsonException)
             {
-                return Results.StatusCode(StatusCodes.Status400BadRequest);
+                return ErrorResults.Problem(new Error(ErrorKind.Validation, "client_error.invalid", "Báo cáo lỗi không hợp lệ."));
             }
 
             if (body is not null && reporter.Enabled) reporter.TryCapture(ToEvent(body), fromBrowser: true);

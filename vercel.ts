@@ -53,6 +53,7 @@ export const CLIENT_PATHS = [
     '/terms',
     '/saved',
     '/applications',
+    '/messages',
     '/account',
     '/login',
     '/register',

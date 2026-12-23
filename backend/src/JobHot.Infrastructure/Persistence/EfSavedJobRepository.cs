@@ -33,4 +33,17 @@ internal sealed class EfSavedJobRepository(JobHotDbContext db) : ISavedJobReposi
             .OrderByDescending(s => s.SavedAt).ThenBy(s => s.Id)
             .Select(s => new SavedJob(s.JobId, s.SavedAt, s.Job.Title, s.Job.Company, s.Job.Location, s.Job.Salary, s.Job.WorkType, s.Job.Level, s.Job.Logo, s.Job.Deadline))
             .ToListAsync(ct);
+
+    public async Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct)
+    {
+        var rows = db.SavedJobs.AsNoTracking().Where(s => s.UserId == userId && s.Job.DeletedAt == null);
+        var total = await rows.CountAsync(ct);
+        var items = await rows
+            .OrderByDescending(s => s.SavedAt).ThenBy(s => s.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(s => new SavedJob(s.JobId, s.SavedAt, s.Job.Title, s.Job.Company, s.Job.Location, s.Job.Salary, s.Job.WorkType, s.Job.Level, s.Job.Logo, s.Job.Deadline))
+            .ToListAsync(ct);
+
+        return new PagedResult<SavedJob>(items, total);
+    }
 }

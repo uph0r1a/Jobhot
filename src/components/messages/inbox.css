@@ -1,0 +1,570 @@
+.jh-inbox {
+    --orange: var(--color-ember);
+    --accent: var(--color-ember-deep);
+    --line: var(--color-line);
+    --dim: var(--color-muted);
+    --soft: var(--color-sunken);
+    --ink: var(--color-ink);
+    --paper: var(--color-surface);
+    --peach: var(--color-ember-soft);
+    max-width: 1256px;
+    padding: 0 36px 30px;
+    margin: auto;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+}
+.jh-inbox * {
+    box-sizing: border-box;
+}
+.jh-inbox button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+.jh-inbox button:hover {
+    color: var(--accent);
+}
+.jh-inbox button:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: -2px;
+}
+.jh-inbox svg {
+    flex: none;
+    stroke-width: 1.8;
+}
+.jh-inbox .jh-primary {
+    background: var(--orange);
+    color: var(--color-on-ember);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-weight: 650;
+}
+.jh-inbox .jh-primary:hover {
+    color: var(--color-on-ember);
+    background: var(--orange);
+}
+.jh-inbox .jh-primary:disabled {
+    cursor: default;
+    background: var(--orange);
+}
+.jh-heading,
+.jh-row,
+.jh-top,
+.jh-search,
+.jh-tabs,
+.jh-context,
+.jh-composer,
+.jh-day,
+.jh-msg,
+.jh-msg time {
+    display: flex;
+    align-items: center;
+}
+.jh-heading,
+.jh-row {
+    justify-content: space-between;
+}
+.jh-heading {
+    margin: 32px 0 23px;
+}
+.jh-heading h1 {
+    font: inherit;
+    line-height: 1.2;
+    font-weight: 800;
+    font-size: 33px;
+    letter-spacing: -1.3px;
+    color: inherit;
+    margin: 0;
+}
+.jh-frame {
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: clamp(565px, calc(100dvh - 207px), 850px);
+    border: 1px solid var(--line);
+    border-radius: 19px;
+    background: var(--paper);
+    overflow: hidden;
+}
+.jh-aside,
+.jh-chat {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+.jh-aside {
+    border-right: 1px solid var(--line);
+}
+.jh-filter {
+    padding: 21px 21px 0;
+    border-bottom: 1px solid var(--line);
+}
+.jh-search {
+    border: 1px solid var(--line);
+    padding: 0 13px;
+    height: 43px;
+    border-radius: 10px;
+    color: var(--dim);
+    background: var(--soft);
+    gap: 10px;
+    flex: none;
+}
+.jh-search input,
+.jh-composer textarea {
+    min-width: 0;
+    flex: 1;
+    outline: none;
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--ink);
+    font-size: 14px;
+    font-family: inherit;
+}
+.jh-search:focus-within,
+.jh-composer:focus-within {
+    border-color: var(--orange);
+}
+.jh-inbox ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+}
+.jh-tabs {
+    gap: 26px;
+    margin-top: 8px;
+}
+.jh-tabs button {
+    height: 49px;
+    border-bottom: 2px solid transparent;
+    color: var(--dim);
+    font-weight: 600;
+    gap: 7px;
+    font-size: 13.5px;
+}
+.jh-tabs [aria-pressed='true'] {
+    color: var(--accent);
+    border-color: var(--orange);
+}
+.jh-tabs span {
+    font-size: 11px;
+    background: var(--peach);
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: var(--accent);
+    font-weight: 700;
+}
+.jh-list,
+.jh-scroll {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+    overscroll-behavior: contain;
+}
+.jh-list {
+    flex: 1;
+}
+.jh-inbox .jh-item {
+    position: relative;
+    width: 100%;
+    display: flex;
+    text-align: left;
+    gap: 13px;
+    padding: 18px 21px;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+}
+.jh-item:hover,
+.jh-choice:hover {
+    background: var(--soft);
+}
+.jh-item[aria-current='true'] {
+    background: var(--peach);
+    box-shadow: inset 3px 0 var(--orange);
+}
+.jh-face {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    background: var(--color-ember-soft) center/cover;
+    color: var(--color-ember-deep);
+    font-weight: 700;
+}
+.jh-lines,
+.jh-person {
+    min-width: 0;
+    flex: 1;
+}
+.jh-lines > span,
+.jh-person small,
+.jh-person strong,
+.jh-row b,
+.jh-row > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.jh-lines > span:not(.jh-row),
+.jh-person small,
+.jh-person strong {
+    display: block;
+}
+.jh-row {
+    gap: 8px;
+}
+.jh-lines b {
+    font-size: 15px;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+}
+.jh-lines time,
+.jh-msg time {
+    color: var(--dim);
+    font-size: 11.5px;
+    white-space: nowrap;
+    font-weight: 500;
+}
+.jh-lines > span:nth-child(2),
+.jh-person small {
+    color: var(--dim);
+    font-size: 13px;
+    margin-top: 1px;
+    font-weight: 500;
+}
+.jh-lines > span:last-child {
+    color: var(--dim);
+    font-size: 13.5px;
+    margin-top: 5px;
+}
+.jh-bold .jh-lines > span:last-child {
+    color: var(--ink);
+    font-weight: 600;
+}
+.jh-bold time {
+    color: var(--accent);
+}
+.jh-row i {
+    height: 8px;
+    width: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--orange);
+}
+.jh-top {
+    position: relative;
+    gap: 14px;
+    padding: 18px 26px;
+    border-bottom: 1px solid var(--line);
+}
+.jh-person strong {
+    font-size: 17px;
+    letter-spacing: -0.03em;
+}
+.jh-top .jh-view {
+    font-size: 13px;
+    font-weight: 650;
+    border-radius: 9px;
+    padding: 8px 13px;
+    border: 1px solid var(--line);
+    gap: 6px;
+}
+.jh-top button:last-of-type {
+    width: 30px;
+}
+.jh-top .jh-back {
+    display: none;
+}
+.jh-context {
+    padding: 12px 27px;
+    gap: 9px;
+    font-size: 13px;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+    color: var(--dim);
+    font-weight: 500;
+}
+.jh-context svg {
+    color: var(--accent);
+}
+.jh-context em {
+    font-style: normal;
+}
+.jh-context span {
+    font-weight: 600;
+    color: var(--ink);
+}
+.jh-scroll {
+    flex: 1;
+    padding: 0 28px;
+}
+.jh-day {
+    gap: 16px;
+    color: var(--dim);
+    font-size: 12px;
+    font-weight: 550;
+    margin: 22px 0;
+}
+.jh-day:before,
+.jh-day:after {
+    content: '';
+    background: var(--line);
+    height: 1px;
+    flex: 1;
+}
+.jh-msg {
+    align-items: flex-start;
+    gap: 11px;
+    margin-bottom: clamp(12px, 2.1vh, 25px);
+}
+.jh-msg .jh-face {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+}
+.jh-msg > div {
+    max-width: 69%;
+}
+.jh-msg p {
+    font-size: 14.5px;
+    font-weight: 450;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--soft);
+    border-radius: 4px 16px 16px 16px;
+    padding: 12px 16px;
+    margin: 0;
+}
+.jh-msg time {
+    gap: 6px;
+    margin-top: 5px;
+    padding: 0 3px;
+    font-size: 11px;
+}
+.jh-msg time svg {
+    color: var(--orange);
+}
+.jh-mine,
+.jh-mine time {
+    justify-content: flex-end;
+}
+.jh-mine p {
+    background: var(--orange);
+    color: var(--color-on-ember);
+    border-radius: 16px 4px 16px 16px;
+}
+.jh-composer {
+    position: relative;
+    gap: 18px;
+    padding: 10px 11px 10px 19px;
+    margin: 14px 26px 24px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 14px;
+    color: var(--dim);
+}
+.jh-composer textarea {
+    resize: none;
+    line-height: 24px;
+    max-height: 96px;
+    field-sizing: content;
+    padding: 0;
+}
+.jh-composer .jh-primary {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+}
+.jh-pop,
+.jh-picker {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+
+    background: var(--paper);
+    color: var(--ink);
+}
+.jh-pop {
+    position: absolute;
+    right: 12px;
+    bottom: calc(100% + 6px);
+    padding: 10px;
+    z-index: 5;
+}
+.jh-pop button {
+    padding: 5px;
+    font-size: 19px;
+}
+.jh-top .jh-pop {
+    bottom: auto;
+    top: 80%;
+}
+.jh-top .jh-pop button {
+    font-size: 14px;
+    width: auto;
+}
+.jh-picker {
+    margin: auto;
+    width: min(430px, 92%);
+    padding: 24px;
+    max-height: 75dvh;
+}
+.jh-picker::backdrop {
+    background: var(--color-scrim);
+}
+.jh-picker strong {
+    font-size: 21px;
+}
+.jh-picker .jh-search {
+    margin: 18px 0;
+}
+.jh-picker .jh-choice {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 12px;
+    gap: 13px;
+}
+.jh-choice small {
+    display: block;
+    color: var(--dim);
+}
+.jh-empty,
+.jh-more {
+    margin: auto;
+    text-align: center;
+    color: var(--dim);
+    padding: 24px;
+}
+.jh-inbox [role='alert'] {
+    color: var(--accent);
+    padding: 8px 18px;
+}
+
+@media (max-width: 1000px) {
+    .jh-inbox {
+        padding: 0 18px 16px;
+    }
+    .jh-frame {
+        grid-template-columns: 310px minmax(0, 1fr);
+    }
+    .jh-inbox .jh-item,
+    .jh-top {
+        padding: 15px;
+    }
+    .jh-msg > div {
+        max-width: 82%;
+    }
+    .jh-scroll {
+        padding: 0 16px;
+    }
+    .jh-composer {
+        margin: 10px 14px 16px;
+    }
+}
+@media (max-width: 760px) {
+    .jh-inbox {
+        padding: 0 12px 14px;
+    }
+    .jh-heading {
+        margin: 20px 2px;
+    }
+    .jh-heading h1 {
+        font-size: 26px;
+    }
+    .jh-heading .jh-primary {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+    .jh-frame {
+        height: calc(100dvh - 165px);
+        min-height: 440px;
+        display: flex;
+    }
+    .jh-aside,
+    .jh-chat {
+        width: 100%;
+        border: 0;
+    }
+    .jh-frame:not(.jh-open) > :not(.jh-aside),
+    .jh-open .jh-aside {
+        display: none;
+    }
+    .jh-top .jh-back {
+        display: flex;
+    }
+    .jh-top {
+        gap: 8px;
+        padding: 12px 10px;
+    }
+    .jh-person strong {
+        font-size: 14px;
+    }
+    .jh-person small {
+        font-size: 11px;
+    }
+    .jh-top .jh-face {
+        width: 34px;
+        height: 34px;
+    }
+    .jh-top .jh-view {
+        font-size: 12px;
+        padding: 7px;
+        gap: 2px;
+    }
+    .jh-context {
+        font-size: 12px;
+        padding: 10px 14px;
+    }
+    .jh-msg p {
+        font-size: 14px;
+        padding: 10px 13px;
+    }
+    .jh-msg .jh-face {
+        width: 27px;
+        height: 27px;
+    }
+    .jh-composer {
+        gap: 10px;
+        padding: 8px 8px 8px 13px;
+    }
+    .jh-filter {
+        padding: 15px 15px 0;
+    }
+    .jh-composer textarea,
+    .jh-search input {
+        font-size: 16px;
+    }
+    .jh-day {
+        margin: 16px 0;
+    }
+}
+
+.jh-more-threads {
+    margin: 8px 12px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.jh-more-threads:hover {
+    background: var(--color-sunken);
+}
+
+.jh-more-threads:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}

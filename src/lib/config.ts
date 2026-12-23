@@ -12,3 +12,15 @@ const fromEnv = (value: string | undefined, fallback: string): string => {
 };
 
 export const REST_URL = fromEnv(import.meta.env.VITE_API_BASE, REST_API_PATH);
+
+/** Social sign-in providers the sign-in pages may offer (UI-10). The back end endpoint is FEAT-18, so none is offered until the operator lists it. */
+export const SOCIAL_PROVIDER_IDS = ['google', 'facebook', 'zalo'] as const;
+export type SocialProvider = (typeof SOCIAL_PROVIDER_IDS)[number];
+
+/** `VITE_SOCIAL_PROVIDERS="google,zalo"` → `['google', 'zalo']`; unknown names and repeats are dropped, so a typo cannot create a dead button. */
+export const parseSocialProviders = (value: string | undefined): SocialProvider[] => {
+    const wanted = (value ?? '').split(',').map((item) => item.trim().toLowerCase());
+    return SOCIAL_PROVIDER_IDS.filter((id) => wanted.includes(id));
+};
+
+export const SOCIAL_PROVIDERS = parseSocialProviders(import.meta.env.VITE_SOCIAL_PROVIDERS);

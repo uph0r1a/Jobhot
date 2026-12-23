@@ -1,0 +1,21 @@
+{
+  "name": "save-again",
+  "action": "save-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 5
+    },
+    "rawBody": null,
+    "as": "seeker2"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đã lưu việc làm.",
+      "data": []
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "login-suspended",
+  "action": "login",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "email": "d@email.com",
+      "password": "Passw0rd!golden"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "success": false,
+      "message": "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+      "data": []
+    }
+  }
+}

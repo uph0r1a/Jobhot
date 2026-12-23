@@ -1,0 +1,22 @@
+{
+  "name": "rating",
+  "action": "submit-rating",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "rating": 5,
+      "comment": "Rất tốt"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Cảm ơn bạn đã đánh giá!",
+      "data": []
+    }
+  }
+}

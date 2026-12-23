@@ -16,5 +16,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["vite.config.ts", "vite.gallery.config.ts", "vercel.ts"]
+  "include": ["vite.config.ts", "vite.dev-proxy.ts", "vite.gallery.config.ts", "vercel.ts"]
 }

@@ -1,0 +1,22 @@
+{
+  "name": "admin-update-user",
+  "action": "admin-update-user",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "id": 11,
+      "status": "suspended"
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Cập nhật người dùng thành công.",
+      "data": []
+    }
+  }
+}

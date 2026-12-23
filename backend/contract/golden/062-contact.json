@@ -1,0 +1,23 @@
+{
+  "name": "contact",
+  "action": "contact",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "name": "Nguyễn Văn An",
+      "email": "an@example.com",
+      "message": "Xin chào JobHot"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Phản hồi của bạn đã được gửi thành công.",
+      "data": []
+    }
+  }
+}

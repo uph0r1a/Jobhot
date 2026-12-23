@@ -9,7 +9,7 @@ Status: the build guard and its tests are in the repo. **No domain was bought, n
 - An **origin** is scheme + host + port. `https://example.com` and `https://api.example.com` are different origins, so the browser applies CORS to every call between them.
 - A **site** is the registrable domain (the name under a public suffix such as `.com`). `example.com` and `api.example.com` are the **same site**, so `SameSite=Lax` and `SameSite=Strict` cookies are still sent on calls from one to the other.
 - `*.vercel.app` is on the public suffix list, so `jobhot.vercel.app` is its own site. An API on `api.example.com` is then **cross-site** to it: its cookies are third-party cookies, which Safari and Firefox block by default and Chrome may restrict by user setting. `[verify]` the current per-browser behaviour before relying on either way.
-- Today sign-in uses a bearer token kept in `localStorage` (SEC-10), so nothing breaks yet. The same-site rule starts to matter the moment SEC-10 moves the token into an httpOnly cookie, and that is the reason to choose the custom domain now.
+- Since SEC-10 (2026-12-20) the web app signs in with an httpOnly cookie, so the same-site rule is live: a UI and an API on different sites lose the session in browsers that block third-party cookies. That is the reason to use one registrable domain (or one origin behind Caddy or the Vercel proxy).
 
 ## Layout
 
@@ -53,7 +53,7 @@ api.example.com {
 | API | `Cors__AllowedOrigins__0` | `https://example.com` (exact origin: no `*`, no path, no trailing slash) |
 | API | `Email__Smtp__SiteUrl` | `https://example.com` (links in e-mails) |
 | API | `ForwardedHeaders__Enabled` | `true`, with `ForwardedHeaders__KnownNetworks__0` set to Caddy's network (NEW-133; for example `172.16.0.0/12` for a Docker network). A list replaces the loopback default, so also list `127.0.0.0/8` if Caddy runs on the same host. No Vercel hop here, so no secret (NEW-135) |
-| API | `Cors__AllowCredentials` | `false` until cookie sign-in exists (SEC-10); then `true` |
+| API | `Cors__AllowCredentials` | `true` only when the UI and the API are on different origins of one site (the cookie needs it); leave it off behind one origin (Caddy, the Vercel proxy) |
 | API | `Cors__RejectUnlistedOrigins` | `true` (default): see below |
 
 ## What the API checks (NEW-136)
@@ -72,23 +72,24 @@ api.example.com {
 
 It is skipped for relative URLs (same origin or the proxy), for preview builds (they live on `*.vercel.app`; `preview-guard` makes them use the staging API), and for local builds without `SITE_URL`. On a Vercel production build with an absolute API URL, `SITE_URL` is required. `ALLOW_CROSS_SITE_API=1` accepts a cross-site API on purpose. The suffix list is a hint, not the full public suffix list.
 
-## Cookies, when SEC-10 gets there
+## The session cookie (SEC-10, done in code 2026-12-20)
 
+- Implemented in `backend/src/JobHot.Api/Infrastructure/SessionCookie.cs`: the browser app sends `X-JobHot-Client: web`, login then sets `__Host-jobhot_session` (over plain http in development: `jobhot_session`) and returns no token in the body; `POST /auth/logout` clears it.
 - Host-only cookie set by `api.example.com`: **no `Domain` attribute** (so `blog.example.com` never receives it), `Secure`, `HttpOnly`, `SameSite=Lax` (Strict if no cross-site navigation needs the session), `Path=/`, and the `__Host-` name prefix.
-- The browser call needs `credentials: 'include'` (`src/lib/api.ts`), and the API needs CORS with credentials for the **exact** origin plus `Vary: Origin`. Set `Cors__AllowCredentials=true` for that (implemented 2026-12-05: exact origins only, never `*`, and `Vary: Origin` when more than one origin is listed). The cookie itself and the CSRF token are still open (NEW-136, with SEC-10).
-- **`SameSite` is not CSRF protection across subdomains.** Another subdomain of `example.com` (a forgotten DNS entry, a user-content host, a taken-over name) is same-site, so its requests carry the cookie. Keep the anti-forgery check from SEC-10: require a custom header or token on every state-changing call and verify `Origin`. Do not put user-uploaded content on a sibling subdomain.
+- The browser call needs `credentials: 'include'` (`src/lib/api.ts`), and the API needs CORS with credentials for the **exact** origin plus `Vary: Origin`. Set `Cors__AllowCredentials=true` for that (implemented 2026-12-05: exact origins only, never `*`, and `Vary: Origin` when more than one origin is listed). The cookie itself and the CSRF header check are done (NEW-136, SEC-10); the real-stack run is in `TEST.md`. `X-JobHot-Client` is in the CORS allowed headers.
+- **`SameSite` is not CSRF protection across subdomains.** Another subdomain of `example.com` (a forgotten DNS entry, a user-content host, a taken-over name) is same-site, so its requests carry the cookie. The anti-forgery check from SEC-10 is in place: a state-changing call with the cookie must carry `X-JobHot-Client: web` (403 `csrf_required` otherwise) and the unlisted-origin gate verifies `Origin`; keep `Cors__AllowedOrigins` exact so a sibling subdomain is never on the list. Do not put user-uploaded content on a sibling subdomain.
 - HSTS: `includeSubDomains` also covers `api.` and every other subdomain; turn it on only after all of them serve https (DEP-04).
 
 ## Previews
 
-Previews are on `*.vercel.app`, so a cross-origin cookie from a preview to the staging API is cross-site. Either run previews in proxy mode (`API_ORIGIN`, relative `VITE_API_*`, `docs/vercel-api-proxy.md`) or give previews a name under your own domain (for example `pr-12.preview.example.com`; whether the plan supports that was not checked) `[verify]`. Until SEC-10 lands, bearer-token sign-in works on previews either way.
+Previews are on `*.vercel.app`, so a cross-origin cookie from a preview to the staging API is cross-site. Either run previews in proxy mode (`API_ORIGIN`, relative `VITE_API_*`, `docs/vercel-api-proxy.md`) or give previews a name under your own domain (for example `pr-12.preview.example.com`; whether the plan supports that was not checked) `[verify]`. With the cookie session, a preview on `*.vercel.app` talking to a staging API on another site will not keep its session in Safari and Firefox: use proxy mode for previews.
 
 ## Check on a real deployment
 
 1. `curl -sI https://api.example.com/health/live` is 404 from outside, and `https://api.example.com/api/v1/...` answers over https.
 2. Preflight: `curl -si -X OPTIONS https://api.example.com/api/v1/jobs -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: GET'` returns `Access-Control-Allow-Origin: https://example.com` (not `*`). The same with `Origin: https://evil.test` returns no such header.
 3. In the browser on `https://example.com`: no CORS errors in the console; sign-in works; the avatar and CV upload (up to 16 MB) pass.
-4. After SEC-10: the cookie shows as host-only on `api.example.com` with `Secure`, `HttpOnly`, `SameSite=Lax`, and is sent from `example.com` but not from a page on another site.
+4. The cookie shows as host-only on `api.example.com` with `Secure`, `HttpOnly`, `SameSite=Lax`, and is sent from `example.com` but not from a page on another site.
 5. A build with a deliberately wrong `VITE_API_BASE` (another domain) fails in `site-guard`.
 
 ## Undoing it

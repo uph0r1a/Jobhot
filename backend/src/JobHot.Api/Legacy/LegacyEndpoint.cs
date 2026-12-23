@@ -37,6 +37,8 @@ public static class LegacyEndpoint
         "admin-add-category", "admin-update-category", "admin-delete-category",
     ];
 
+    private static readonly HashSet<string> RetiredActions = ["get-users", "get-employers", "send-confirm-email"];
+
     public static IEndpointRouteBuilder MapLegacy(this IEndpointRouteBuilder app)
     {
         app.MapMethods(ExceptionHandling.LegacyPath, ["GET", "POST", "OPTIONS"], HandleAsync);
@@ -63,6 +65,8 @@ public static class LegacyEndpoint
         string Q(string name) => query[name].ToString();
 
         var action = Q("action");
+        // Dropped on purpose (BUG-31, SEC-07): never served, never sends mail. Not "not migrated" (501): they do not exist any more.
+        if (RetiredActions.Contains(action)) return new LegacyResult(StatusCodes.Status404NotFound, false, "Không tìm thấy.");
         LimitBody(context, action);
 
         LegacyBody body = default;

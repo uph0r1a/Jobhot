@@ -1,0 +1,19 @@
+{
+  "name": "unknown-action",
+  "action": "no-such-action",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {},
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Action 'no-such-action' không tồn tại.",
+      "data": []
+    }
+  }
+}

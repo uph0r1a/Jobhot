@@ -1,0 +1,21 @@
+{
+  "name": "approve-job-seeker",
+  "action": "approve-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 9
+    },
+    "rawBody": null,
+    "as": "seeker"
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "success": false,
+      "message": "Bạn không có quyền thực hiện thao tác này.",
+      "data": []
+    }
+  }
+}

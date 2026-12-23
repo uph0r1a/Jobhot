@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
+import { clearSession } from '../lib/auth';
 
 // jsdom does not implement the modal <dialog> API that components/ui/Dialog.tsx relies on.
 if (!HTMLDialogElement.prototype.showModal) {
@@ -14,6 +15,7 @@ if (!HTMLDialogElement.prototype.showModal) {
 
 beforeEach(() => {
     localStorage.clear();
+    clearSession(); // the session is kept in memory (SEC-10), so clearing storage alone no longer resets it
 });
 
 afterEach(() => {

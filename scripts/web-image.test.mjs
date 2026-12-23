@@ -1,8 +1,8 @@
 // DEP-02: static checks of the web image's recipe. They cannot build the image (CI's `web-image` job does, with scripts/smoke-web-image.sh); they stop the
 // mistakes a build would only reveal late: a secret baked in as a build argument, a copied path that does not exist, Node left in the runtime image,
 // a `.dockerignore` that drops something the build needs or lets .env in.
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findLeftovers } from './check-no-console.mjs';
 
@@ -110,6 +110,71 @@ describe('.dockerignore', () => {
     });
 });
 
+// The first failure of the CI job `web-image` (DEP-02): src/index.css imports ../docs/design/tokens.css and src/components/cv/Library.tsx imports ../../../docs/design/cv.css,
+// but the build stage copied only index.html, public, src, scripts and the Caddyfile, and .dockerignore drops docs/: `npm run build` inside the image failed with "Can't resolve".
+// This reads every relative import of the application code (not the tests) and requires every file it reaches outside src/ and public/ to be copied by the build stage and not ignored.
+describe('the build stage has every file the application imports (DEP-02)', () => {
+    const walk = (dir) =>
+        readdirSync(dir).flatMap((name) => {
+            const path = resolve(dir, name);
+            return statSync(path).isDirectory() ? walk(path) : [path];
+        });
+    const sourceFiles = walk(resolve(root, 'src')).filter((file) => /\.(tsx?|css)$/.test(file) && !/\.test\.|[\\/]test[\\/]/.test(file));
+    const importPattern = /(?:\bfrom\s+|\bimport\s+|@import\s+|\bimport\()\s*['"](\.{1,2}\/[^'"?]+)/g;
+    const outside = new Set();
+    for (const file of sourceFiles) {
+        for (const match of readFileSync(file, 'utf8').matchAll(importPattern)) {
+            const target = resolve(dirname(file), match[1]);
+            const inside = target.startsWith(resolve(root, 'src') + sep) || target.startsWith(resolve(root, 'public') + sep);
+            if (!inside) outside.add(relative(root, target).split(sep).join('/'));
+        }
+    }
+    const copied = build.lines.filter((line) => /^COPY/i.test(line) && !/--from=/i.test(line)).flatMap((line) => line.split(/\s+/).slice(1, -1));
+    // .dockerignore: the last matching pattern wins; a pattern matches a path or any folder above it; `*` stays inside one path segment.
+    const patterns = read('.dockerignore')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#'));
+    const ignored = (path) => {
+        let result = false;
+        for (const raw of patterns) {
+            const negate = raw.startsWith('!');
+            const body = (negate ? raw.slice(1) : raw).replace(/^\//, '');
+            const regex = new RegExp(
+                '^' +
+                    body
+                        .split('*')
+                        .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+                        .join('[^/]*') +
+                    '(/.*)?$',
+            );
+            if (regex.test(path)) result = !negate;
+        }
+        return result;
+    };
+
+    it('finds the two design-system stylesheets, so this test would have caught the failure', () => {
+        expect([...outside].sort()).toEqual(['docs/design/cv.css', 'docs/design/tokens.css']);
+    });
+
+    it.each([...outside])('%s is copied by the build stage and not dropped by .dockerignore', (path) => {
+        expect(existsSync(resolve(root, path)), `${path} exists`).toBe(true);
+        expect(
+            copied.some((source) => source === path || path.startsWith(source.replace(/\/$/, '') + '/')),
+            `the build stage has no COPY for ${path}`,
+        ).toBe(true);
+        expect(ignored(path), `.dockerignore drops ${path}`).toBe(false);
+    });
+
+    it('still keeps the rest of docs/ and the secrets out of the context', () => {
+        expect(ignored('docs/deploy.md')).toBe(true);
+        expect(ignored('docs/design/direction.md')).toBe(true);
+        expect(ignored('docs/design/frames/ember-desktop-home.html')).toBe(true);
+        expect(ignored('.env')).toBe(true);
+        expect(ignored('src/main.tsx')).toBe(false);
+    });
+});
+
 describe('what the image serves is what DEP-02 asks for', () => {
     const caddyfile = read('deploy/Caddyfile');
 
@@ -121,6 +186,28 @@ describe('what the image serves is what DEP-02 asks for', () => {
 
     it('drops console and debugger statements in production builds (SEC-25)', () => {
         expect(read('vite.config.ts')).toMatch(/esbuild:\s*mode === 'production' \? \{ drop: \['console', 'debugger'\] \} : \{\}/);
+    });
+});
+
+describe('the web image size is measured and held (DEP-19)', () => {
+    const smoke = read('scripts/smoke-web-image.sh');
+
+    it('prints the size, writes it to the CI run summary, and fails above a ceiling that can be overridden', () => {
+        expect(smoke).toContain('>> image size:');
+        expect(smoke).toMatch(/GITHUB_STEP_SUMMARY[\s\S]*### Web image/);
+        expect(smoke).toMatch(/MAX_MB:-(\d+)/);
+        expect(smoke).toMatch(/check "the image is small/);
+    });
+
+    it('keeps the ceiling below what a Node stage that slipped into the image would weigh, and above a plausible Caddy image', () => {
+        const ceiling = Number(/MAX_MB:-(\d+)/.exec(smoke)[1]);
+        expect(ceiling).toBeGreaterThanOrEqual(80); // Caddy base (tens of MB) plus a ~1.5 MB bundle must fit
+        expect(ceiling).toBeLessThanOrEqual(150); // node:22-slim alone is ~220 MB
+    });
+
+    it('measures the size after the image was started and checked, so a failed check still reports it', () => {
+        expect(smoke.indexOf('>> image size:')).toBeGreaterThan(smoke.indexOf('no console output left in the shipped scripts'));
+        expect(smoke.indexOf('>> image size:')).toBeLessThan(smoke.indexOf('All checks passed.'));
     });
 });
 

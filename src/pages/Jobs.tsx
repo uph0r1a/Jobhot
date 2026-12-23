@@ -147,7 +147,7 @@ const Jobs = () => {
     const clearAll = () => setParams({}, { replace: true });
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-12 md:pt-10">
+        <div className="mx-auto max-w-page px-page pb-16 pt-6 md:pt-10">
             <h1 className="mb-5 text-4xl md:mb-6 md:text-5xl">Việc làm</h1>
 
             <SearchBar
@@ -204,7 +204,7 @@ const Jobs = () => {
                     </button>
                 )}
                 <span className="tnum ml-auto" aria-live="polite">
-                    {jobs === null ? '' : `${results.length} kết quả`}
+                    {jobs === null || error ? '' : `${results.length} kết quả`}
                 </span>
             </div>
 
@@ -269,7 +269,7 @@ const Jobs = () => {
                             }}
                             idPrefix="sheet"
                         />
-                        <div className="sticky bottom-0 flex gap-3 border-t border-line bg-surface py-4">
+                        <div className="sticky -bottom-6 flex gap-3 border-t border-line bg-surface pb-6 pt-4">
                             <Button variant="outline" size="lg" className="flex-1" onClick={() => setSheet({ keyword: '', location: '', selected: { type: [], level: [], category: [] } })}>
                                 Xóa tất cả
                             </Button>

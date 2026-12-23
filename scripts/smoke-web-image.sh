@@ -39,6 +39,9 @@ check "the page names a fingerprinted script (the build produced assets)" test -
 check "/ is served as HTML" test "$(status_of "$BASE/")" = 200
 check "/ is not cached without revalidation (index.html: max-age=0, must-revalidate)" test "$(header_of cache-control "$BASE/")" = "public, max-age=0, must-revalidate"
 check "a deep link (/jobs/12) falls back to the same index.html" test "$(curl -s "$BASE/jobs/12" | sha256sum | cut -d' ' -f1)" = "$shell_hash"
+check "a deep link answers 200, not a redirect or an error" test "$(status_of "$BASE/jobs/12")" = 200
+check "an address that is no file and no client route is a real 404" test "$(status_of "$BASE/no-such-page")" = 404
+check "...and that 404 carries the app shell, which draws the 404 page" test "$(curl -s "$BASE/no-such-page" | sha256sum | cut -d' ' -f1)" = "$shell_hash"
 check "a fingerprinted asset is served" test "$(status_of "$BASE$asset")" = 200
 check "a fingerprinted asset is cached for a year, immutable" test "$(header_of cache-control "$BASE$asset")" = "public, max-age=31536000, immutable"
 check "a missing asset is a 404, never the HTML shell" test "$(status_of "$BASE/assets/does-not-exist-abc123.js")" = 404
@@ -54,8 +57,22 @@ sh_in_image() { docker run --rm --entrypoint sh "$IMAGE" -c "$1"; }
 check "no source maps in the image" test "$(sh_in_image 'find /srv -name "*.map" | wc -l')" = 0
 check "no .env file or secret in the image" test "$(sh_in_image 'find /srv /etc/caddy -name ".env*" | wc -l')" = 0
 check "no Node.js in the image that runs" bash -c "! docker run --rm --entrypoint sh '$IMAGE' -c 'command -v node'"
+check "no npm or npx in the image that runs" bash -c "! docker run --rm --entrypoint sh '$IMAGE' -c 'command -v npm || command -v npx || command -v yarn || command -v pnpm'"
+check "no node_modules, package.json, sources or tool configuration where the recipe puts files (/srv, /etc/caddy, /app, /home, /root, /opt, /usr/src, /usr/local)" test "$(sh_in_image 'find /srv /etc/caddy /app /home /root /opt /usr/src /usr/local \( -name node_modules -o -name package.json -o -name package-lock.json -o -name vite.config.ts -o -name "tsconfig*.json" -o -name "*.tsx" -o -name "*.ts" \) 2>/dev/null | wc -l')" = 0
 check "no console output left in the shipped scripts" test "$(sh_in_image 'grep -rEl "console\.(log|debug|info|warn|error)" /srv/assets | wc -l')" = 0
 
-echo ">> image size: $(docker image inspect "$IMAGE" --format '{{.Size}}' | awk '{ printf "%.1f MB", $1 / 1048576 }')"
+# DEP-19: the size of this build. It is printed, written to the run page next to the green check (GITHUB_STEP_SUMMARY, section `Web image`), and held under a ceiling.
+# The ceiling guards against the mistakes that make this image large (Node or node_modules copied into the stage that runs: about +200 MB); it is deliberately loose and is tightened
+# to the measured figure once the first green run has recorded it (docs/deploy.md section 5.1). Override with MAX_MB=.
+size_bytes="$(docker image inspect "$IMAGE" --format '{{.Size}}')"
+size_mb="$(awk -v b="$size_bytes" 'BEGIN { printf "%.1f", b / 1048576 }')"
+app_kb="$(sh_in_image 'du -sk /srv | cut -f1' 2>/dev/null || echo '?')"
+app_files="$(sh_in_image 'find /srv -type f | wc -l' 2>/dev/null || echo '?')"
+echo ">> image size: ${size_mb} MB (the built app in /srv: ${app_kb} KB in ${app_files} files)"
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  printf '### Web image\n\n| Image | Size | Layers | Built app (`/srv`) |\n|---|---:|---:|---:|\n| `%s` | %s MB | %s | %s KB in %s files |\n' \
+    "$IMAGE" "$size_mb" "$(docker image inspect "$IMAGE" --format '{{len .RootFS.Layers}}')" "$app_kb" "$app_files" >> "$GITHUB_STEP_SUMMARY"
+fi
+check "the image is small (under ${MAX_MB:-120} MB)" awk -v b="$size_bytes" -v max="${MAX_MB:-120}" 'BEGIN { exit !(b / 1048576 < max) }'
 if [[ "$failures" -gt 0 ]]; then echo "$failures check(s) failed"; docker logs "$cid" 2>&1 | tail -20 >&2; exit 1; fi
 echo "All checks passed."

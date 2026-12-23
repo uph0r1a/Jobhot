@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { productionSchema, seededAccounts, splitStatements, testUserQuery } from './production-schema.mjs';
 
-const seed = readFileSync(resolve(process.cwd(), 'server/jobhot.sql'), 'utf8');
+const seed = readFileSync(resolve(process.cwd(), 'backend/db/seed/jobhot.sql'), 'utf8');
 const tablesIn = (sql) => [...sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((match) => match[1]);
 
 describe('splitStatements', () => {

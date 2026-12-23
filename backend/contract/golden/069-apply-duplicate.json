@@ -1,0 +1,21 @@
+{
+  "name": "apply-duplicate",
+  "action": "apply-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 5
+    },
+    "rawBody": null,
+    "as": "seeker2"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "success": false,
+      "message": "Bạn đã ứng tuyển vị trí này rồi.",
+      "data": []
+    }
+  }
+}

@@ -3,6 +3,7 @@
 # Needs only the .NET SDK, curl and python3 (no database, no NuGet packages).
 #
 #   e2e/e2e.py         the main instance: routing, authorisation, validation, legacy adapter, password reset, CORS + origin gate
+#   e2e/openapi_check.py  MIG-02: /openapi/v1.json (valid, refs resolve, roles, equals docs/api/v1.openapi.json; 404 with OpenApi__Enabled=false)
 #   e2e/e2e_proxy.py   NEW-133 / NEW-135 / NEW-136: forwarded headers (by address, by secret), Cors flags
 #   expect_refused     a bad ForwardedHeaders / Cors setting must stop the start-up with a message that says what is wrong
 #   section 4          DEP-05: a missing or placeholder required setting stops a non-Development start; *_FILE secrets; no value is ever printed
@@ -83,6 +84,8 @@ env ASPNETCORE_URLS="http://127.0.0.1:$PORT" ASPNETCORE_ENVIRONMENT=Development 
 PIDS+=($!)
 wait_ready "$PORT" main
 BASE="http://127.0.0.1:$PORT" python3 e2e/e2e.py
+start openapi_off $((PORT + 15)) OpenApi__Enabled=false
+BASE="http://127.0.0.1:$PORT" BASE_OFF="http://127.0.0.1:$((PORT + 15))" SNAPSHOT=../../docs/api/v1.openapi.json python3 e2e/openapi_check.py
 
 # ---- 2. scenario instances
 SECRET_ARGS=(ForwardedHeaders__Enabled=true "ForwardedHeaders__OriginSecret=$SECRET")

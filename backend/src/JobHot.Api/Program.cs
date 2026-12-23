@@ -14,7 +14,6 @@ using JobHot.Application.Files;
 using JobHot.Application.Jobs;
 using JobHot.Application.Seeker;
 using JobHot.Infrastructure;
-using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -64,9 +63,8 @@ if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 }
 
-builder.Services
-    .AddAuthentication(BearerTokenDefaults.AuthenticationScheme)
-    .AddBearerToken();
+// Bearer header for scripts and tests; the browser front end uses the HttpOnly session cookie instead (SEC-10, SessionCookie.cs).
+builder.Services.AddJobHotAuthentication();
 
 // Roles are checked per endpoint with RequireRole(...), which asks the database — see CurrentUser.cs.
 builder.Services.AddAuthorization();
@@ -91,9 +89,11 @@ if (AdminCommand.IsRequested(args))
 app.UseJobHotForwardedHeaders();
 
 app.UseJobHotExceptionHandler();
+app.UseJobHotStatusCodePages();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseApiSecurityHeaders();
 app.UseJobHotCors();
+app.UseJobHotCsrfGuard();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -102,6 +102,7 @@ app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 app.MapV1();
 app.MapLegacy();
+app.MapJobHotOpenApi(configuration, app.Environment); // MIG-02: /openapi/v1.json, only when OpenApi:Enabled (Development by default)
 
 app.Run();
 

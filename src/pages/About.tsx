@@ -27,7 +27,7 @@ const About = () => {
     const { isLoggedIn } = useSession();
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-12 md:pt-12">
+        <div className="mx-auto max-w-page px-page pb-16 pt-8 md:pt-12">
             <h1 className="max-w-3xl text-[40px] leading-[1.15] sm:text-5xl lg:text-[64px]">
                 Kết nối tài năng với <span className="text-ember-deep">cơ hội.</span>
             </h1>

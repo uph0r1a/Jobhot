@@ -1,3 +1,4 @@
+import Ember from './ember/Ember';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,8 +12,6 @@ if (!container) throw new Error('Root element #root not found in gallery.html');
 
 createRoot(container).render(
     <StrictMode>
-        <MemoryRouter>
-            <Gallery />
-        </MemoryRouter>
+        <MemoryRouter>{new URLSearchParams(location.search).has('des07') || location.pathname === '/' ? <Ember /> : <Gallery />}</MemoryRouter>
     </StrictMode>,
 );

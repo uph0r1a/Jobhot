@@ -1,5 +1,5 @@
 -- Forward-only SQL patch (NEW-04, BUG-43). Safe to run twice. MariaDB only (docs/decisions/0006-mariadb-only.md).
--- 1) server/jobhot.sql used to end with an ALTER TABLE that added these four columns to `users`; they are in its CREATE TABLE now.
+-- 1) backend/db/seed/jobhot.sql used to end with an ALTER TABLE that added these four columns to `users`; they are in its CREATE TABLE now.
 --    A database created from an OLDER seed (its `users` table already existed without them) gets them here instead.
 ALTER TABLE `users`
   ADD COLUMN IF NOT EXISTS `cv_data` LONGTEXT DEFAULT NULL,

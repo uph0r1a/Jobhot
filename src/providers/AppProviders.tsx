@@ -26,7 +26,7 @@ export const useToast = () => useContext(ToastContext);
 export const useLoginPrompt = () => useContext(LoginPromptContext);
 
 const ToastViewport = ({ toasts }: { toasts: ToastItem[] }) => (
-    <div className="pointer-events-none fixed inset-x-4 bottom-28 z-[60] flex flex-col items-center gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:items-end" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:items-end" role="status" aria-live="polite">
         {toasts.map((toast) => {
             const Icon = toast.type === 'error' ? AlertCircle : CheckCircle2;
 

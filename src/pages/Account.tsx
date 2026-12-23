@@ -1,3 +1,4 @@
+import AccountLibrary from '../components/cv/AccountLibrary';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { FileText, Upload } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
@@ -56,6 +57,7 @@ const Account = () => {
     const [profile, setProfile] = useState<ProfileForm | null>(null);
     const [loadError, setLoadError] = useState('');
     const [cvFile, setCvFile] = useState<File | null>(null);
+    const [owner, setOwner] = useState('');
     const [existingCv, setExistingCv] = useState('');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -81,6 +83,7 @@ const Account = () => {
             skills: user.skills || '',
             bio: user.bio || '',
         });
+        setOwner(user.email || session.email || '');
         setExistingCv(user.cvName || '');
     }, [session.name, session.email]);
 
@@ -115,11 +118,11 @@ const Account = () => {
         toast('Đã lưu hồ sơ');
     };
 
-    if (loadError) return <div className="mx-auto max-w-[1200px] px-4 py-16 md:px-12"><ErrorState message={loadError} onRetry={load} /></div>;
+    if (loadError) return <div className="mx-auto max-w-page px-page py-16"><ErrorState message={loadError} onRetry={load} /></div>;
 
     if (!profile) {
         return (
-            <div className="mx-auto max-w-3xl px-4 py-10 md:px-12" role="status" aria-label="Đang tải hồ sơ">
+            <div className="mx-auto max-w-3xl px-page py-10" role="status" aria-label="Đang tải hồ sơ">
                 <Skeleton className="mb-6 h-12 w-64" />
                 <Skeleton className="h-80 rounded-[28px]" />
             </div>
@@ -129,12 +132,13 @@ const Account = () => {
     const skillTags = profile.skills.split(',').map((skill) => skill.trim()).filter(Boolean);
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-12 md:pt-10">
-            <div className="max-w-3xl">
+        <div className="mx-auto max-w-page px-page pb-16 pt-6 md:pt-10">
+            <AccountLibrary key={owner} owner={owner} profile={profile} uploaded={Boolean(existingCv || (cvFile && cvFile.size <= MAX_CV_SIZE))} avatar={session.avatar || undefined} />
+            <div id="account-details" tabIndex={-1} className="max-w-3xl">
                 <div className="flex items-center gap-4">
                     <Avatar name={profile.name} src={session.avatar} size="xl" />
                     <div>
-                        <h1 className="text-[32px] md:text-4xl">{profile.name || 'Hồ sơ của tôi'}</h1>
+                        <h2 className="text-[32px] md:text-4xl">{profile.name || 'Hồ sơ của tôi'}</h2>
                         <p className="mt-1 text-[15px] text-muted">{profile.position || 'Chưa cập nhật vị trí'} · {profile.experience}</p>
                     </div>
                 </div>

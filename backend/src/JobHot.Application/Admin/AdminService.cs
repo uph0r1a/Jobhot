@@ -20,10 +20,9 @@ public sealed record CategoryCommand(string? Name, string? Icon);
 public sealed class AdminService(IAdminRepository admin, IAuditLog audit, TimeProvider clock)
 {
     public const int MaxPageSize = 100;
-    public const string DefaultCategoryIcon = "📂";
+    public const string DefaultCategoryIcon = CategoryIcons.Default;
 
     private const int MaxCategoryNameLength = 100;
-    private const int MaxCategoryIconLength = 10; // VARCHAR(10)
 
     private static readonly Error UserNotFound = new(ErrorKind.NotFound, "user.not_found", "Không tìm thấy người dùng.");
     private static readonly Error JobNotFound = new(ErrorKind.NotFound, "job.not_found", "Không tìm thấy tin tuyển dụng.");
@@ -213,6 +212,8 @@ public sealed class AdminService(IAdminRepository admin, IAuditLog audit, TimePr
     // ---- categories ---------------------------------------------------------------------------------------------
     public Task<IReadOnlyList<AdminCategory>> ListCategoriesAsync(CancellationToken ct) => admin.ListCategoriesAsync(ct);
 
+    public Task<PagedResult<AdminCategory>> ListCategoriesPageAsync(int page, int pageSize, CancellationToken ct) => admin.ListCategoriesPageAsync(page, pageSize, ct);
+
     public async Task<Result<int>> AddCategoryAsync(int actorId, CategoryCommand command, CancellationToken ct)
     {
         var checkedCommand = ValidateCategory(command);
@@ -283,8 +284,12 @@ public sealed class AdminService(IAdminRepository admin, IAuditLog audit, TimePr
         if (name.Length == 0) return Invalid("category.name_required", "Tên danh mục không được để trống.");
         if (name.Length > MaxCategoryNameLength) return Invalid("category.name_too_long", "Tên danh mục tối đa 100 ký tự.");
 
-        var icon = Input.CleanOrNull(command.Icon) ?? DefaultCategoryIcon;
-        if (icon.Length > MaxCategoryIconLength) return Invalid("category.icon_too_long", "Biểu tượng quá dài.");
+        // UI-04: the stored value is an icon key from CategoryIcons; an emoji from an old client is turned into its key.
+        var requested = Input.CleanOrNull(command.Icon);
+        if (requested is { Length: > CategoryIcons.MaxLength }) return Invalid("category.icon_too_long", "Biểu tượng quá dài.");
+
+        var icon = CategoryIcons.Normalize(requested);
+        if (icon is null) return Invalid("category.icon_unknown", "Biểu tượng không hợp lệ.");
 
         return Result<CleanCategory>.Success(new CleanCategory(name, icon));
     }

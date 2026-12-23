@@ -1,0 +1,21 @@
+{
+  "name": "delete-job-not-found",
+  "action": "delete-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 4
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Không tìm thấy tin tuyển dụng.",
+      "data": []
+    }
+  }
+}

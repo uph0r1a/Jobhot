@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from '../ui/States';
 import Skeleton from '../ui/Skeleton';
 import { useToast } from '../../providers/AppProviders';
 import { useRest } from '../../hooks/useRest';
+import { useRestAll } from '../../hooks/useRestAll';
 import { rest, type Paged } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import type { CategoryOption, EmployerJobDetail, EmployerJobSummary } from '../../types/rest';
@@ -31,7 +32,7 @@ const JobsTab = ({ onChanged, version }: JobsTabProps) => {
     const [filter, setFilter] = useState('all');
     const [page, setPage] = useState(1);
     const list = useRest<Paged<EmployerJobSummary>>('/employer/jobs', { status: filter === 'all' ? undefined : filter, page, pageSize: PAGE_SIZE, v: version });
-    const categories = useRest<CategoryOption[]>('/categories');
+    const categories = useRestAll<CategoryOption>('/categories');
 
     const [form, setForm] = useState<{ job: EmployerJobDetail | null } | null>(null);
     const [removing, setRemoving] = useState<EmployerJobSummary | null>(null);

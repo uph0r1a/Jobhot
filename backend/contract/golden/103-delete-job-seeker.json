@@ -1,0 +1,21 @@
+{
+  "name": "delete-job-seeker",
+  "action": "delete-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 6
+    },
+    "rawBody": null,
+    "as": "seeker"
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "success": false,
+      "message": "Bạn không có quyền thực hiện thao tác này.",
+      "data": []
+    }
+  }
+}

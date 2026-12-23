@@ -1,0 +1,31 @@
+{
+  "name": "login-after-reset",
+  "action": "login",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "email": "binh@email.com",
+      "password": "N3wPassw0rd!golden"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đăng nhập thành công.",
+      "data": {
+        "token": "<token>",
+        "role": "user",
+        "name": "Nguyễn Thị Bình",
+        "email": "binh@email.com",
+        "industry": null,
+        "company": null,
+        "avatar": null
+      }
+    }
+  },
+  "phpOnly": true
+}

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The disposable-stack integration suite (MIG-10): it runs the REAL API (src/JobHot.Api, with EF Core and MariaDB; not tests/JobHot.Api.Harness) as a
+    child process and checks it from the outside. Cases that need a database read its connection string from JOBHOT_TEST_DB (a scratch database made by
+    scripts/reset-db.sh, as in tests/JobHot.Infrastructure.Tests) and return early when it is unset. The start-up configuration cases (DEP-05) need no
+    database at all: the API refuses before it opens a connection.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <!-- Test data made through the API is removed with plain SQL when a case ends (there is no per-test rollback across a process boundary). -->
+    <PackageReference Include="MySqlConnector" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <!-- Builds the real API before this project, so its output exists when the tests run. -->
+    <ProjectReference Include="..\..\src\JobHot.Api\JobHot.Api.csproj" />
+  </ItemGroup>
+</Project>

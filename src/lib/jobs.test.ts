@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchJob, fetchJobs, fetchLatestJobs, fetchSavedJobs, setJobSaved } from './jobs';
+import { fetchAllSavedJobIds, fetchJob, fetchJobs, fetchLatestJobs, fetchSavedJobs, setJobSaved } from './jobs';
 import { saveSession } from './auth';
-import { mockFetch, problem } from '../test/fetchMock';
+import { mockFetch, paged, problem } from '../test/fetchMock';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -12,7 +12,7 @@ const dto = (id: number) => ({ id, title: `Job ${id}`, company: 'ACME', workType
 
 describe('fetchJobs', () => {
     it('reads every page, sends the search and no token', async () => {
-        saveSession({ token: 't', role: 'user' });
+        saveSession({ role: 'user' });
         const calls = mockFetch({
             'GET /api/v1/jobs': ({ query }) => {
                 const page = Number(query.get('page'));
@@ -39,7 +39,7 @@ describe('fetchJobs', () => {
 
 describe('fetchLatestJobs', () => {
     it('makes one request for a small page, without a token', async () => {
-        saveSession({ token: 't', role: 'user' });
+        saveSession({ role: 'user' });
         const calls = mockFetch({ 'GET /api/v1/jobs': () => ({ body: { items: [dto(1), dto(2), dto(3)], page: 1, pageSize: 6, total: 500 } }) });
 
         const result = await fetchLatestJobs(6);
@@ -65,16 +65,41 @@ describe('single job and saved jobs', () => {
     });
 
     it('maps saved rows by job id and saves with PUT / DELETE', async () => {
-        saveSession({ token: 't', role: 'user' });
+        saveSession({ role: 'user' });
         const calls = mockFetch({
-            'GET /api/v1/me/saved-jobs': { body: [{ jobId: 9, savedAt: null, title: 'S', company: 'C' }] },
+            'GET /api/v1/me/saved-jobs': paged([{ jobId: 9, savedAt: null, title: 'S', company: 'C' }]),
             'PUT /api/v1/me/saved-jobs/9': { status: 204 },
             'DELETE /api/v1/me/saved-jobs/9': { status: 204 },
         });
 
-        expect((await fetchSavedJobs()).jobs[0]?.id).toBe(9);
+        const first = await fetchSavedJobs();
+        expect(first.jobs[0]?.id).toBe(9);
+        expect(first.total).toBe(1);
+        expect(calls[0]?.query.get('page')).toBe('1');
+        expect(calls[0]?.query.get('pageSize')).toBe('20');
         expect((await setJobSaved(9, true)).ok).toBe(true);
         expect((await setJobSaved(9, false)).ok).toBe(true);
         expect(calls.map((c) => c.method)).toEqual(['GET', 'PUT', 'DELETE']);
+    });
+
+    it('fetchAllSavedJobIds follows every page, so a heart is right for a job saved long ago', async () => {
+        saveSession({ role: 'user' });
+        const calls = mockFetch({
+            'GET /api/v1/me/saved-jobs': (request) =>
+                request.query.get('page') === '2'
+                    ? paged([{ jobId: 3, savedAt: null, title: 'C', company: 'C' }], { total: 3, page: 2, pageSize: 100 })
+                    : paged(
+                          [
+                              { jobId: 1, savedAt: null, title: 'A', company: 'C' },
+                              { jobId: 2, savedAt: null, title: 'B', company: 'C' },
+                          ],
+                          { total: 3, pageSize: 100 },
+                      ),
+        });
+
+        const result = await fetchAllSavedJobIds();
+
+        expect(result).toEqual({ ok: true, ids: [1, 2, 3] });
+        expect(calls).toHaveLength(2);
     });
 });

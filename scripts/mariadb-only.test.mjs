@@ -53,7 +53,7 @@ describe('MariaDB is pinned and used everywhere', () => {
 
 describe('schema files', () => {
     const files = [
-        'server/jobhot.sql',
+        'backend/db/seed/jobhot.sql',
         ...readdirSync('backend/db')
             .filter((f) => f.endsWith('.sql'))
             .map((f) => `backend/db/${f}`),
@@ -90,8 +90,8 @@ describe('schema files', () => {
     });
 
     it('the seed no longer patches its own table with ALTER TABLE (BUG-43); the upgrade path is backend/db/005', () => {
-        expect(read('server/jobhot.sql')).not.toMatch(/ALTER\s+TABLE/i);
-        const users = read('server/jobhot.sql').match(/CREATE TABLE IF NOT EXISTS users \(([\s\S]*?)\) ENGINE/)[1];
+        expect(read('backend/db/seed/jobhot.sql')).not.toMatch(/ALTER\s+TABLE/i);
+        const users = read('backend/db/seed/jobhot.sql').match(/CREATE TABLE IF NOT EXISTS users \(([\s\S]*?)\) ENGINE/)[1];
         const patch = read('backend/db/005_users_columns_and_collation.sql');
         for (const column of ['cv_data', 'cv_name', 'website', 'company_size']) {
             expect(users, column).toMatch(new RegExp(`\\b${column}\\b`));
@@ -102,7 +102,7 @@ describe('schema files', () => {
     });
 
     it('the database is created as utf8mb4', () => {
-        expect(read('server/jobhot.sql')).toMatch(/CREATE DATABASE IF NOT EXISTS jobhot CHARACTER SET utf8mb4/);
+        expect(read('backend/db/seed/jobhot.sql')).toMatch(/CREATE DATABASE IF NOT EXISTS jobhot CHARACTER SET utf8mb4/);
     });
 
     it('the decision is written down and says MySQL is unsupported', () => {

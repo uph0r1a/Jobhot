@@ -1,0 +1,22 @@
+{
+  "name": "update-profile-email-taken",
+  "action": "update-profile",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "name": "A",
+      "email": "c@email.com"
+    },
+    "rawBody": null,
+    "as": "seeker2"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "success": false,
+      "message": "Email này đã được sử dụng bởi tài khoản khác.",
+      "data": []
+    }
+  }
+}

@@ -1,21 +1,30 @@
 import SkipLink from '../ui/SkipLink';
-import type { ReactNode } from 'react';
-import { LogOut, type LucideIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Ellipsis, LogOut, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Logo from '../ui/Logo';
 import Avatar from '../ui/Avatar';
 import Chip from '../ui/Chip';
+import Dialog from '../ui/Dialog';
 import { cx } from '../../lib/format';
 
 /**
- * Employer / admin frame: flat, solid, glass-free (direction.md §6). Sidebar on desktop,
- * a scrolling tab strip on phones. Tabs are plain buttons with aria-current.
+ * The app layout of the employer and admin portals (UI-06): flat, solid, glass-free (direction.md §6).
+ *   - from 1024 px: a fixed 16 rem sidebar, the page header and a content area that scrolls on its own (the frame is one screen high: `h-dvh`);
+ *   - below 1024 px: a sticky top bar (logo, sign out) that clears the status bar, and a bottom navigation fixed to the screen edge that clears the home
+ *     indicator. Up to 5 sections are all in the bar; with more, the first 4 and a "Khác" button that opens a bottom sheet with the rest.
+ * Tabs are plain buttons with aria-current; the page owns which tab is open.
  */
 export interface DashboardTab<Id extends string = string> {
     id: Id;
     label: string;
+    /** A shorter label for the bottom navigation, where a tab is about a fifth of a 360 px screen. */
+    shortLabel?: string;
     icon: LucideIcon;
 }
+
+/** The bottom bar holds this many buttons at most (a section each, or three sections and "Khác"). */
+export const BOTTOM_NAV_SLOTS = 5;
 
 interface DashboardShellProps<Id extends string> {
     portal: string;
@@ -30,11 +39,24 @@ interface DashboardShellProps<Id extends string> {
     children: ReactNode;
 }
 
+const bottomButton = 'flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-control px-1 text-[11px] focus-ring';
+
+const BottomNavIcon = ({ icon: Icon, active }: { icon: LucideIcon; active: boolean }) => (
+    <span className={cx('flex h-8 w-14 items-center justify-center rounded-pill', active && 'bg-ink text-cream')}>
+        <Icon className="size-5" aria-hidden="true" />
+    </span>
+);
+
 const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chips = [], userName, userSub, avatar, onLogout, children }: DashboardShellProps<Id>) => {
+    const [moreOpen, setMoreOpen] = useState(false);
     const active = tabs.find((tab) => tab.id === activeTab);
+    const overflow = tabs.length > BOTTOM_NAV_SLOTS;
+    const bottomTabs = overflow ? tabs.slice(0, BOTTOM_NAV_SLOTS - 1) : tabs;
+    const moreTabs = overflow ? tabs.slice(BOTTOM_NAV_SLOTS - 1) : [];
+    const moreActive = moreTabs.some((tab) => tab.id === activeTab);
 
     return (
-        <div className="flex min-h-screen flex-col bg-cream lg:h-screen lg:flex-row lg:overflow-hidden">
+        <div className="flex min-h-dvh flex-col bg-cream lg:h-dvh lg:flex-row lg:overflow-hidden">
             <SkipLink />
             <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
                 <div className="border-b border-line px-5 py-5">
@@ -65,19 +87,11 @@ const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chi
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
-                <header className="border-b border-line bg-surface">
-                    <div className="flex items-center justify-between gap-3 px-4 py-3 lg:hidden">
+                <header className="sticky top-0 z-30 border-b border-line bg-surface pt-safe lg:static">
+                    <div className="flex items-center justify-between gap-3 px-page py-3 lg:hidden">
                         <Logo textClassName="text-xl" />
                         <button type="button" onClick={onLogout} aria-label="Đăng xuất" className="flex size-11 items-center justify-center rounded-control text-danger hover:bg-danger-soft focus-ring"><LogOut className="size-5" aria-hidden="true" /></button>
                     </div>
-
-                    <nav aria-label={portal} className="flex gap-1 overflow-x-auto px-3 pb-3 lg:hidden">
-                        {tabs.map(({ id, label, icon: Icon }) => (
-                            <button key={id} type="button" aria-current={activeTab === id ? 'page' : undefined} onClick={() => onTab(id)} className={cx('flex min-h-11 shrink-0 items-center gap-2 rounded-control px-3.5 text-sm font-semibold focus-ring', activeTab === id ? 'bg-ink text-cream' : 'text-ink hover:bg-sunken')}>
-                                <Icon className="size-4" aria-hidden="true" />{label}
-                            </button>
-                        ))}
-                    </nav>
 
                     {/* The heading of the page on a phone, where the visible one below is hidden (UI-16: every page has an h1). */}
                     <h1 className="sr-only lg:hidden">{active?.label}</h1>
@@ -93,8 +107,47 @@ const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chi
                     </div>
                 </header>
 
-                <main id="main" className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
+                <main id="main" className="flex-1 overflow-y-auto p-4 sm:p-6">
+                    {children}
+                    {/* The room the fixed bottom navigation takes, so the last card is not under it. */}
+                    <div aria-hidden="true" className="h-[calc(4.5rem+env(safe-area-inset-bottom))] lg:hidden" />
+                </main>
             </div>
+
+            <nav aria-label={`${portal} (điện thoại)`} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-safe lg:hidden">
+                <ul className="grid auto-cols-fr grid-flow-col px-1 pt-1">
+                    {bottomTabs.map(({ id, label, shortLabel, icon }) => (
+                        <li key={id}>
+                            <button type="button" aria-current={activeTab === id ? 'page' : undefined} onClick={() => onTab(id)} className={cx(bottomButton, activeTab === id ? 'font-bold text-ink' : 'font-semibold text-muted')}>
+                                <BottomNavIcon icon={icon} active={activeTab === id} />
+                                <span className="w-full truncate text-center">{shortLabel ?? label}</span>
+                            </button>
+                        </li>
+                    ))}
+                    {overflow && (
+                        <li>
+                            <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)} className={cx(bottomButton, moreActive ? 'font-bold text-ink' : 'font-semibold text-muted')}>
+                                <BottomNavIcon icon={Ellipsis} active={moreActive} />
+                                Khác
+                            </button>
+                        </li>
+                    )}
+                </ul>
+            </nav>
+
+            {moreOpen && (
+                <Dialog variant="sheet" size="sm" title="Các mục khác" onClose={() => setMoreOpen(false)}>
+                    <ul className="space-y-1">
+                        {moreTabs.map(({ id, label, icon: Icon }) => (
+                            <li key={id}>
+                                <button type="button" aria-current={activeTab === id ? 'page' : undefined} onClick={() => { setMoreOpen(false); onTab(id); }} className={cx('flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-left text-[15px] font-semibold focus-ring', activeTab === id ? 'bg-ink text-cream' : 'text-ink hover:bg-sunken')}>
+                                    <Icon className="size-5" aria-hidden="true" />{label}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </Dialog>
+            )}
         </div>
     );
 };

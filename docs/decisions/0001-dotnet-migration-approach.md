@@ -55,4 +55,4 @@ talks to one URL (`/server/index.php`), and the Vite dev proxy can point it at a
 - The .NET code was compiled and run in that sandbox against MySqlConnector 2.4.0 and BCrypt.Net-Next 4.0.3 **built from their
   GitHub sources**; the first `dotnet restore` on a normal machine pulls the same versions from NuGet. Treat that restore as the
   first thing to confirm.
-- No OpenAPI document (Microsoft.AspNetCore.OpenApi is a NuGet package), no Dockerfile, no CI, no EF migrations, no refresh tokens.
+- No OpenAPI document (Microsoft.AspNetCore.OpenApi is a NuGet package; since MIG-02 the API builds one itself, ADR 0009), no Dockerfile, no CI, no EF migrations, no refresh tokens.

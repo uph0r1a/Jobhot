@@ -18,8 +18,3 @@ export const JobStatusChip = ({ status }: { status: JobStatus }) => {
     const config = JOB_STATUS[status] ?? JOB_STATUS.closed;
     return <Chip tone={config.tone}>{config.label}</Chip>;
 };
-
-// Stored category icons are emoji glyphs in the database (a migration to icon keys is a backend item).
-export const CATEGORY_ICONS = ['💻', '📣', '🎨', '💰', '🏥', '📚', '🏗️', '🚚', '👥', '💼', '📞', '🏛️', '🔬', '⚖️', '✈️', '🍽️', '📦', '🌿', '📐', '🎮', '📂', '🖥️', '📊', '🧬', '🏦'];
-
-export const DEFAULT_ICON = '📂';

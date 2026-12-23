@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drop and re-import the LOCAL scratch `jobhot` database from server/jobhot.sql (scripts/check-seed.sh imports and asserts it), then apply backend/db/*.sql.
+# Drop and re-import the LOCAL scratch `jobhot` database from backend/db/seed/jobhot.sql (scripts/check-seed.sh imports and asserts it), then apply backend/db/*.sql.
 # Use it before AND after any destructive probe (admin-delete-*, DELETE statements), and whenever a tool call errored
 # half-way (e.g. "output was not valid UTF-8") — the side effects of that command may already have happened.
 # Usage: bash scripts/reset-db.sh          LOCALHOST (unix socket) ONLY; never point this at shared/staging data.

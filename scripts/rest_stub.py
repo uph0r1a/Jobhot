@@ -16,5 +16,6 @@ def reply(path, jobs, categories=(), extra=None):
     if route.startswith("/jobs/") and route[6:].isdigit():
         return {"job": job_dto(jobs[0]), "relatedJobs": []}
     if route == "/categories":
-        return [{"id": n, "name": c["label"], "icon": c.get("icon"), "jobCount": c["count"]} for n, c in enumerate(categories, 1)]
+        items = [{"id": n, "name": c["label"], "icon": c.get("icon"), "jobCount": c["count"]} for n, c in enumerate(categories, 1)]
+        return {"items": items, "page": 1, "pageSize": 50, "total": len(items)}
     return None

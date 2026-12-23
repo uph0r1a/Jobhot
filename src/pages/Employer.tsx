@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ClipboardList, Users, Building2 } from 'lucide-react';
+import { LayoutDashboard, MessageSquare, ClipboardList, Users, Building2, CreditCard } from 'lucide-react';
 import DashboardShell, { type DashboardTab } from '../components/dashboard/DashboardShell';
 import OverviewTab from '../components/employer/OverviewTab';
 import JobsTab from '../components/employer/JobsTab';
@@ -13,12 +13,12 @@ import { useToast } from '../providers/AppProviders';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useRest } from '../hooks/useRest';
 import { rest } from '../lib/api';
-import { clearSession, patchSession, useSession } from '../lib/auth';
+import { patchSession, signOut, useSession } from '../lib/auth';
 import { cleanQuery, nfc } from '../lib/format';
 import type { EmployerSummary } from '../types/rest';
 import type { CompanyProfileDto } from '../types/rest';
 
-type TabId = 'overview' | 'jobs' | 'candidates' | 'company';
+type TabId = 'overview' | 'jobs' | 'candidates' | 'company' | 'billing';
 
 interface CompanyForm {
     name: string;
@@ -36,12 +36,15 @@ type FormControlEvent = ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLT
 const CATEGORIES = ['Công nghệ thông tin', 'Marketing / PR', 'Thiết kế', 'Kế toán / Kiểm toán', 'Kinh doanh / Bán hàng', 'Nhân sự', 'Dịch vụ khách hàng'];
 const COMPANY_SIZES = ['1-10 nhân viên', '10-50 nhân viên', '50-100 nhân viên', '100-500 nhân viên', 'Trên 500 nhân viên'];
 
-const TABS: DashboardTab<TabId>[] = [
+const TABS: DashboardTab<TabId | 'messages'>[] = [
     { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-    { id: 'jobs', label: 'Quản lý tin đăng', icon: ClipboardList },
-    { id: 'candidates', label: 'Quản lý ứng viên', icon: Users },
-    { id: 'company', label: 'Thông tin công ty', icon: Building2 },
+    { id: 'jobs', label: 'Quản lý tin đăng', shortLabel: 'Tin đăng', icon: ClipboardList },
+    { id: 'candidates', label: 'Quản lý ứng viên', shortLabel: 'Ứng viên', icon: Users },
+    { id: 'messages', label: 'Tin nhắn', icon: MessageSquare },
+    { id: 'company', label: 'Thông tin công ty', shortLabel: 'Công ty', icon: Building2 },
 ];
+
+if (import.meta.env.VITE_BILLING === 'true') TABS.push({ id: 'billing', label: 'Gói tuyển dụng', shortLabel: 'Gói', icon: CreditCard });
 
 const CompanyTab = ({ onCompanyNameChange }: { onCompanyNameChange: (name: string) => void }) => {
     const toast = useToast();
@@ -116,9 +119,10 @@ const Employer = () => {
     const summary = useRest<EmployerSummary>('/employer/summary', { v: version });
 
     const changed = () => setVersion((value) => value + 1);
-    const logout = () => { clearSession(); void navigate('/login'); };
+    const logout = () => { signOut(); void navigate('/login'); };
 
     const panels: Record<TabId, ReactElement> = {
+        billing: <a href="/billing">Gói tuyển dụng</a>,
         overview: <OverviewTab summary={summary.data} summaryError={summary.error && !summary.data ? summary.error : ''} onRetrySummary={summary.reload} onJobs={() => setTab('jobs')} onCandidates={() => setTab('candidates')} version={version} />,
         jobs: <JobsTab onChanged={changed} version={version} />,
         candidates: <CandidatesTab onChanged={changed} version={version} />,
@@ -128,7 +132,7 @@ const Employer = () => {
     const chips = summary.data ? [`${summary.data.activeJobs} tin đang tuyển`, `${summary.data.totalApplicants} ứng viên`] : [];
 
     return (
-        <DashboardShell portal="Nhà tuyển dụng" tabs={TABS} activeTab={tab} onTab={setTab} userName={company || session.name || 'Công ty của bạn'} userSub={session.email || 'Nhà tuyển dụng'} avatar={session.avatar} onLogout={logout} chips={chips}>
+        <DashboardShell portal="Nhà tuyển dụng" tabs={TABS} activeTab={tab} onTab={(id) => id === 'messages' ? void navigate('/messages') : id === 'billing' ? window.location.assign('/billing') : setTab(id)} userName={company || session.name || 'Công ty của bạn'} userSub={session.email || 'Nhà tuyển dụng'} avatar={session.avatar} onLogout={logout} chips={chips}>
             {panels[tab]}
         </DashboardShell>
     );

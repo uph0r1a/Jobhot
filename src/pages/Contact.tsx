@@ -80,7 +80,7 @@ const Contact = () => {
     };
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-12 md:pt-12">
+        <div className="mx-auto max-w-page px-page pb-16 pt-8 md:pt-12">
             <h1 className="text-4xl md:text-5xl">Liên hệ với chúng tôi</h1>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-muted">Có câu hỏi hoặc góp ý? Gửi cho chúng tôi, chúng tôi sẽ phản hồi trong vòng 24 giờ làm việc.</p>
 

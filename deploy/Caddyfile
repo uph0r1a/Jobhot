@@ -42,10 +42,24 @@
 #   frame-src google.com/maps/   the map on /contact (src/pages/Contact.tsx)
 # No 'unsafe-inline' and no 'unsafe-eval' anywhere. `?` means "only when the upstream did not set one", so the API's own policy on a CV download is kept.
 (csp) {
-	@csp_enforce expression `{env.CSP_REPORT_ONLY} == ''`
-	@csp_observe expression `{env.CSP_REPORT_ONLY} != ''`
-	header @csp_enforce ?Content-Security-Policy "{args[0]}"
-	header @csp_observe ?Content-Security-Policy-Report-Only "{args[0]}"
+	@csp_enforce_{args[1]} expression `{env.CSP_REPORT_ONLY} == ''`
+	@csp_observe_{args[1]} expression `{env.CSP_REPORT_ONLY} != ''`
+	header @csp_enforce_{args[1]} ?Content-Security-Policy "{args[0]}"
+	header @csp_observe_{args[1]} ?Content-Security-Policy-Report-Only "{args[0]}"
+}
+
+(site_headers) {
+	# {args[0]} is a suffix that keeps the named matchers of the csp snippet unique where it is imported twice (the site block and handle_errors).
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()"
+		Cross-Origin-Opener-Policy same-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	import csp "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' {$CSP_CONNECT_SRC:}; frame-src https://www.google.com/maps/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'" {args[0]}
 }
 
 {$SITE_ADDRESS::80} {
@@ -75,16 +89,9 @@
 		}
 	}
 
-	header {
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()"
-		Cross-Origin-Opener-Policy same-origin
-		X-Frame-Options DENY
-		-Server
-	}
-
-	import csp "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' {$CSP_CONNECT_SRC:}; frame-src https://www.google.com/maps/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'"
+	# The security headers and the CSP, in a snippet because handle_errors is a separate route and does not inherit them: the 404 page is the app shell and needs the
+	# same policy as every other page (found by scripts/csp-browser-check.py, GO-09).
+	import site_headers main
 
 	# HSTS (DEP-11): off until HSTS_VALUE is set, and only sent on https responses. Turn it on in steps, see docs/domain-dns-tls-mail.md.
 	@hsts expression `{env.HSTS_VALUE} != '' && {http.request.scheme} == 'https'`
@@ -157,7 +164,7 @@
 	handle {
 		root * {$WEB_ROOT:/srv}
 		header Cache-Control "public, max-age=0, must-revalidate"
-		@client path_regexp ^(?:/|/(?:jobs|companies|contact|about|privacy|terms|saved|applications|account|login|register|forgot-password|employer|admin|dashboard|home)/?|/jobs/[^/]+/?)$
+		@client path_regexp ^(?:/|/(?:jobs|companies|contact|about|privacy|terms|saved|applications|messages|account|login|register|forgot-password|employer|admin|dashboard|home)/?|/jobs/[^/]+/?)$
 		rewrite @client /index.html
 		file_server
 	}
@@ -170,6 +177,7 @@
 			not path /api/* /assets/* /server/*
 		}
 		handle @page {
+			import site_headers error
 			root * {$WEB_ROOT:/srv}
 			header Cache-Control "public, max-age=0, must-revalidate"
 			rewrite * /404.html

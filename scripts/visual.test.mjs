@@ -81,6 +81,15 @@ describe('component gallery and baselines (UI-18)', () => {
         expect(ci).toMatch(/visual-check\.py\n\s+env:\n\s+REQUIRE_BROWSER: '1'/);
     });
 
+    it('photographs the gallery at a path where src/gallery/main.tsx renders the component gallery, not the Ember design review (UI-18)', () => {
+        const path = script.match(/^GALLERY_PATH = "([^"]+)"/m)?.[1] ?? '';
+        expect(path).toMatch(/^\/[a-z]/);
+        const main = read('src/gallery/main.tsx');
+        expect(main).toContain("location.pathname === '/' ? <Ember />");
+        expect(script).toContain('{GALLERY_PATH}?modal=');
+        expect(script).not.toMatch(/PORT\}\/\?modal|PORT\}\/"/);
+    });
+
     const python = spawnSync('python3', ['-c', 'import PIL'], { stdio: 'ignore' }).status === 0;
     it.skipIf(!python)('the comparison sees a moved border and a filled area, and ignores 1-level noise (--selftest)', () => {
         const run = spawnSync('python3', ['-I', 'scripts/visual-check.py', '--selftest'], { encoding: 'utf8' });

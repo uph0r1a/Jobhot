@@ -159,7 +159,12 @@ def main():
     def screens(page, route, tab=None):
         page.goto(f"{base}{route}", wait_until="networkidle")
         if tab:
-            page.get_by_role("button", name=tab, exact=True).locator("visible=true").first.click()
+            target = page.get_by_role("button", name=tab, exact=True).locator("visible=true")
+            if target.count() == 0:  # on a phone the bottom bar keeps four sections and puts the rest behind "Khác" (more)
+                page.get_by_role("button", name="Khác", exact=True).locator("visible=true").first.click()
+                page.wait_for_timeout(300)
+                target = page.get_by_role("button", name=tab, exact=True).locator("visible=true")
+            target.first.click()
             page.wait_for_selector("p.reading", timeout=5000)
         page.wait_for_selector("p.reading", timeout=5000)
         page.wait_for_timeout(300)
@@ -179,7 +184,7 @@ def main():
                     context = browser.new_context(viewport=viewport, locale="vi-VN", reduced_motion="reduce")
                     context.add_init_script("localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));")  # UI-14
                     if admin:
-                        context.add_init_script("localStorage.setItem('token','t'); localStorage.setItem('role','admin'); localStorage.setItem('name','Quản trị');")
+                        context.add_init_script("localStorage.setItem('signedIn', '1'); const __me = {id: 1, name: 'Quản trị', email: 'admin@example.com', role: 'admin', industry: null, company: null, avatar: null}; const __fetch = window.fetch.bind(window); window.fetch = (input, init) => String(input instanceof Request ? input.url : input).split('?')[0].endsWith('/api/v1/me') ? Promise.resolve(new Response(JSON.stringify(__me), {status: 200, headers: {'Content-Type': 'application/json'}})) : __fetch(input, init);")
                     page = context.new_page()
                     try:
                         screens(page, route, tab)

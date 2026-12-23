@@ -1,0 +1,172 @@
+{
+  "name": "admin-users-after",
+  "action": "admin-get-users",
+  "request": {
+    "method": "GET",
+    "query": {},
+    "body": null,
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "users": [
+          {
+            "id": 16,
+            "full_name": "Nhà Tuyển Dụng Mới",
+            "email": "ntd-moi@example.com",
+            "role": "employer",
+            "status": "active",
+            "company": "Công ty Mới",
+            "position": null,
+            "created_at": "<now>"
+          },
+          {
+            "id": 17,
+            "full_name": "Muốn Làm Admin",
+            "email": "admin-gia@example.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": null,
+            "created_at": "<now>"
+          },
+          {
+            "id": 11,
+            "full_name": "Vũ Thị Phương",
+            "email": "phuong@email.com",
+            "role": "user",
+            "status": "suspended",
+            "company": null,
+            "position": "Senior UX Designer",
+            "created_at": "2026-05-08 15:20:00"
+          },
+          {
+            "id": 10,
+            "full_name": "Hoàng Văn Em",
+            "email": "em@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": "UI/UX Designer",
+            "created_at": "2026-05-07 14:10:00"
+          },
+          {
+            "id": 13,
+            "full_name": "Nguyễn Minh Huy",
+            "email": "huy2@email.com",
+            "role": "employer",
+            "status": "active",
+            "company": "MOMO",
+            "position": null,
+            "created_at": "2026-05-06 10:00:00"
+          },
+          {
+            "id": 5,
+            "full_name": "Hoàng E",
+            "email": "e@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": null,
+            "created_at": "2026-05-05 14:20:00"
+          },
+          {
+            "id": 8,
+            "full_name": "Lê Minh Dũng",
+            "email": "dung@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": "Backend Developer",
+            "created_at": "2026-05-05 12:30:00"
+          },
+          {
+            "id": 14,
+            "full_name": "Trương Văn Kiên",
+            "email": "kien@email.com",
+            "role": "employer",
+            "status": "active",
+            "company": "Samsung Vina",
+            "position": null,
+            "created_at": "2026-05-05 11:15:00"
+          },
+          {
+            "id": 7,
+            "full_name": "Trần Văn Cường",
+            "email": "cuong@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": "Full Stack Developer",
+            "created_at": "2026-05-04 11:00:00"
+          },
+          {
+            "id": 12,
+            "full_name": "Phạm Thị D",
+            "email": "d@email.com",
+            "role": "employer",
+            "status": "suspended",
+            "company": "Admicro",
+            "position": null,
+            "created_at": "2026-05-04 09:30:00"
+          },
+          {
+            "id": 9,
+            "full_name": "Phạm Thị Hoa",
+            "email": "hoa@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": "Digital Marketing Specialist",
+            "created_at": "2026-05-03 13:45:00"
+          },
+          {
+            "id": 6,
+            "full_name": "Nguyễn Thị Bình",
+            "email": "binh@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": "Frontend Developer",
+            "created_at": "2026-05-03 10:00:00"
+          },
+          {
+            "id": 3,
+            "full_name": "Lê Văn C",
+            "email": "c@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": null,
+            "created_at": "2026-05-03 09:15:00"
+          },
+          {
+            "id": 4,
+            "full_name": "Trần Thị B",
+            "email": "b@email.com",
+            "role": "employer",
+            "status": "active",
+            "company": "FPT Software",
+            "position": null,
+            "created_at": "2026-05-02 08:00:00"
+          },
+          {
+            "id": 2,
+            "full_name": "Nguyễn Văn A",
+            "email": "a@email.com",
+            "role": "user",
+            "status": "active",
+            "company": null,
+            "position": "Designer",
+            "created_at": "2026-05-01 08:30:00"
+          }
+        ]
+      }
+    }
+  }
+}

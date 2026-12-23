@@ -67,7 +67,7 @@ describe('deploy/Caddyfile', () => {
         expect(c).not.toMatch(/handle \/health\*?\s*\{\s*reverse_proxy/);
     });
     it('the access log is JSON on stdout, with addresses masked and every header dropped', () => {
-        const l = c.slice(at('	log {'), at('	import csp'));
+        const l = c.slice(at('	log {'), at('	import site_headers main'));
         for (const needle of ['output stdout', 'wrap json', 'request>remote_ip ip_mask', 'ipv4 24', 'ipv6 56', 'request>client_ip ip_mask', 'request>headers delete', 'resp_headers delete'])
             expect(l, needle).toContain(needle);
     });

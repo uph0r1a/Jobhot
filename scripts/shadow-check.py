@@ -127,7 +127,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     failures, report = [], []
     base = f"http://127.0.0.1:{PORT}"
-    session = {"token": "t", "role": "user", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"}
+    session = {"role": "user", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"}
 
     with sync_playwright() as p:
         try:
@@ -137,7 +137,7 @@ def main():
         for theme in ("light", "dark"):
             context = browser.new_context(viewport={"width": 1280, "height": 800}, color_scheme=theme, locale="vi-VN")
             context.add_init_script("localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));")  # UI-14
-            context.add_init_script("for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v);" % json.dumps(session))
+            context.add_init_script("localStorage.setItem('signedIn', '1'); localStorage.setItem('rememberMe', 'true'); const __me = %s; const __fetch = window.fetch.bind(window); window.fetch = (input, init) => String(input instanceof Request ? input.url : input).split('?')[0].endsWith('/api/v1/me') ? Promise.resolve(new Response(JSON.stringify(__me), {status: 200, headers: {'Content-Type': 'application/json'}})) : __fetch(input, init);" % json.dumps({"id": 1, "name": session["name"], "email": session["email"], "role": session["role"], "industry": None, "company": None, "avatar": None}))
             page = context.new_page()
 
             page.goto(base + "/", wait_until="networkidle")

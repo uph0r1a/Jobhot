@@ -51,8 +51,9 @@ check "the 31st sign-in POST is answered 429 by the proxy (got: ${codes[30]})" t
 check "the 429 carries a Retry-After header" bash -c "curl -si -X POST '$BASE/api/v1/auth/login' | grep -qi '^retry-after:'"
 check "other routes are not limited (GET /api/v1/jobs is not 429)" test "$(code_of "$BASE/api/v1/jobs")" != 429
 check "the SPA route still answers (GET / is not 429)" test "$(code_of "$BASE/")" != 429
-# The per-request "dial tcp ... refused" errors (logger http.log.error) are expected here: the upstream is closed on purpose.
-check "the log shows no start-up or configuration error" bash -c "! docker logs '$RUN' 2>&1 | grep '\"level\":\"error\"' | grep -v '\"logger\":\"http.log.error\"' | grep -q ."
+# The per-request "dial tcp ... refused" errors (logger http.log.error, or http.handlers.reverse_proxy) are expected here: the upstream is closed on purpose.
+# Any other error-level line, including a refused one that is not about the closed upstream port 9, still fails the check.
+check "the log shows no start-up or configuration error" bash -c "! docker logs '$RUN' 2>&1 | grep '\"level\":\"error\"' | grep -v '\"logger\":\"http.log.error\"' | grep -v 'dial tcp 127.0.0.1:9: connect: connection refused' | grep -q ."
 check "the log does not mention an unrecognized directive" bash -c "! docker logs '$RUN' 2>&1 | grep -qi 'unrecognized directive'"
 
 if [[ "$failures" -gt 0 ]]; then echo "$failures check(s) failed"; docker logs "$RUN" 2>&1 | tail -30 >&2; exit 1; fi

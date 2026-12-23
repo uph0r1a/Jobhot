@@ -1,0 +1,21 @@
+{
+  "name": "admin-delete-user",
+  "action": "admin-delete-user",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "id": 15
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đã xóa người dùng.",
+      "data": []
+    }
+  }
+}

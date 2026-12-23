@@ -1,0 +1,23 @@
+{
+  "name": "register-duplicate-email",
+  "action": "register",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "fullName": "Trùng",
+      "email": "binh@email.com",
+      "password": "matkhau-moi-123"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "success": false,
+      "message": "Email này đã được sử dụng.",
+      "data": []
+    }
+  }
+}

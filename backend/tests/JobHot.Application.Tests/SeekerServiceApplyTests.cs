@@ -92,6 +92,8 @@ public sealed class SeekerServiceApplyTests
         }
 
         public Task<IReadOnlyList<AppliedJob>> ListForUserAsync(int userId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<PagedResult<AppliedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
     }
 
     internal sealed class ActiveJobs(int activeId) : IJobRepository
@@ -118,5 +120,7 @@ public sealed class SeekerServiceApplyTests
         public Task RemoveAsync(int userId, int jobId, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<SavedJob>> ListAsync(int userId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
     }
 }

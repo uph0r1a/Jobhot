@@ -224,6 +224,18 @@ internal sealed class EfAdminRepository(JobHotDbContext db) : IAdminRepository
             .Select(c => new AdminCategory(c.Id, c.Name, c.Icon, c.CreatedAt, c.Jobs.Count(j => j.DeletedAt == null)))
             .ToListAsync(ct);
 
+    public async Task<PagedResult<AdminCategory>> ListCategoriesPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var total = await db.Categories.CountAsync(ct);
+        var items = await db.Categories.AsNoTracking()
+            .OrderBy(c => c.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(c => new AdminCategory(c.Id, c.Name, c.Icon, c.CreatedAt, c.Jobs.Count(j => j.DeletedAt == null)))
+            .ToListAsync(ct);
+
+        return new PagedResult<AdminCategory>(items, total);
+    }
+
     public async Task<int?> AddCategoryAsync(string name, string icon, CancellationToken ct)
     {
         if (await db.Categories.AnyAsync(c => c.Name == name, ct)) return null;

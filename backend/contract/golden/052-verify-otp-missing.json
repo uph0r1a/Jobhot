@@ -1,0 +1,22 @@
+{
+  "name": "verify-otp-missing",
+  "action": "verify-otp",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "email": "binh@email.com",
+      "otp": ""
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Thiếu thông tin.",
+      "data": []
+    }
+  }
+}

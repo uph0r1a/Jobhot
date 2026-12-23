@@ -1,0 +1,21 @@
+{
+  "name": "update-profile-no-name",
+  "action": "update-profile",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "name": ""
+    },
+    "rawBody": null,
+    "as": "seeker2"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Họ và tên không được để trống.",
+      "data": []
+    }
+  }
+}

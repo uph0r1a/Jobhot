@@ -10,11 +10,11 @@ interface PublicRouteProps {
 }
 
 const PublicRoute = ({ children, landingMode = false }: PublicRouteProps) => {
-    const { token, role, rememberMe } = useSession();
+    const { isLoggedIn, role, rememberMe } = useSession();
     const { pathname, state } = useLocation();
 
     const isAuthPage = AUTH_PAGES.includes(pathname);
-    const shouldRedirect = (landingMode && token && rememberMe) || (isAuthPage && token);
+    const shouldRedirect = (landingMode && isLoggedIn && rememberMe) || (isAuthPage && isLoggedIn);
 
     if (!shouldRedirect) return children;
 

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace JobHot.Infrastructure.Persistence;
 
 /// <summary>
-/// Maps the MariaDB schema: the legacy tables from <c>server/jobhot.sql</c> plus the forward-only patches in <c>backend/db/*.sql</c>
+/// Maps the MariaDB schema: the legacy tables from <c>backend/db/seed/jobhot.sql</c> plus the forward-only patches in <c>backend/db/*.sql</c>
 /// (MIG-03: <c>004_schema_redesign.sql</c>). <c>backend/tests/schema_check.py</c> checks every property below against the real columns.
 /// EF migrations replace the patches once <c>dotnet ef</c> can run (ADR 0008).
 /// </summary>
@@ -18,6 +18,7 @@ internal sealed class JobHotDbContext(DbContextOptions<JobHotDbContext> options)
     public DbSet<CategoryEntity> Categories => Set<CategoryEntity>();
     public DbSet<JobEntity> Jobs => Set<JobEntity>();
     public DbSet<ApplicationEntity> Applications => Set<ApplicationEntity>();
+    public DbSet<MessageEntity> Messages => Set<MessageEntity>();
     public DbSet<SavedJobEntity> SavedJobs => Set<SavedJobEntity>();
     public DbSet<ContactMessageEntity> ContactMessages => Set<ContactMessageEntity>();
     public DbSet<SiteRatingEntity> SiteRatings => Set<SiteRatingEntity>();
@@ -71,6 +72,12 @@ internal sealed class JobHotDbContext(DbContextOptions<JobHotDbContext> options)
             e.Property(x => x.Status).HasConversion(new ValueConverter<JobStatus, string>(v => v.ToDb(), v => DbEnum.ParseJobStatus(v)));
             e.HasOne(x => x.Employer).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.SetNull);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("utc_timestamp()");
+        });
+
+        modelBuilder.Entity<MessageEntity>(e =>
+        {
+            e.ToTable("application_messages");
+            e.HasKey(x => x.Id);
         });
 
         modelBuilder.Entity<ApplicationEntity>(e =>

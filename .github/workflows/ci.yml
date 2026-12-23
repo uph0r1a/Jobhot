@@ -101,7 +101,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # UI-18: builds gallery.html (a second Vite entry, never part of the production build) and compares 68 photos with tests/visual/baselines. Playwright is pinned to the
+      # UI-18: builds gallery.html (a second Vite entry, never part of the production build) and compares 80 photos with tests/visual/baselines. Playwright is pinned to the
       # version that took the baselines: another Chromium can anti-alias text differently (docs/visual-regression.md says what to do when this job is red for that reason).
       - run: npm run build:gallery
       - run: pip install playwright==1.63.0 pillow && playwright install --with-deps chromium
@@ -201,7 +201,19 @@ jobs:
         run: |
           dotnet list backend/JobHot.slnx package --vulnerable --include-transitive 2>&1 | tee /tmp/vuln.txt
           if grep -q "has the following vulnerable packages" /tmp/vuln.txt; then echo "vulnerable packages found: fix them or write the exception into docs/security-review.md"; exit 1; fi
+      # A scratch MariaDB for the database-backed cases (MIG-10, NEW-197): reset-db.sh imports the seed and every backend/db patch over the local socket, then a
+      # TCP user lets the tests connect. JOBHOT_REQUIRE_TEST_DB makes the fixture throw when the variable is missing, so those cases cannot pass by doing nothing.
+      - name: Scratch MariaDB
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mariadb-server
+          sudo systemctl start mariadb
+          sudo bash scripts/reset-db.sh
+          sudo mariadb -e "CREATE USER 'jobhot_test'@'127.0.0.1' IDENTIFIED BY 'ci-throwaway'; GRANT ALL PRIVILEGES ON jobhot.* TO 'jobhot_test'@'127.0.0.1'; FLUSH PRIVILEGES"
       - run: dotnet test backend/JobHot.slnx -c Release --no-build
+        env:
+          JOBHOT_TEST_DB: Server=127.0.0.1;Port=3306;Database=jobhot;User ID=jobhot_test;Password=ci-throwaway;CharSet=utf8mb4
+          JOBHOT_REQUIRE_TEST_DB: '1'
       # The real HTTP layer (routing, auth, rate limiting, legacy adapter) + Application services on in-memory repositories,
       # driven over HTTP by a Python script. Needs no database; the EF repositories are not covered by it.
       - run: bash backend/tests/run-e2e.sh
@@ -256,11 +268,24 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
-      # Imports the committed server/jobhot.sql the way a fresh clone does and fails on a rejected statement, a wrong row count,
+      # Imports the committed backend/db/seed/jobhot.sql the way a fresh clone does and fails on a rejected statement, a wrong row count,
       # double-encoded Vietnamese or shifted columns (NEW-97, NEW-98, NEW-110). Drops `jobhot` on the service container only.
       - run: bash scripts/check-seed.sh
         env:
           MARIADB_ARGS: -h127.0.0.1 -P3306 -uroot -pci-throwaway
+      # MIG-01: the frozen PHP contract. Replays the 130 recorded answers (backend/contract/golden/) against the real PHP on this seed.
+      - run: sudo apt-get install -y -qq php-cli php-mysql
+      - run: bash scripts/check-golden.sh
+        env:
+          MARIADB_ARGS: -h127.0.0.1 -P3306 -uroot -pci-throwaway
+          JOBHOT_DB_HOST: 127.0.0.1
+          JOBHOT_DB_USER: root
+          JOBHOT_DB_PASS: ci-throwaway
+      # MIG-04: the one-off legacy import on this scratch server (demo seed + a fixture of awkward rows; drops only jobhot_import_check*).
+      - run: bash scripts/check-import.sh
+        env:
+          IMPORT_CHECK_CLI: mariadb -h127.0.0.1 -P3306 -uroot -pci-throwaway
+          REQUIRE_MARIADB: '1'
       # Backup then restore on the same scratch server (DEP-09, DEP-07): unsafe restores are refused, the real one gives back a byte-identical database.
       - run: bash scripts/check-backup.sh
         env:
@@ -335,6 +360,12 @@ jobs:
         env:
           REQUIRE_BROWSER: '1'
           RESP_JSON: responsive.json
+      - run: python3 scripts/frames-check.py --selftest
+        env:
+          REQUIRE_BROWSER: '1'
+      - run: python3 scripts/frames-check.py
+        env:
+          REQUIRE_BROWSER: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

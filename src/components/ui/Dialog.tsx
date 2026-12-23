@@ -76,7 +76,7 @@ const Dialog = ({ open = true, onClose, title, description, size = 'md', variant
                         </button>
                     )}
                 </div>
-                <div className="overflow-y-auto px-6 pb-6 pt-2">{children}</div>
+                <div className="overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">{children}</div>
             </div>
         </dialog>
     );

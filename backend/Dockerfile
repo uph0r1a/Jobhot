@@ -18,10 +18,11 @@
 #     carries icu-libs and tzdata. wget (busybox) is what the HEALTHCHECK uses.
 # The base images are pinned to exact versions (a tag moves only when you change it here, so a rebuild cannot silently change the runtime); bump them deliberately
 # and rebuild to take .NET security patches (NEW-84 covers who watches for them).
-# NOT BUILT in the sandbox that wrote it (no Docker daemon, no .NET SDK, mcr.microsoft.com unreachable, so the tags below were not looked up):
+# Tags (DEP-20): Microsoft publishes fixed runtime tags only with the Alpine version in them (`10.0.0-alpine3.22`); `10.0.0-alpine` is not one of them, and that was the
+# likely first build failure (a public Dockerfile uses sdk:10.0.100-alpine3.22 with aspnet:10.0.0-alpine3.22; the MCR tag list shows 10.0-alpine and 10.0.301-alpine3.23). Not built here (no Docker daemon, no .NET SDK):
 # scripts/smoke-api-image.sh builds it, starts it against a real MariaDB and checks it, and CI runs that (job `api-image`).
 ARG DOTNET_SDK_TAG=10.0.100
-ARG DOTNET_RUNTIME_TAG=10.0.0-alpine
+ARG DOTNET_RUNTIME_TAG=10.0.0-alpine3.22
 
 # ---- build: restore (cached while the project files do not change), then publish ----
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_TAG} AS build

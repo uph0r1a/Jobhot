@@ -1,0 +1,19 @@
+{
+  "name": "invalid-json-body",
+  "action": "login",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": null,
+    "rawBody": "{khong-phai-json",
+    "as": null
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Body JSON không hợp lệ.",
+      "data": []
+    }
+  }
+}

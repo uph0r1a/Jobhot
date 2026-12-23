@@ -2,6 +2,7 @@ import { copyFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { loadEnv, type Plugin } from 'vite'
+import { resolveDevApiTarget } from './vite.dev-proxy'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -44,17 +45,19 @@ const notFoundShell = (): Plugin => {
     name: 'jobhot-404-shell',
     apply: 'build',
     configResolved(config) { outDir = config.build.outDir },
-    closeBundle() {
+    // writeBundle, not closeBundle: closeBundle also runs after a FAILED build, where there is no index.html yet, and its ENOENT then hides the real error (the first line of the output is what a person reads in CI).
+    writeBundle() {
       copyFileSync(resolve(outDir, 'index.html'), resolve(outDir, '404.html'))
     },
   }
 }
 
-// Dev proxy (src/lib/api.ts): `/api/v1/...` on the SPA's own origin, forwarded to the ASP.NET Core API (JOBHOT_API, default :8082).
-// For a deployed build on another origin set VITE_API_BASE instead (see .env.example); the proxy is dev-only.
-export default defineConfig(({ mode }) => {
+// Dev proxy (src/lib/api.ts): `/api/v1/...` on the SPA's own origin, forwarded to the ASP.NET Core API. MIG-07: VITE_API_URL chooses which one (the local API on :8082
+// by default, or a staging API); vite.dev-proxy.ts explains the rules. For a deployed build on another origin set VITE_API_BASE instead (see .env.example); the proxy is dev-only.
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const target = process.env['JOBHOT_API'] ?? env['JOBHOT_API'] ?? 'http://127.0.0.1:8082'
+  const { target, via } = resolveDevApiTarget(process.env, env)
+  if (command === 'serve') console.info(`[jobhot] dev proxy: /api -> ${target} (${via})`)
 
   return {
     plugins: [react(), tailwindcss(), fontPreload(), notFoundShell()],
@@ -81,6 +84,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
+        ...(env['VITE_BILLING'] === 'true' ? { '^/(billing|_next/|api/(billing|featured|webhook)|plan[012]\\.webp)': { target: env['BILLING_SERVER'] || 'http://127.0.0.1:3000', changeOrigin: true } } : {}),
         '/api': { target, changeOrigin: true },
       },
     },

@@ -12,12 +12,13 @@ const PRIVACY_DATA = [
     },
     { title: 'Hồ sơ nhà tuyển dụng', body: 'Tên công ty, quy mô, ngành và website, cùng các tin tuyển dụng bạn đăng.' },
     { title: 'Ứng tuyển và việc đã lưu', body: 'Các đơn bạn đã nộp (kèm trạng thái) và danh sách việc làm bạn đã lưu.' },
+    { title: 'Tin nhắn ứng tuyển', body: 'Nội dung, người gửi, thời gian gửi và trạng thái đã đọc được lưu theo đơn ứng tuyển để ứng viên và nhà tuyển dụng trao đổi với nhau.' },
     { title: 'Liên hệ và đánh giá', body: 'Nội dung bạn gửi qua biểu mẫu liên hệ (tên, email, tin nhắn) hoặc đánh giá trang (điểm, nhận xét), kèm địa chỉ IP lúc gửi để chống lạm dụng.' },
     { title: 'Đặt lại mật khẩu', body: 'Email, mã xác nhận (chỉ lưu dạng băm) và số lần thử.' },
     { title: 'Nhật ký quản trị', body: 'Các thao tác quản trị trên tài khoản và tin đăng, để kiểm soát và truy vết.' },
     {
         title: 'Bộ nhớ trình duyệt',
-        body: 'Phiên đăng nhập và một số thông tin hiển thị (tên, email, vai trò, ảnh, ngành, công ty, lựa chọn "ghi nhớ đăng nhập") được lưu trong localStorage của trình duyệt. JobHot không dùng cookie quảng cáo và không có công cụ phân tích bên thứ ba.',
+        body: 'Phiên đăng nhập nằm trong một cookie HttpOnly do máy chủ JobHot đặt; trang web không đọc được cookie này, và nó chỉ dùng để đăng nhập, không phải cookie quảng cáo. Trong localStorage trình duyệt chỉ giữ hai dấu hiệu không nhạy cảm: lựa chọn "ghi nhớ đăng nhập" và việc bạn đã đăng nhập. Tên, email, vai trò và ảnh chỉ nằm trong bộ nhớ của trang và được lấy lại từ máy chủ mỗi khi bạn mở trang. JobHot không dùng cookie quảng cáo và không có công cụ phân tích bên thứ ba.',
     },
     {
         title: 'Báo cáo lỗi trình duyệt (tuỳ chọn)',
@@ -36,7 +37,7 @@ const Privacy = () => {
     useDocumentTitle('Chính sách quyền riêng tư');
 
     return (
-        <article className="mx-auto max-w-[760px] px-4 pb-20 pt-10 md:pt-14">
+        <article className="mx-auto max-w-reading px-4 pb-20 pt-10 md:pt-14">
             <h1 className="text-4xl md:text-5xl">Chính sách quyền riêng tư</h1>
             <p className="mt-2 text-sm text-muted">
                 Phiên bản ngày {LEGAL_DATE}. Chính sách này áp dụng cho dữ liệu cá nhân xử lý theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
@@ -82,6 +83,7 @@ const Privacy = () => {
             </Section>
 
             <Section title="5. Thời gian lưu trữ">
+                <p>Tin nhắn ứng tuyển được lưu cùng đơn và bị xóa khi đơn hoặc tài khoản của một trong hai bên bị xóa vĩnh viễn. Rút đơn sẽ ẩn cuộc trò chuyện nhưng không xóa tin nhắn.</p>
                 <p>
                     Dữ liệu tài khoản và hồ sơ được lưu đến khi bạn yêu cầu xóa. Địa chỉ IP gắn với tin nhắn liên hệ và đánh giá được xóa sau 12 tháng (nội dung tin nhắn hoặc đánh giá vẫn giữ). Yêu
                     cầu đặt lại mật khẩu được xóa sau 30 ngày. Bằng chứng bạn đã đồng ý (phiên bản văn bản và thời điểm) được giữ cùng tài khoản. Bản sao lưu cơ sở dữ liệu có thể còn chứa dữ liệu đã

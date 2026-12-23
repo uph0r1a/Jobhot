@@ -56,7 +56,7 @@ const SystemPage = ({ code, title, children, actions, standalone = false, noinde
     return (
         <div className={cx('flex min-h-svh flex-col bg-cream')}>
             <SkipLink />
-            <header className="mx-auto w-full max-w-[1200px] px-4 pt-6 md:px-12">
+            <header className="mx-auto w-full max-w-page px-page pt-6">
                 <Logo />
             </header>
             <main id="main" className="flex flex-1 items-center">

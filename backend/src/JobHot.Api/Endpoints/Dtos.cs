@@ -68,9 +68,10 @@ public sealed record UserDto(int Id, string Name, string Email, string Role, str
         new(user.Id, user.Name, user.Email, user.Role.ToDb(), user.Industry, user.Company, user.Avatar);
 }
 
-public sealed record LoginRequest(string? Email, string? Password);
+public sealed record LoginRequest(string? Email, string? Password, bool? RememberMe = null);
 
-public sealed record LoginResponse(string AccessToken, string TokenType, int ExpiresIn, UserDto User);
+/// <summary>For a browser client (<c>X-JobHot-Client: web</c>) <c>AccessToken</c> is null and <c>TokenType</c> is "Cookie": the ticket went into the HttpOnly session cookie (SEC-10).</summary>
+public sealed record LoginResponse(string? AccessToken, string TokenType, int ExpiresIn, UserDto User);
 
 public sealed record RegisterResponse(string Role);
 

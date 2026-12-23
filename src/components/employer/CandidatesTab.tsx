@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Users } from 'lucide-react';
 import { PageHead } from '../dashboard/kit';
@@ -117,6 +118,11 @@ const CandidatesTab = ({ onChanged, version }: CandidatesTabProps) => {
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="text-[15px] font-bold">{candidate.fullName}</span>
                                             <CandidateStatusChip status={candidate.status} />
+                                            {candidate.status !== 'withdrawn' && (
+                                                <Link className="text-sm font-semibold text-ember-deep focus-ring" to={`/messages?application=${candidate.applicationId}`}>
+                                                    Nhắn tin
+                                                </Link>
+                                            )}
                                         </div>
                                         <p className="mt-0.5 text-[13px] text-muted">
                                             {candidate.position || 'Chưa cập nhật vị trí'}

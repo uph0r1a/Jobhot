@@ -42,6 +42,9 @@ public interface IJobRepository
 public interface ICategoryRepository
 {
     Task<IReadOnlyList<CategoryWithCount>> ListWithActiveCountsAsync(CancellationToken ct);
+
+    /// <summary>One page of the same list, by name (then id), with the total number of categories (API-01).</summary>
+    Task<PagedResult<CategoryWithCount>> ListPageAsync(int page, int pageSize, CancellationToken ct);
 }
 
 public interface IUserRepository
@@ -108,6 +111,9 @@ public interface ISavedJobRepository
     Task RemoveAsync(int userId, int jobId, CancellationToken ct);
 
     Task<IReadOnlyList<SavedJob>> ListAsync(int userId, CancellationToken ct);
+
+    /// <summary>One page of the person's saved jobs, newest first, with the total (API-01).</summary>
+    Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct);
 }
 
 public interface IApplicationRepository
@@ -118,6 +124,9 @@ public interface IApplicationRepository
     Task<bool> TryCreateAsync(int userId, int jobId, CancellationToken ct);
 
     Task<IReadOnlyList<AppliedJob>> ListForUserAsync(int userId, CancellationToken ct);
+
+    /// <summary>One page of the person's applications, newest first, with the total (API-01).</summary>
+    Task<PagedResult<AppliedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct);
 }
 
 public interface IPasswordService
@@ -269,6 +278,9 @@ public interface IAdminRepository
     Task<AdminOutcome> DeleteJobAsync(int id, CancellationToken ct);
 
     Task<IReadOnlyList<AdminCategory>> ListCategoriesAsync(CancellationToken ct);
+
+    /// <summary>One page of the same list, by id, with the total number of categories (API-01).</summary>
+    Task<PagedResult<AdminCategory>> ListCategoriesPageAsync(int page, int pageSize, CancellationToken ct);
 
     /// <summary>The new id, or <c>null</c> when the name is already taken.</summary>
     Task<int?> AddCategoryAsync(string name, string icon, CancellationToken ct);

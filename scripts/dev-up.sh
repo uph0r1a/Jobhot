@@ -12,7 +12,7 @@ MDB=(mariadb -uroot --default-character-set=utf8mb4)
 count() { "${MDB[@]}" -N -e "select count(*) from jobhot.$1" 2>/dev/null || echo 0; }
 if [[ "${1:-}" == "--reset" ]]; then "${MDB[@]}" -e "DROP DATABASE IF EXISTS jobhot"; fi
 if [[ "$(count jobs)" == "0" ]]; then
-  echo ">> importing seed (scripts/check-seed.sh: drops jobhot, imports server/jobhot.sql, asserts counts + Vietnamese)"
+  echo ">> importing seed (scripts/check-seed.sh: drops jobhot, imports backend/db/seed/jobhot.sql, asserts counts + Vietnamese)"
   bash scripts/check-seed.sh
 fi
 J=$(count jobs); A=$(count applications); U=$(count users)

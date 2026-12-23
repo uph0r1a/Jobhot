@@ -78,8 +78,8 @@ export const scanCss = (css, name = 'css') => {
     return problems;
 };
 
-// Host names that appear in the production bundle as text but are never fetched by the app: XML namespaces, links inside React's and the router's error messages.
-export const TEXT_ONLY_HOSTS = new Set(['www.w3.org', 'localhost', 'reactjs.org', 'react.dev', 'reactrouter.com', 'github.com', 'www.google.com', 'ungap.github.io']);
+// Host names that appear in the production bundle as text but are never fetched by the app: XML namespaces, links inside React's and the router's error messages, and the `@context` of the job page's JSON-LD (UI-09: a vocabulary name inside a data block, never fetched).
+export const TEXT_ONLY_HOSTS = new Set(['www.w3.org', 'localhost', 'reactjs.org', 'react.dev', 'reactrouter.com', 'github.com', 'www.google.com', 'ungap.github.io', 'schema.org']);
 
 /** The hosts spelled out as http(s):// literals in a bundle. */
 export const bundleHosts = (js) => new Set([...js.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase().replace(/\.$/, '')));

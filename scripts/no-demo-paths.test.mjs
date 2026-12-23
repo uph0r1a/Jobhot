@@ -44,7 +44,7 @@ describe('no demo or placeholder paths reachable by users (NEW-51, BUG-25, BUG-2
 });
 
 describe('a job without an explicit status waits for moderation (NEW-44)', () => {
-    const schema = read('server/jobhot.sql');
+    const schema = read('backend/db/seed/jobhot.sql');
     const jobsTable = schema.slice(schema.indexOf('CREATE TABLE IF NOT EXISTS jobs'), schema.indexOf('CREATE TABLE IF NOT EXISTS applications'));
 
     it('defaults jobs.status to pending in the schema', () => {

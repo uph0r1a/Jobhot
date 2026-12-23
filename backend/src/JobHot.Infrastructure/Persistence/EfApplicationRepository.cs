@@ -34,4 +34,17 @@ internal sealed class EfApplicationRepository(JobHotDbContext db) : IApplication
             .OrderByDescending(a => a.AppliedAt).ThenBy(a => a.Id)
             .Select(a => new AppliedJob(a.Id, a.JobId, a.Status, a.AppliedAt, a.Job.Title, a.Job.Company, a.Job.Location, a.Job.Salary, a.Job.Logo))
             .ToListAsync(ct);
+
+    public async Task<PagedResult<AppliedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct)
+    {
+        var rows = db.Applications.AsNoTracking().Where(a => a.UserId == userId);
+        var total = await rows.CountAsync(ct);
+        var items = await rows
+            .OrderByDescending(a => a.AppliedAt).ThenBy(a => a.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(a => new AppliedJob(a.Id, a.JobId, a.Status, a.AppliedAt, a.Job.Title, a.Job.Company, a.Job.Location, a.Job.Salary, a.Job.Logo))
+            .ToListAsync(ct);
+
+        return new PagedResult<AppliedJob>(items, total);
+    }
 }

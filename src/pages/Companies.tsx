@@ -43,7 +43,7 @@ const Companies = () => {
     }, [jobs, query]);
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-12 md:pt-10">
+        <div className="mx-auto max-w-page px-page pb-16 pt-6 md:pt-10">
             <h1 className="text-4xl md:text-5xl">Công ty</h1>
             <p className="mt-3 max-w-xl text-base text-muted">Các nhà tuyển dụng đang có tin tuyển dụng trên JobHot.</p>
 

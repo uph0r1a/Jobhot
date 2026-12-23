@@ -1,0 +1,21 @@
+{
+  "name": "save-anonymous",
+  "action": "save-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 5
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "success": false,
+      "message": "Bạn cần đăng nhập.",
+      "data": []
+    }
+  }
+}

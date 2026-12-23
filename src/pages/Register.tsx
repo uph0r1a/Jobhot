@@ -1,14 +1,16 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Briefcase, Building2, Camera, Check, UserRound, type LucideIcon } from 'lucide-react';
-import { AuthCard } from '../components/layout/AuthLayout';
+import { AuthCard, AuthResult } from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import { TextField, SelectField, Checkbox } from '../components/ui/Field';
 import { PasswordField, PasswordStrength } from '../components/ui/PasswordField';
 import { Notice } from '../components/ui/States';
+import SocialSignIn from '../components/ui/SocialSignIn';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { rest } from '../lib/api';
 import { cleanQuery, cx } from '../lib/format';
+import { checkConfirm, checkEmail, checkFullName, checkNewPassword } from '../lib/validation';
 import type { RegisterRole } from '../types/api';
 
 interface BasicInfo {
@@ -100,21 +102,30 @@ const StepInfo = ({ initial, onNext }: { initial: BasicInfo; onNext: (info: Basi
         }
     };
 
+    const check: Record<BasicField, () => string> = {
+        fullName: () => checkFullName(form.fullName),
+        email: () => checkEmail(form.email),
+        password: () => checkNewPassword(form.password),
+        confirm: () => checkConfirm(form.confirm, form.password),
+    };
+
+    // Inline validation: judged when the person leaves a filled field; the password change also re-judges a confirmation they already typed.
+    const blur = (key: BasicField) => () => {
+        if (!form[key]) return;
+        setErrors((current) => ({ ...current, [key]: check[key](), ...(key === 'password' && form.confirm ? { confirm: checkConfirm(form.confirm, form.password) } : {}) }));
+    };
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         const next: Partial<Record<BasicField, string>> = {};
-        if (!cleanQuery(form.fullName)) next.fullName = 'Vui lòng nhập họ và tên.';
-        if (!cleanQuery(form.email)) next.email = 'Vui lòng nhập email.';
-        else if (!/\S+@\S+\.\S+/.test(form.email)) next.email = 'Email không hợp lệ.';
-        if (!form.password) next.password = 'Vui lòng nhập mật khẩu.';
-        else if (form.password.length < 8) next.password = 'Mật khẩu tối thiểu 8 ký tự.';
-        if (!form.confirm) next.confirm = 'Vui lòng xác nhận mật khẩu.';
-        else if (form.confirm !== form.password) next.confirm = 'Mật khẩu không khớp.';
+        for (const key of Object.keys(check) as BasicField[]) next[key] = check[key]();
         setErrors(next);
-        Object.keys(next).length === 0 && onNext({ ...form, fullName: cleanQuery(form.fullName), email: cleanQuery(form.email) });
+        Object.values(next).every((message) => !message) && onNext({ ...form, fullName: cleanQuery(form.fullName), email: cleanQuery(form.email) });
     };
 
     return (
+        <>
+        <SocialSignIn verb="Đăng ký với" />
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
             <div className="flex items-center gap-4">
                 <label htmlFor={avatarId} className="relative block cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
@@ -132,14 +143,15 @@ const StepInfo = ({ initial, onNext }: { initial: BasicInfo; onNext: (info: Basi
                 </div>
             </div>
 
-            <TextField label="Họ và tên" required value={form.fullName} onChange={set('fullName')} error={errors.fullName} autoComplete="name" placeholder="Nguyễn Văn A" />
-            <TextField label="Email" type="email" required value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" placeholder="example@email.com" />
-            <PasswordField label="Mật khẩu" required value={form.password} onChange={set('password')} error={errors.password} autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" />
+            <TextField label="Họ và tên" name="name" required value={form.fullName} onChange={set('fullName')} onBlur={blur('fullName')} error={errors.fullName} autoComplete="name" placeholder="Nguyễn Văn A" />
+            <TextField label="Email" name="username" type="email" required value={form.email} onChange={set('email')} onBlur={blur('email')} error={errors.email} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="example@email.com" />
+            <PasswordField label="Mật khẩu" name="new-password" required value={form.password} onChange={set('password')} onBlur={blur('password')} error={errors.password} autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" />
             <PasswordStrength password={form.password} />
-            <PasswordField label="Xác nhận mật khẩu" required value={form.confirm} onChange={set('confirm')} error={errors.confirm} autoComplete="new-password" placeholder="Nhập lại mật khẩu" hint={form.confirm && form.confirm === form.password ? 'Mật khẩu khớp.' : undefined} />
+            <PasswordField label="Xác nhận mật khẩu" name="confirm-password" required value={form.confirm} onChange={set('confirm')} onBlur={blur('confirm')} error={errors.confirm} autoComplete="new-password" placeholder="Nhập lại mật khẩu" hint={form.confirm && form.confirm === form.password ? 'Mật khẩu khớp.' : undefined} />
 
             <Button type="submit" size="lg">Tiếp theo <ArrowRight className="size-4" aria-hidden="true" /></Button>
         </form>
+        </>
     );
 };
 
@@ -235,9 +247,9 @@ const Register = () => {
 
     if (step === 3) {
         return (
-            <AuthCard title="Đăng ký thành công" subtitle={`Chào mừng ${basic.fullName} đến với JobHot.`}>
-                <Button size="lg" block onClick={() => navigate('/login')}>Đăng nhập ngay</Button>
-            </AuthCard>
+            <AuthResult tone="success" title="Đăng ký thành công" actions={<Button size="lg" block onClick={() => navigate('/login')}>Đăng nhập ngay</Button>}>
+                Chào mừng {basic.fullName} đến với JobHot. Đăng nhập bằng email <span className="font-bold text-ink">{basic.email}</span> để bắt đầu.
+            </AuthResult>
         );
     }
 

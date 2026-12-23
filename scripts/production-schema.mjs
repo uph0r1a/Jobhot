@@ -1,4 +1,4 @@
-// GO-06: a production database is built from the schema only. server/jobhot.sql also holds demo data (14 users that share one known
+// GO-06: a production database is built from the schema only. backend/db/seed/jobhot.sql also holds demo data (14 users that share one known
 // password hash, including admin@jobhot.vn, plus sample jobs, applications, ratings and talent rows); none of that may exist in production.
 //
 //   node scripts/production-schema.mjs                  the schema (CREATE/SET/USE and the reference categories) on stdout, no demo rows
@@ -93,7 +93,7 @@ export const testUserQuery = (sql) => {
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const sql = readFileSync(resolve(process.cwd(), 'server/jobhot.sql'), 'utf8');
+    const sql = readFileSync(resolve(process.cwd(), 'backend/db/seed/jobhot.sql'), 'utf8');
     const command = process.argv[2] ?? 'schema';
     if (command === 'schema') process.stdout.write(productionSchema(sql));
     else if (command === 'test-user-query') process.stdout.write(`${testUserQuery(sql)}\n`);

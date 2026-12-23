@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import SystemPage from '../components/ui/SystemPage';
-import { clearSession, homePathFor, useSession } from '../lib/auth';
+import { homePathFor, signOut, useSession } from '../lib/auth';
 
 /** 403: signed in, but with a role that may not open this page (an employer on /admin, a seeker on /employer). */
 const Forbidden = () => {
@@ -18,7 +18,7 @@ const Forbidden = () => {
                     <Button as={Link} to={home} size="lg">
                         {home === '/' ? 'Về trang chủ' : 'Về bảng điều khiển của tôi'}
                     </Button>
-                    <Button as={Link} to="/login" size="lg" variant="outline" onClick={clearSession}>
+                    <Button as={Link} to="/login" size="lg" variant="outline" onClick={signOut}>
                         Đăng nhập tài khoản khác
                     </Button>
                 </>

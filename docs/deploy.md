@@ -195,13 +195,15 @@ docker build -t jobhot-web:$TAG \
 
 `DEPLOY_ENV=production` turns on a guard: the build **stops** if any of the three operator values is missing, so the live `/privacy` and `/terms` can never say "[chưa được cấu hình]". These three values are printed on public pages, so they are safe to pass as build arguments. **Do not pass anything secret to a build.** (The web image has never been built yet: `DEP-19`.)
 
+(Never built in the sandbox that wrote it, so no size is recorded yet: `DEP-19`. The first build failed because `src` imports two stylesheets from `docs/design/` that the build context did not carry (`DEP-02`, fixed 2026-12-20). Once the `Web image` job is green, take the size from the `Web image` section of the CI run summary (or `>> image size:` in the log) and write it here. What to expect: the Caddy base image plus about 1.4 MB of built app in 62 files; `scripts/smoke-web-image.sh` fails above 120 MB, a loose guard against Node slipping into the image, to be tightened to the measured figure.)
+
 ### 5.2 Build the API image
 
 ```bash
 docker build -f backend/Dockerfile -t jobhot-api:$TAG backend
 ```
 
-(Never built yet either: `DEP-20`. The base-image tags in `backend/Dockerfile` were not looked up, so the first build may need a tag fixed.)
+(Never built yet either: `DEP-20`. The runtime tag was corrected to `10.0.0-alpine3.22` on 2026-12-19 (`DEP-01`), but no build has run: take the image size from the `API image` section of the CI run summary and write it here.)
 
 ### 5.3 Get the images to the server
 
@@ -240,7 +242,7 @@ If it fails, read why: `make logs ENV=prod SERVICE=api` (or `migrate`, `db`, `pr
 
 ### 6.2 Open the site and create the first administrator
 
-Open `http://203.0.113.10/`: the front page loads and the job list is empty. Production starts with **no accounts at all**; the demo accounts in `server/jobhot.sql` are never loaded. Create the first administrator from the command line (it prints a generated password once; copy it into your password manager at once):
+Open `http://203.0.113.10/`: the front page loads and the job list is empty. Production starts with **no accounts at all**; the demo accounts in `backend/db/seed/jobhot.sql` are never loaded. Create the first administrator from the command line (it prints a generated password once; copy it into your password manager at once):
 
 ```bash
 cd /opt/jobhot
@@ -408,6 +410,8 @@ make deploy ENV=staging TAG=<tag>                 # needs deploy/staging.env (ow
 ```
 
 `ops.sh` refuses a staging env file that reuses a production secret, connection string or domain, and refuses to start staging without the fake-mail override.
+
+Moving from the PHP site to this stack (importing the old data, running the PHP build next to the new API for a comparison, the cutover and its rollback) is `docs/runbook-cutover.md`; it layers one more compose file (`deploy/docker-compose.parallel.yml`) on staging for the length of the comparison.
 
 If you have only **one** server at first: do the whole rehearsal on it as `prod` with `SITE_ADDRESS=:80` and no DNS pointing at it (section 6.1), then wipe it before the real launch with `dcp down -v` (this deletes its volumes, the test data included; it is the one time `-v` is right) and start section 6 again for real.
 

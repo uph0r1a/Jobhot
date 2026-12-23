@@ -33,16 +33,30 @@ JOBS = [dict(JOB, id=n, title=f"Lập trình viên {n}") for n in range(1, 9)]
 CATEGORIES = [{"label": "Công nghệ thông tin", "icon": "code", "count": 8}, {"label": "Kinh doanh", "icon": "briefcase", "count": 4}]
 SAVED = [dict(rest_stub.job_dto(j), jobId=j["id"]) for j in JOBS[:3]]
 EXTRA = {
-    "/me/saved-jobs": SAVED,
-    "/me/applications": [{"id": j["id"], "jobId": j["id"], "status": "new", "appliedAt": "2026-12-01", "title": j["title"], "company": j["company"], "location": j["location"]} for j in JOBS[:2]],
+    "/me/saved-jobs": {"items": SAVED, "page": 1, "pageSize": 100, "total": len(SAVED)},
+    "/me/applications": {"page": 1, "pageSize": 20, "total": 2, "items": [{"id": j["id"], "jobId": j["id"], "status": "new", "appliedAt": "2026-12-01", "title": j["title"], "company": j["company"], "location": j["location"]} for j in JOBS[:2]]},
     "/me/profile": {"fullName": "Nguyễn Văn An", "email": "an@example.com", "phone": "0901234567", "avatar": None},
     "/employer/company": {"company": "Công ty Ánh Dương", "industry": "Công nghệ", "email": "hr@example.com", "website": "https://example.com", "bio": "Mô tả"},
 }
 SESSIONS = {
-    "seeker": {"token": "t", "role": "user", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"},
-    "employer": {"token": "t", "role": "employer", "name": "Công ty Ánh Dương", "email": "hr@example.com", "company": "Công ty Ánh Dương", "rememberMe": "true"},
-    "admin": {"token": "t", "role": "admin", "name": "Quản trị", "email": "admin@example.com", "rememberMe": "true"},
+    "seeker": {"role": "user", "name": "Nguyễn Văn An", "email": "an@example.com", "rememberMe": "true"},
+    "employer": {"role": "employer", "name": "Công ty Ánh Dương", "email": "hr@example.com", "company": "Công ty Ánh Dương", "rememberMe": "true"},
+    "admin": {"role": "admin", "name": "Quản trị", "email": "admin@example.com", "rememberMe": "true"},
 }
+def session_init(user):
+    """SEC-10: the sign-in token is an HttpOnly cookie the page cannot read, so a seeded session is the `signedIn` hint in localStorage plus a GET /me answer
+    (the app asks /me on start and fills its in-memory session from it). Returns the init script for `context.add_init_script`."""
+    me = {"id": 1, "name": user.get("name"), "email": user.get("email"), "role": user["role"], "industry": None, "company": user.get("company"), "avatar": None}
+    remember = "localStorage.setItem('rememberMe', 'true');" if user.get("rememberMe") == "true" else ""
+    return (
+        "localStorage.setItem('signedIn', '1');" + remember
+        + "const __me = " + json.dumps(me) + ";"
+        + "const __fetch = window.fetch.bind(window);"
+        + "window.fetch = (input, init) => String(input instanceof Request ? input.url : input).split('?')[0].endsWith('/api/v1/me')"
+        + " ? Promise.resolve(new Response(JSON.stringify(__me), {status: 200, headers: {'Content-Type': 'application/json'}})) : __fetch(input, init);"
+    )
+
+
 # UI-14: the privacy banner floats over the page until the visitor has answered. Checks that photograph or measure the page start from "already answered" (necessary only);
 # the banner has its own scenarios in a11y-check.py and responsive-check.py.
 CONSENT_INIT = "localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));"
@@ -181,7 +195,7 @@ def main():
         ctx = browser.new_context(viewport=VIEWPORTS[viewport], color_scheme="light" if mode == "attribute" else "dark", locale="vi-VN")
         init = CONSENT_INIT
         if session:
-            init += "for (const [k, v] of Object.entries(%s)) localStorage.setItem(k, v);" % json.dumps(SESSIONS[session])
+            init += session_init(SESSIONS[session])
         if init:
             ctx.add_init_script(init)
         return ctx

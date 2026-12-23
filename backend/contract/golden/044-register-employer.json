@@ -1,0 +1,28 @@
+{
+  "name": "register-employer",
+  "action": "register",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "fullName": "Nhà Tuyển Dụng Mới",
+      "email": "ntd-moi@example.com",
+      "password": "matkhau-moi-123",
+      "role": "employer",
+      "company": "Công ty Mới",
+      "industry": "Công nghệ thông tin"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đăng ký thành công.",
+      "data": {
+        "role": "employer"
+      }
+    }
+  }
+}

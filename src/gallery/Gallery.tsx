@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Briefcase, Inbox, Users } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import Button, { type ButtonSize, type ButtonVariant } from '../components/ui/Button';
@@ -7,7 +7,10 @@ import CompanyAvatar from '../components/ui/CompanyAvatar';
 import Dialog from '../components/ui/Dialog';
 import { Checkbox, DenseInput, DenseSelect, SelectField, TextArea, TextField } from '../components/ui/Field';
 import Logo from '../components/ui/Logo';
+import { AuthResult } from '../components/layout/AuthLayout';
+import OtpInput from '../components/ui/OtpInput';
 import { PasswordField, PasswordStrength } from '../components/ui/PasswordField';
+import SocialSignIn from '../components/ui/SocialSignIn';
 import SkipLink from '../components/ui/SkipLink';
 import SystemPage from '../components/ui/SystemPage';
 import Skeleton, { JobCardSkeleton, JobListSkeleton } from '../components/ui/Skeleton';
@@ -70,6 +73,11 @@ const Case = ({ id, title, focus = false, children }: { id: string; title: strin
         {children}
     </section>
 );
+
+const OtpDemo = ({ initial, error }: { initial: string; error?: string }) => {
+    const [value, setValue] = useState(initial);
+    return <OtpInput value={value} onChange={setValue} error={error} />;
+};
 
 const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3">{children}</div>;
 
@@ -268,6 +276,42 @@ const Cases = () => (
         <Case id="search-bar" title="SearchBar: empty, filled, keyword only on phones" focus>
             <SearchBar keyword="" location="" onKeywordChange={noop} onLocationChange={noop} onSubmit={noop} />
             <SearchBar keyword="Kế toán" location="Hà Nội" onKeywordChange={noop} onLocationChange={noop} onSubmit={noop} hideLocationOnMobile />
+        </Case>
+
+        <Case id="otp" title="OtpInput: empty, part-filled, complete with an error">
+            <OtpDemo initial="" />
+            <OtpDemo initial="123" />
+            <OtpDemo initial="123456" error="Mã OTP không đúng hoặc đã hết hạn." />
+        </Case>
+
+        <Case id="social-signin" title="SocialSignIn: two providers, then the register wording">
+            <SocialSignIn providers={['google', 'zalo']} />
+            <SocialSignIn providers={['facebook']} verb="Đăng ký với" />
+        </Case>
+
+        <Case id="auth-result" title="AuthResult: success, failure">
+            <AuthResult
+                tone="success"
+                title="Đặt lại thành công"
+                actions={
+                    <Button size="lg" block>
+                        Đăng nhập
+                    </Button>
+                }
+            >
+                Mật khẩu đã được cập nhật.
+            </AuthResult>
+            <AuthResult
+                tone="failure"
+                title="Phiên đặt lại đã hết hạn"
+                actions={
+                    <Button size="lg" block>
+                        Nhận mã mới
+                    </Button>
+                }
+            >
+                Hãy yêu cầu mã mới để tiếp tục.
+            </AuthResult>
         </Case>
     </>
 );

@@ -12,8 +12,8 @@ public sealed class CorsSettings
     public string[] AllowedOrigins { get; init; } = [];
 
     /// <summary>
-    /// Send <c>Access-Control-Allow-Credentials: true</c> so the browser attaches cookies. Not needed while the access token travels in the
-    /// <c>Authorization</c> header; switch it on together with cookie sign-in (SEC-10). Always for the exact origins above, never <c>*</c>.
+    /// Send <c>Access-Control-Allow-Credentials: true</c> so the browser attaches cookies. Required for the cookie session (SEC-10) when the UI
+    /// and the API are on different origins of one site; not needed behind one origin (Caddy, the Vercel proxy). Always for the exact origins above, never <c>*</c>.
     /// </summary>
     public bool AllowCredentials { get; init; }
 
@@ -96,7 +96,7 @@ public static class CorsSetup
             policy
                 .WithOrigins(settings.AllowedOrigins)
                 .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-                .WithHeaders("Content-Type", "Authorization")
+                .WithHeaders("Content-Type", "Authorization", SessionCookie.ClientHeader)
                 // Split-origin deployment (VER-02): the browser hides every response header except the CORS-safelisted ones from the page's
                 // script unless it is listed here. The CV download reads Content-Disposition for the file name; rate-limited (429) answers carry Retry-After.
                 .WithExposedHeaders("Content-Disposition", "Retry-After")

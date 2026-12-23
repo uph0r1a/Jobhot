@@ -81,3 +81,20 @@ it('keeps the newest results if an earlier request finishes last', async () => {
     expect(screen.queryByText('Stale result')).toBeNull();
     expect(screen.getByText('Latest result')).toBeInTheDocument();
 });
+
+it('says nothing about a count when the list could not be loaded, and shows one when it could', async () => {
+    mockFetch({ 'GET /api/v1/jobs': { status: 500, body: {} } });
+    const { unmount } = render(
+        <MemoryRouter initialEntries={['/jobs']}>
+            <AppProviders>
+                <Jobs />
+            </AppProviders>
+        </MemoryRouter>,
+    );
+    await screen.findByRole('button', { name: /Thử lại/ });
+    expect(screen.queryByText(/kết quả$/)).not.toBeInTheDocument();
+    unmount();
+
+    await mount();
+    expect(screen.getByText('3 kết quả')).toBeInTheDocument();
+});

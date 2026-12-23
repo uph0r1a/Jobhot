@@ -53,6 +53,9 @@ check "no .env file or user secrets in the image" test "$(in_image 'find /app -n
 check "ICU is installed (the code normalises Vietnamese text)" bash -c "docker run --rm --entrypoint sh '$IMAGE' -c 'apk info -e icu-libs'"
 size_mb="$(inspect '{{.Size}}' | awk '{ printf "%d", $1 / 1048576 }')"
 echo ">> image size: ${size_mb} MB"
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then # DEP-20: the size of this build is recorded on the run page, next to the green check
+  printf '### API image\n\n| Image | Size | Layers |\n|---|---:|---:|\n| `%s` | %s MB | %s |\n' "$IMAGE" "$size_mb" "$(docker image inspect "$IMAGE" --format '{{len .RootFS.Layers}}')" >> "$GITHUB_STEP_SUMMARY"
+fi
 check "the image is small (under 250 MB)" test "$size_mb" -lt 250
 
 # ---- it refuses to start without configuration (nothing is baked in) ----

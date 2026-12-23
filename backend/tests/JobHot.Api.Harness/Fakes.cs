@@ -44,7 +44,7 @@ public sealed class Store
         Users.Add(new User(2, "Nhà Tuyển Dụng", "emp@jobhot.test", "h:Employer#123", UserRole.Employer, UserStatus.Active, null, "ACME", null));
         Users.Add(new User(3, "Ứng Viên", "seeker@jobhot.test", "h:Seeker#12345", UserRole.User, UserStatus.Active, null, null, null));
         Users.Add(new User(4, "Ứng Viên Hai", "seeker2@jobhot.test", "old:Seeker#12345", UserRole.User, UserStatus.Active, null, null, null));
-        Categories.Add((1, "Công nghệ thông tin", "💻")); Categories.Add((2, "Marketing", "📣")); Categories.Add((3, "Kế toán", "🧾"));
+        Categories.Add((1, "Công nghệ thông tin", "code")); Categories.Add((2, "Marketing", "megaphone")); Categories.Add((3, "Kế toán", "banknote"));
         Jobs.Add(new FakeJob { Id = 1, EmployerId = 2, CategoryId = 1, Title = "Dev .NET", Company = "ACME", Status = JobStatus.Active, Deadline = new DateOnly(2030, 1, 1), CreatedAt = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc) });
         Jobs.Add(new FakeJob { Id = 2, EmployerId = 2, CategoryId = 1, Title = "Dev React (chờ duyệt)", Company = "ACME", Status = JobStatus.Pending, CreatedAt = new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc) });
         Jobs.Add(new FakeJob { Id = 3, EmployerId = 2, CategoryId = 2, Title = "Marketing (đã đóng)", Company = "ACME", Status = JobStatus.Closed, CreatedAt = new DateTime(2026, 12, 3, 9, 0, 0, DateTimeKind.Utc) });
@@ -180,6 +180,17 @@ public sealed class FakeCategories(Store s) : ICategoryRepository
     {
         lock (s.Gate) return Task.FromResult<IReadOnlyList<CategoryWithCount>>(s.Categories.Select(c => new CategoryWithCount(c.Id, c.Name, c.Icon, s.Jobs.Count(j => j.CategoryId == c.Id && j.Status == JobStatus.Active))).ToList());
     }
+
+    public Task<PagedResult<CategoryWithCount>> ListPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        lock (s.Gate)
+        {
+            var all = s.Categories.OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Id).ToList();
+            var items = all.Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(c => new CategoryWithCount(c.Id, c.Name, c.Icon, s.Jobs.Count(j => j.CategoryId == c.Id && j.Status == JobStatus.Active))).ToList();
+            return Task.FromResult(new PagedResult<CategoryWithCount>(items, all.Count));
+        }
+    }
 }
 
 public sealed class FakeSaved : ISavedJobRepository
@@ -188,6 +199,7 @@ public sealed class FakeSaved : ISavedJobRepository
     public Task SaveAsync(int userId, int jobId, CancellationToken ct) => throw new NotSupportedException();
     public Task RemoveAsync(int userId, int jobId, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<SavedJob>> ListAsync(int userId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
 }
 
 public sealed class FakeApplications : IApplicationRepository
@@ -195,6 +207,7 @@ public sealed class FakeApplications : IApplicationRepository
     public Task<bool> HasAppliedAsync(int userId, int jobId, CancellationToken ct) => throw new NotSupportedException();
     public Task<bool> TryCreateAsync(int userId, int jobId, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<AppliedJob>> ListForUserAsync(int userId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<PagedResult<AppliedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
 }
 
 /// <summary>Stores what the public forms send so the admin inbox can show it.</summary>
@@ -323,6 +336,17 @@ public sealed class FakeAdmin(Store s) : IAdminRepository
     public Task<IReadOnlyList<AdminCategory>> ListCategoriesAsync(CancellationToken ct)
     {
         lock (s.Gate) return Task.FromResult<IReadOnlyList<AdminCategory>>(s.Categories.OrderBy(c => c.Id).Select(c => new AdminCategory(c.Id, c.Name, c.Icon, DateTime.UtcNow, s.Jobs.Count(j => j.CategoryId == c.Id))).ToList());
+    }
+
+    public Task<PagedResult<AdminCategory>> ListCategoriesPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        lock (s.Gate)
+        {
+            var all = s.Categories.OrderBy(c => c.Id).ToList();
+            var items = all.Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(c => new AdminCategory(c.Id, c.Name, c.Icon, DateTime.UtcNow, s.Jobs.Count(j => j.CategoryId == c.Id))).ToList();
+            return Task.FromResult(new PagedResult<AdminCategory>(items, all.Count));
+        }
     }
 
     public Task<int?> AddCategoryAsync(string name, string icon, CancellationToken ct)

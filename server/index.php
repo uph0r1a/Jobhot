@@ -27,7 +27,7 @@ define('DB_PASS', envOr('JOBHOT_DB_PASS', ''));
 define('DB_SOCKET', envOr('JOBHOT_DB_SOCKET', ''));
 define('MAIL_HOST', 'smtp.gmail.com');
 define('MAIL_PORT', 587);
-define('MAIL_USER', 'tri.td.2777@aptechlearning.edu.vn');
+define('MAIL_USER', 'no-reply@example.invalid');
 define('MAIL_PASS', 'kzez sufv tiet fypf');
 define('MAIL_FROM', 'noreply@jobhot.vn');
 define('MAIL_FROM_NAME', 'JobHot');

@@ -1,0 +1,22 @@
+{
+  "name": "send-confirm-email-bad-address",
+  "action": "send-confirm-email",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "email": "khong-phai-email",
+      "name": "An"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Email không hợp lệ.",
+      "data": []
+    }
+  }
+}

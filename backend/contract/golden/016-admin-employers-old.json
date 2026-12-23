@@ -1,0 +1,52 @@
+{
+  "name": "admin-employers-old",
+  "action": "get-employers",
+  "request": {
+    "method": "GET",
+    "query": {},
+    "body": null,
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Lấy danh sách nhà tuyển dụng thành công.",
+      "data": [
+        {
+          "id": 13,
+          "full_name": "Nguyễn Minh Huy",
+          "email": "huy2@email.com",
+          "company": "MOMO",
+          "status": "active",
+          "created_at": "2026-05-06 10:00:00"
+        },
+        {
+          "id": 14,
+          "full_name": "Trương Văn Kiên",
+          "email": "kien@email.com",
+          "company": "Samsung Vina",
+          "status": "active",
+          "created_at": "2026-05-05 11:15:00"
+        },
+        {
+          "id": 12,
+          "full_name": "Phạm Thị D",
+          "email": "d@email.com",
+          "company": "Admicro",
+          "status": "suspended",
+          "created_at": "2026-05-04 09:30:00"
+        },
+        {
+          "id": 4,
+          "full_name": "Trần Thị B",
+          "email": "b@email.com",
+          "company": "FPT Software",
+          "status": "active",
+          "created_at": "2026-05-02 08:00:00"
+        }
+      ]
+    }
+  }
+}

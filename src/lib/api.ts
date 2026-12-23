@@ -1,4 +1,4 @@
-import { clearSession } from './auth';
+import { CLIENT_HEADERS, clearSession, getSession } from './auth';
 import { announceMaintenance } from './maintenance';
 import { REST_URL } from './config';
 
@@ -30,7 +30,7 @@ interface RestOptions {
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     query?: Record<string, QueryValue>;
     body?: unknown;
-    /** Send the bearer token (default true: nearly every REST route needs it). */
+    /** False for calls that need no session (login, register): a 401 from them is a wrong password, not an expired session. Default true. */
     auth?: boolean;
     signal?: AbortSignal;
 }
@@ -59,18 +59,18 @@ const statusMessage = (status: number): string => {
 
 /**
  * Calls a REST route. Resolves (never throws) to `{ ok, data, message, code, status, networkError, aborted }`.
- * A 401 on an authenticated call means the token is no longer valid: the stored session is cleared (BUG-30), which sends
+ * A 401 on an authenticated call means the session is no longer valid: the stored session is cleared (BUG-30), which sends
  * the route guards back to the login page, and `message` says so.
  */
 export const rest = async <T = unknown>(path: string, { method = 'GET', query, body, auth = true, signal }: RestOptions = {}): Promise<RestResult<T>> => {
-    const headers: Record<string, string> = { Accept: 'application/json' };
-    const token = auth ? localStorage.getItem('token') : null;
+    // The session is an HttpOnly cookie the browser attaches (SEC-10); X-JobHot-Client selects it on the API and doubles as the CSRF header.
+    const headers: Record<string, string> = { Accept: 'application/json', ...CLIENT_HEADERS };
+    const hadSession = auth && getSession().isLoggedIn;
 
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    if (token) headers['Authorization'] = `Bearer ${token}`;
 
     try {
-        const init: RequestInit = { method, headers };
+        const init: RequestInit = { method, headers, credentials: 'include' };
         if (body !== undefined) init.body = JSON.stringify(body);
         if (signal) init.signal = signal;
 
@@ -86,7 +86,7 @@ export const rest = async <T = unknown>(path: string, { method = 'GET', query, b
             }
         }
 
-        if (response.status === 401 && token) clearSession();
+        if (response.status === 401 && hadSession) clearSession();
         if (response.status === 503) announceMaintenance();
 
         if (response.ok) {
@@ -118,7 +118,31 @@ export interface Paged<T> {
     total: number;
 }
 
-/** True when the token was rejected (the session has already been cleared by then). */
+const ALL_PAGE_SIZE = 100;
+const ALL_MAX_PAGES = 20;
+
+/**
+ * Every row of a paged list (API-01), for a drop-down or an id set that needs all of them: follows `total` page by page, 100 rows at a time and at most 20
+ * pages (2000 rows). Stops at the first failed page and returns that failure. Screens that SHOW a list page it with `rest` and a pager instead.
+ */
+export const restAll = async <T>(path: string, { query, auth = true, signal }: Pick<RestOptions, 'query' | 'auth' | 'signal'> = {}): Promise<RestResult<T[]>> => {
+    const items: T[] = [];
+    let last: RestResult<Paged<T>> | undefined;
+
+    for (let page = 1; page <= ALL_MAX_PAGES; page += 1) {
+        last = await rest<Paged<T>>(path, { query: { ...query, page, pageSize: ALL_PAGE_SIZE }, auth, ...(signal ? { signal } : {}) });
+        if (!last.ok) return { ...last, data: undefined };
+        // A body that is not a page (an old server during a deploy, a proxy error page) is a failure, not an exception.
+        if (!Array.isArray(last.data?.items)) return { ...last, ok: false, message: last.message || 'Phản hồi không hợp lệ.', data: undefined };
+
+        items.push(...last.data.items);
+        if (last.data.items.length === 0 || items.length >= last.data.total) break;
+    }
+
+    return { ...last!, data: items };
+};
+
+/** True when the session was rejected (it has already been cleared by then). */
 export const isAuthFailure = (result: { status: number }): boolean => result.status === 401;
 
 export interface DownloadResult {
@@ -128,18 +152,16 @@ export interface DownloadResult {
     message: string | undefined;
 }
 
-/** Fetches a binary REST response (a CV) with the bearer token — an `<a href>` cannot send the Authorization header. */
+/** Fetches a binary REST response (a CV) with the session cookie; a plain `<a href>` would also send it but cannot show an error or name the file. */
 export const restDownload = async (path: string, signal?: AbortSignal): Promise<DownloadResult> => {
-    const token = localStorage.getItem('token');
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const hadSession = getSession().isLoggedIn;
 
     try {
-        const init: RequestInit = { headers };
+        const init: RequestInit = { headers: { ...CLIENT_HEADERS }, credentials: 'include' };
         if (signal) init.signal = signal;
 
         const response = await fetch(`${REST}${path}`, init);
-        if (response.status === 401 && token) clearSession();
+        if (response.status === 401 && hadSession) clearSession();
         if (response.status === 503) announceMaintenance();
 
         if (!response.ok) {

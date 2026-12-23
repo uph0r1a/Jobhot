@@ -29,8 +29,8 @@ CADDYFILE = ROOT / "deploy" / "Caddyfile"
 PORT, UPSTREAM_PORT, ADMIN_PORT = 18090, 18091, 18092
 ROUTES = ["/", "/jobs", "/jobs/1", "/companies", "/about", "/contact", "/login", "/register", "/forgot-password", "/saved", "/no-such-page"]
 EXTERNAL_LOGO = "https://logos.example.invalid/acme.png"  # img-src allows any https image; the browser must not block it
-JOB = {"id": 1, "title": "Lập trình viên React", "company": "ACME", "logo": EXTERNAL_LOGO, "location": "Hà Nội", "work_type": "Toàn thời gian", "level": "Junior",
-       "salary": "15 - 25 triệu", "deadline": "2099-12-31", "status": "active", "created_at": "2026-12-01", "category_name": "Công nghệ thông tin", "description": "Mô tả", "related_jobs": []}
+JOB = {"id": 1, "title": "Lập trình viên React", "company": "ACME", "logo": EXTERNAL_LOGO, "location": "Hà Nội", "workType": "Toàn thời gian", "level": "Junior",
+       "salary": "15 - 25 triệu", "deadline": "2099-12-31", "status": "active", "createdAt": "2026-12-01", "categoryName": "Công nghệ thông tin", "description": "Mô tả"}
 
 
 def skip(reason):
@@ -40,9 +40,21 @@ def skip(reason):
 
 class Stub(BaseHTTPRequestHandler):
     def _answer(self):
-        action = (self.path.split("action=")[1].split("&")[0]) if "action=" in self.path else ""
-        data = {"get-jobs": {"jobs": [JOB]}, "get-job": JOB, "get-categories": {"categories": [{"label": "Công nghệ thông tin", "icon": "code", "count": 1}]}}.get(action, {})
-        body = json.dumps({"success": True, "data": data}).encode()
+        # The REST API the app calls (src/lib/api.ts): /api/v1/jobs, /api/v1/jobs/{id}, /api/v1/categories. Anything else is an empty object.
+        path = self.path.split("?")[0].rstrip("/")
+        if path == "/api/v1/jobs":
+            data = {"items": [JOB], "page": 1, "pageSize": 12, "total": 1}
+        elif path.startswith("/api/v1/jobs/"):
+            data = {"job": JOB, "relatedJobs": []}
+        elif path == "/api/v1/stats":  # UI-07: the landing page's numbers strip
+            data = {"jobs": 12, "companies": 4, "candidates": 30}
+        elif path == "/api/v1/ratings/featured":  # UI-07: the testimonials section
+            data = [{"id": 1, "rating": 5, "comment": "Tìm việc nhanh và dễ dùng.", "createdAt": "2026-12-01T08:00:00"}]
+        elif path == "/api/v1/categories":
+            data = {"items": [{"id": 1, "name": "Công nghệ thông tin", "icon": "code", "jobCount": 1}], "page": 1, "pageSize": 50, "total": 1}
+        else:
+            data = {}
+        body = json.dumps(data).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

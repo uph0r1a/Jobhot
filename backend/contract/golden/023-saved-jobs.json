@@ -1,0 +1,36 @@
+{
+  "name": "saved-jobs",
+  "action": "get-saved-jobs",
+  "request": {
+    "method": "GET",
+    "query": {},
+    "body": null,
+    "rawBody": null,
+    "as": "seeker"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "jobs": [
+          {
+            "id": 5,
+            "job_id": 5,
+            "saved_at": "2026-05-04 09:00:00",
+            "title": "Lập Trình Viên Full Stack - ReactJS & Node.js",
+            "company": "Công ty Công Nghệ JKL",
+            "location": "Hồ Chí Minh",
+            "salary": "20-35 triệu",
+            "work_type": "Full-time",
+            "level": "Senior",
+            "logo": null,
+            "deadline": "2026-06-15",
+            "daysLeft": "<computed from today>"
+          }
+        ]
+      }
+    }
+  }
+}

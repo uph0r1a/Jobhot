@@ -1,4 +1,5 @@
-import { rest } from './api';
+import { promote } from './promote';
+import { rest, restAll } from './api';
 import type { Job, JobStatus } from '../types/api';
 import type { JobDetailDto, JobDto, PagedDto, SavedJobDto } from '../types/rest';
 
@@ -50,7 +51,8 @@ export const fetchJobs = async (query: { keyword?: string; location?: string } =
         if (result.data.items.length === 0 || page * PAGE_SIZE >= result.data.total) break;
     }
 
-    return { ok: true, jobs, message: undefined };
+    const ranked = import.meta.env.VITE_BILLING === 'true' ? await promote(jobs, signal) : jobs;
+    return { ok: true, jobs: ranked, message: undefined };
 };
 
 /**
@@ -70,11 +72,21 @@ export const fetchJob = async (id: string | number) => {
     return { job, status: result.status, message: result.message };
 };
 
-export const fetchSavedJobs = async () => {
-    const result = await rest<SavedJobDto[]>('/me/saved-jobs');
-    const jobs: Job[] = (result.data ?? []).map((saved) => toJob({ ...saved, id: saved.jobId }));
+/** The rows of the saved-jobs page (the page that SHOWS them); `total` is every saved job, for the pager. */
+export const SAVED_PAGE_SIZE = 20;
 
-    return { ok: result.ok, jobs, message: result.message };
+export const fetchSavedJobs = async (page = 1, pageSize = SAVED_PAGE_SIZE) => {
+    const result = await rest<PagedDto<SavedJobDto>>('/me/saved-jobs', { query: { page, pageSize } });
+    const jobs: Job[] = (result.data?.items ?? []).map((saved) => toJob({ ...saved, id: saved.jobId }));
+
+    return { ok: result.ok, jobs, total: result.data?.total ?? 0, message: result.message };
+};
+
+/** The id of every saved job, all pages (the hearts on the lists need them all, not one page). */
+export const fetchAllSavedJobIds = async () => {
+    const result = await restAll<SavedJobDto>('/me/saved-jobs');
+
+    return { ok: result.ok, ids: (result.data ?? []).map((saved) => saved.jobId) };
 };
 
 export const setJobSaved = (id: number, saved: boolean) => rest(`/me/saved-jobs/${id}`, { method: saved ? 'PUT' : 'DELETE' });

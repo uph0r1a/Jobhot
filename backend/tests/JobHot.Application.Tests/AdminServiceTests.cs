@@ -190,14 +190,46 @@ public sealed class AdminServiceTests
         Assert.Equal(("Kế toán", AdminService.DefaultCategoryIcon), _repo.LastCategory);
     }
 
+    [Theory]
+    [InlineData("code", "code")]
+    [InlineData("heart-pulse", "heart-pulse")]
+    [InlineData("  folder  ", "folder")]
+    [InlineData(null, "folder")]
+    [InlineData("", "folder")]
+    [InlineData("💻", "code")]
+    [InlineData("🏗️", "hard-hat")]
+    [InlineData("🏗", "hard-hat")]
+    [InlineData("⚖️", "scale")]
+    public async Task A_category_icon_is_stored_as_its_key_and_an_old_emoji_is_converted(string? sent, string stored)
+    {
+        var result = await _service.AddCategoryAsync(Actor, new CategoryCommand("Kế toán", sent), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(("Kế toán", stored), _repo.LastCategory);
+    }
+
+    [Theory]
+    [InlineData("rocket")]
+    [InlineData("CODE")]
+    [InlineData("🚀")]
+    [InlineData("<script>")]
+    public async Task An_unknown_category_icon_is_refused_and_nothing_is_written(string sent)
+    {
+        var result = await _service.AddCategoryAsync(Actor, new CategoryCommand("Kế toán", sent), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("category.icon_unknown", result.Error.Code);
+        Assert.Null(_repo.LastCategory);
+    }
+
     [Fact]
     public async Task Category_limits_and_duplicate_names_are_reported()
     {
         var longName = await _service.AddCategoryAsync(Actor, new CategoryCommand(new string('n', 101), null), CancellationToken.None);
-        var longIcon = await _service.AddCategoryAsync(Actor, new CategoryCommand("Y tế", new string('i', 11)), CancellationToken.None);
+        var longIcon = await _service.AddCategoryAsync(Actor, new CategoryCommand("Y tế", new string('i', CategoryIcons.MaxLength + 1)), CancellationToken.None);
 
         _repo.CreatedCategoryId = null;
-        var duplicate = await _service.AddCategoryAsync(Actor, new CategoryCommand("Y tế", "🏥"), CancellationToken.None);
+        var duplicate = await _service.AddCategoryAsync(Actor, new CategoryCommand("Y tế", "heart-pulse"), CancellationToken.None);
 
         Assert.Equal("category.name_too_long", longName.Error.Code);
         Assert.Equal("category.icon_too_long", longIcon.Error.Code);

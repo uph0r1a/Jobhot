@@ -1,0 +1,21 @@
+{
+  "name": "approve-job",
+  "action": "approve-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "job_id": 9
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đã duyệt tin tuyển dụng.",
+      "data": []
+    }
+  }
+}

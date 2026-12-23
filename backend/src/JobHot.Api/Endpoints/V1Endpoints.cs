@@ -12,6 +12,7 @@ using JobHot.Application.Jobs;
 using JobHot.Application.Seeker;
 using JobHot.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Paging = JobHot.Application.Common.Paging;
 
 namespace JobHot.Api.Endpoints;
 
@@ -21,6 +22,7 @@ public static class V1Endpoints
     public static IEndpointRouteBuilder MapV1(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api/v1");
+        api.MapMessages();
 
         api.MapGet("/jobs", async ([AsParameters] JobsQuery query, JobQueryService jobs, CancellationToken ct) =>
         {
@@ -52,8 +54,13 @@ public static class V1Endpoints
                 : ErrorResults.Problem(result.Error);
         });
 
-        api.MapGet("/categories", async (CategoryQueryService categories, CancellationToken ct) =>
-            TypedResults.Ok((await categories.ListAsync(ct)).Select(CategoryDto.From).ToList()));
+        api.MapGet("/categories", async (int? page, int? pageSize, CategoryQueryService categories, CancellationToken ct) =>
+        {
+            var currentPage = Paging.Page(page);
+            var size = Math.Clamp(pageSize ?? 50, 1, Paging.MaxPageSize);
+            var result = await categories.ListPageAsync(currentPage, size, ct);
+            return TypedResults.Ok(new PagedDto<CategoryDto>(result.Items.Select(CategoryDto.From).ToList(), currentPage, size, result.Total));
+        });
 
         api.MapGet("/stats", async (JobQueryService jobs, CancellationToken ct) =>
         {
@@ -63,13 +70,28 @@ public static class V1Endpoints
 
         var auth = api.MapGroup("/auth");
 
-        auth.MapPost("/login", async ([FromBody] LoginRequest request, AuthService service, AccessTokenIssuer tokens, CancellationToken ct) =>
+        auth.MapPost("/login", async ([FromBody] LoginRequest request, HttpContext http, AuthService service, AccessTokenIssuer tokens, CancellationToken ct) =>
         {
             var result = await service.LoginAsync(request.Email, request.Password, ct);
             if (!result.IsSuccess) return ErrorResults.Problem(result.Error);
 
             var issued = tokens.Issue(result.Value);
+
+            // The web front end never sees the token (SEC-10): it goes into an HttpOnly cookie and the body carries only the user.
+            if (SessionCookie.IsBrowserClient(http.Request))
+            {
+                SessionCookie.Write(http, issued.Token, issued.ExpiresInSeconds, request.RememberMe == true);
+                return Results.Ok(new LoginResponse(null, "Cookie", issued.ExpiresInSeconds, UserDto.From(result.Value)));
+            }
+
             return Results.Ok(new LoginResponse(issued.Token, "Bearer", issued.ExpiresInSeconds, UserDto.From(result.Value)));
+        });
+
+        // Ends the browser session: the cookie is cleared. The ticket itself still verifies until it expires or the password changes (SEC-09 / NEW-163 are open).
+        auth.MapPost("/logout", (HttpContext http) =>
+        {
+            SessionCookie.Clear(http);
+            return Results.NoContent();
         });
 
         auth.MapPost("/register", async ([FromBody] RegisterBody body, AuthService service, CancellationToken ct) =>
@@ -132,8 +154,7 @@ public static class V1Endpoints
     {
         // Every route here is for an active employer, and every query is scoped to that employer's own jobs and applicants.
         var employer = api.MapGroup("/employer");
-        employer.RequireAuthorization();
-        employer.AddEndpointFilter(new RequireRoleFilter([UserRole.Employer]));
+        employer.RequireRoles(UserRole.Employer);
 
         employer.MapGet("/company", async (ClaimsPrincipal user, EmployerService service, CancellationToken ct) =>
         {
@@ -225,8 +246,7 @@ public static class V1Endpoints
         // Moderation. Active administrators only (checked in the database on every request); administrator accounts themselves
         // can neither be edited nor deleted here, and nobody can be promoted to administrator (ADR 0005).
         var admin = api.MapGroup("/admin");
-        admin.RequireAuthorization();
-        admin.AddEndpointFilter(new RequireRoleFilter([UserRole.Admin]));
+        admin.RequireRoles(UserRole.Admin);
 
         admin.MapGet("/stats", async (AdminService service, CancellationToken ct) =>
             TypedResults.Ok(AdminStatsDto.From(await service.GetStatsAsync(ct))));
@@ -277,8 +297,13 @@ public static class V1Endpoints
             return result.IsSuccess ? Results.NoContent() : ErrorResults.Problem(result.Error);
         });
 
-        admin.MapGet("/categories", async (AdminService service, CancellationToken ct) =>
-            TypedResults.Ok((await service.ListCategoriesAsync(ct)).Select(AdminCategoryDto.From).ToList()));
+        admin.MapGet("/categories", async (int? page, int? pageSize, AdminService service, CancellationToken ct) =>
+        {
+            var currentPage = Paging.Page(page);
+            var size = Math.Clamp(pageSize ?? 20, 1, Paging.MaxPageSize);
+            var result = await service.ListCategoriesPageAsync(currentPage, size, ct);
+            return TypedResults.Ok(new PagedDto<AdminCategoryDto>(result.Items.Select(AdminCategoryDto.From).ToList(), currentPage, size, result.Total));
+        });
 
         admin.MapPost("/categories", async (ClaimsPrincipal user, [FromBody] CategoryBody body, AdminService service, CancellationToken ct) =>
         {
@@ -352,8 +377,13 @@ public static class V1Endpoints
 
         var me = api.MapGroup("/me");
 
-        me.MapGet("/saved-jobs", async (ClaimsPrincipal user, SeekerService seeker, CancellationToken ct) =>
-            TypedResults.Ok((await seeker.ListSavedAsync(user.GetId(), ct)).Select(SavedJobDto.From).ToList())).RequireRole(UserRole.User);
+        me.MapGet("/saved-jobs", async (int? page, int? pageSize, ClaimsPrincipal user, SeekerService seeker, CancellationToken ct) =>
+        {
+            var currentPage = Paging.Page(page);
+            var size = Math.Clamp(pageSize ?? 20, 1, Paging.MaxPageSize);
+            var result = await seeker.ListSavedPageAsync(user.GetId(), currentPage, size, ct);
+            return TypedResults.Ok(new PagedDto<SavedJobDto>(result.Items.Select(SavedJobDto.From).ToList(), currentPage, size, result.Total));
+        }).RequireRole(UserRole.User);
 
         me.MapGet("/recommended-jobs", async (int? limit, ClaimsPrincipal user, SeekerService seeker, CancellationToken ct) =>
             TypedResults.Ok((await seeker.ListRecommendedAsync(user.GetId(), limit, ct)).Select(JobDto.From).ToList())).RequireRole(UserRole.User);
@@ -370,8 +400,13 @@ public static class V1Endpoints
             return result.IsSuccess ? Results.NoContent() : ErrorResults.Problem(result.Error);
         }).RequireRole(UserRole.User);
 
-        me.MapGet("/applications", async (ClaimsPrincipal user, SeekerService seeker, CancellationToken ct) =>
-            TypedResults.Ok((await seeker.ListApplicationsAsync(user.GetId(), ct)).Select(ApplicationDto.From).ToList())).RequireRole(UserRole.User);
+        me.MapGet("/applications", async (int? page, int? pageSize, ClaimsPrincipal user, SeekerService seeker, CancellationToken ct) =>
+        {
+            var currentPage = Paging.Page(page);
+            var size = Math.Clamp(pageSize ?? 20, 1, Paging.MaxPageSize);
+            var result = await seeker.ListApplicationsPageAsync(user.GetId(), currentPage, size, ct);
+            return TypedResults.Ok(new PagedDto<ApplicationDto>(result.Items.Select(ApplicationDto.From).ToList(), currentPage, size, result.Total));
+        }).RequireRole(UserRole.User);
 
         me.MapGet("/jobs/{jobId:int}/state", async (int jobId, ClaimsPrincipal user, SeekerService seeker, CancellationToken ct) =>
         {

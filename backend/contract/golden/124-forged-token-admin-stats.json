@@ -1,0 +1,115 @@
+{
+  "name": "forged-token-admin-stats",
+  "action": "admin-get-stats",
+  "request": {
+    "method": "GET",
+    "query": {},
+    "body": null,
+    "rawBody": null,
+    "as": "forged"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "totalJobs": 8,
+        "activeJobs": 7,
+        "pendingJobs": 1,
+        "totalUsers": 15,
+        "totalEmployers": 5,
+        "totalSeekers": 10,
+        "totalCategories": 17,
+        "totalApplications": 7,
+        "categoryStats": [
+          {
+            "name": "Công nghệ thông tin",
+            "icon": "💻",
+            "job_count": 3
+          },
+          {
+            "name": "Marketing / PR",
+            "icon": "📣",
+            "job_count": 2
+          },
+          {
+            "name": "Giáo dục / Đào tạo",
+            "icon": "📚",
+            "job_count": 1
+          },
+          {
+            "name": "Thiết kế",
+            "icon": "🎨",
+            "job_count": 1
+          },
+          {
+            "name": "Xây dựng",
+            "icon": "🏗️",
+            "job_count": 1
+          },
+          {
+            "name": "Danh mục đã đổi tên",
+            "icon": "🔬",
+            "job_count": 0
+          },
+          {
+            "name": "Dịch vụ khách hàng",
+            "icon": "📞",
+            "job_count": 0
+          },
+          {
+            "name": "Finance",
+            "icon": "💰",
+            "job_count": 0
+          },
+          {
+            "name": "Government",
+            "icon": "🏛️",
+            "job_count": 0
+          },
+          {
+            "name": "Healthcare",
+            "icon": "🏥",
+            "job_count": 0
+          },
+          {
+            "name": "IT & Software",
+            "icon": "💻",
+            "job_count": 0
+          },
+          {
+            "name": "Kinh doanh / Bán hàng",
+            "icon": "💼",
+            "job_count": 0
+          },
+          {
+            "name": "Logistics / Vận tải",
+            "icon": "🚚",
+            "job_count": 0
+          },
+          {
+            "name": "Marketing",
+            "icon": "📣",
+            "job_count": 0
+          },
+          {
+            "name": "Nhân sự",
+            "icon": "👥",
+            "job_count": 0
+          },
+          {
+            "name": "Tài chính / Kế toán",
+            "icon": "💰",
+            "job_count": 0
+          },
+          {
+            "name": "Y tế / Sức khoẻ",
+            "icon": "🏥",
+            "job_count": 0
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,11 +1,11 @@
 import SkipLink from '../ui/SkipLink';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ChevronDown, Bookmark, FileText, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
+import { Menu, MessageSquare, X, ChevronDown, Bookmark, FileText, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
 import Logo from '../ui/Logo';
 import Button from '../ui/Button';
 import Avatar from '../ui/Avatar';
-import { clearSession, homePathFor, useSession, type Session } from '../../lib/auth';
+import { homePathFor, signOut, useSession, type Session } from '../../lib/auth';
 import { cx } from '../../lib/format';
 
 const NAV = [
@@ -87,6 +87,12 @@ const AccountMenu = ({ session, onLogout }: { session: Session; onLogout: () => 
                                 Bảng điều khiển
                             </Link>
                         )}
+                        {session.role !== 'admin' && (
+                            <Link to="/messages" className={menuItem}>
+                                <MessageSquare className="size-5" aria-hidden="true" />
+                                Tin nhắn
+                            </Link>
+                        )}
                         <button type="button" onClick={onLogout} className={cx(menuItem, 'text-danger')}>
                             <LogOut className="size-5" aria-hidden="true" />
                             Đăng xuất
@@ -122,15 +128,15 @@ const SiteHeader = () => {
     }, [mobileOpen]);
 
     const handleLogout = () => {
-        clearSession();
+        signOut();
         void navigate('/');
     };
 
     return (
-        <div className="sticky top-0 z-40 px-4 pt-3 md:px-0 md:pt-4">
+        <div className="sticky top-0 z-40 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-0 md:pt-[max(1rem,env(safe-area-inset-top))]">
             <SkipLink />
 
-            <div className="mx-auto w-full max-w-[1280px] md:px-12">
+            <div className="mx-auto w-full max-w-wide md:px-12">
                 <header className="glass relative rounded-[20px]">
                     <div className="flex h-16 items-center gap-8 px-4 md:px-6">
                         <Logo />

@@ -1,0 +1,77 @@
+# MIG-07: the PARALLEL-RUN window on staging (docs/runbook-cutover.md). A third compose file, layered on top of deploy/docker-compose.yml and deploy/docker-compose.staging.yml by hand,
+# NOT by deploy/ops.sh, and only for as long as the comparison takes. It adds the legacy half of the experiment next to the new stack:
+#
+#   legacy-db   MariaDB loaded from a restore of the PRODUCTION DUMP, in the OLD (PHP-era) schema, started with --read-only=1: nothing but root can write to it, and nobody uses root.
+#   php-legacy  the frozen PHP build (server/index.php, mounted read-only) on that database, published on 127.0.0.1:8081 ONLY. It has forged-token and replayable-reset holes
+#               (SEC-01, SEC-02) that were never fixed in PHP, which is why it is loopback-only, runs on a read-only database and exists for hours, not days.
+#
+# The new stack (api + db) keeps its own database, made from the same dump by backend/import/legacy_import.py (MIG-04). backend/contract/shadow_compare.py then asks both the same
+# read-only questions and reports every difference.
+#
+#   docker compose -p jobhot-staging --env-file deploy/staging.env \
+#     -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml -f deploy/docker-compose.parallel.yml \
+#     up -d --build legacy-db php-legacy              # and the same with `rm -sfv legacy-db php-legacy` + `volume rm jobhot-staging_legacy-db-data` when the window closes
+#
+# Needed in deploy/staging.env (or the shell): LEGACY_DB_ROOT_PASSWORD, LEGACY_DB_PASSWORD (random, used nowhere else: the staging check refuses a production value), LEGACY_DUMP_DIR
+# (a folder OUTSIDE the repository holding the dump as *.sql or *.sql.gz, mounted read-only into the database's init directory; personal data never enters git or an image).
+# Optional: LEGACY_DB_USER (default legacy_php).
+# NOT run against Docker yet: see TEST.md (MIG-07). scripts/parallel-stack.test.mjs reads this file as text.
+services:
+  legacy-db:
+    image: mariadb:10.11
+    restart: 'no'
+    security_opt: ['no-new-privileges:true']
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cap_drop: [ALL]
+    pids_limit: 512
+    environment:
+      MARIADB_ROOT_PASSWORD: ${LEGACY_DB_ROOT_PASSWORD:?set LEGACY_DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: jobhot
+      MARIADB_USER: ${LEGACY_DB_USER:-legacy_php}
+      MARIADB_PASSWORD: ${LEGACY_DB_PASSWORD:?set LEGACY_DB_PASSWORD}
+    # --read-only=1: the dump loads as root while the container first starts (root bypasses it), after that no ordinary account can write, so a stray PHP write path cannot change the legacy copy.
+    command: ['--read-only=1', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    volumes:
+      - legacy-db-data:/var/lib/mysql
+      - ${LEGACY_DUMP_DIR:?set LEGACY_DUMP_DIR (a folder with the dump, outside the repository)}:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    networks: [internal]
+    mem_limit: 1g
+    cpus: 1.0
+  php-legacy:
+    build:
+      context: ./php-legacy
+    image: jobhot-php-legacy:parallel
+    restart: 'no'
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    read_only: true
+    pids_limit: 128
+    environment:
+      JOBHOT_DB_HOST: legacy-db
+      JOBHOT_DB_NAME: jobhot
+      JOBHOT_DB_USER: ${LEGACY_DB_USER:-legacy_php}
+      JOBHOT_DB_PASS: ${LEGACY_DB_PASSWORD:?set LEGACY_DB_PASSWORD}
+    volumes:
+      - ../server:/app:ro
+    ports:
+      - '127.0.0.1:8081:8081'
+    depends_on:
+      legacy-db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@file_get_contents("http://127.0.0.1:8081/index.php?action=get-stats") === false ? 1 : 0);']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks: [internal]
+    mem_limit: 256m
+    cpus: 0.5
+volumes:
+  legacy-db-data:

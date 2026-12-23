@@ -8,9 +8,12 @@ import Skeleton from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/States';
 import { useLoginPrompt, useToast } from '../providers/AppProviders';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import useJsonLd from '../hooks/useJsonLd';
+import ShareButton from '../components/jobs/ShareButton';
+import { buildJobPostingLd } from '../lib/jobPosting';
 import { rest } from '../lib/api';
-import { useSession } from '../lib/auth';
-import { cx, daysLeft, formatDate, isExpired, toLines } from '../lib/format';
+import { homePathFor, useSession } from '../lib/auth';
+import { cx, daysLeft, formatDate, isExpired, isPublicJob, toLines } from '../lib/format';
 import type { Job, JobStatusFlags } from '../types/api';
 import { fetchJob, setJobSaved } from '../lib/jobs';
 
@@ -42,7 +45,7 @@ const Fact = ({ label, value }: { label: string; value?: string | null }) =>
     ) : null;
 
 const DetailSkeleton = () => (
-    <div className="mx-auto min-h-svh max-w-[1200px] px-4 py-8 md:px-12" role="status" aria-label="Đang tải việc làm">
+    <div className="mx-auto min-h-svh max-w-page px-page py-8" role="status" aria-label="Đang tải việc làm">
         <Skeleton className="mb-4 h-12 w-2/3" />
         <Skeleton className="mb-6 h-5 w-40" />
         <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">{[0, 1, 2, 3].map((key) => <Skeleton key={key} className="h-[72px] rounded-2xl" />)}</div>
@@ -70,6 +73,12 @@ const JobDetail = () => {
     const [result, setResult] = useState<{ type: ResultType; message: string } | null>(null);
 
     useDocumentTitle(job?.title);
+    // UI-09: schema.org JobPosting for search engines; only for a job that can still be applied to, and never for the not-found state.
+    const pageUrl = job ? `${window.location.origin}/jobs/${job.id}` : '';
+    useJsonLd(job && !isExpired(job.deadline) && isPublicJob(job) ? buildJobPostingLd(job, pageUrl) : null);
+
+    // NEW-60: only a seeker (or a visitor, who is asked to sign in) is offered Apply / Save. Employers and admins get a note instead; the API refuses them too (RequireRole).
+    const otherRole = session.isLoggedIn && session.role !== 'user' ? session.role : null;
 
     const load = useCallback(async () => {
         setJob(undefined);
@@ -87,15 +96,16 @@ const JobDetail = () => {
     useEffect(() => { void load(); }, [load]);
 
     useEffect(() => {
-        if (!session.isLoggedIn) { setApplied(false); setSaved(false); return undefined; }
+        if (!session.isLoggedIn || otherRole) { setApplied(false); setSaved(false); return undefined; }
         let cancelled = false;
         void rest<JobStatusFlags>(`/me/jobs/${Number(id)}/state`).then((status) => {
             if (!cancelled && status.ok && status.data) { setApplied(status.data.applied); setSaved(status.data.saved); }
         });
         return () => { cancelled = true; };
-    }, [id, session.isLoggedIn]);
+    }, [id, session.isLoggedIn, otherRole]);
 
     const handleSave = async () => {
+        if (otherRole) return;
         if (!requireLogin('để lưu việc làm')) return;
         const next = !saved;
         setSaved(next);
@@ -105,6 +115,7 @@ const JobDetail = () => {
     };
 
     const handleApply = async () => {
+        if (otherRole) return;
         if (applied) return setResult({ type: 'warning', message: 'Bạn đã ứng tuyển công việc này rồi.' });
         if (!requireLogin('để ứng tuyển')) return;
 
@@ -125,7 +136,7 @@ const JobDetail = () => {
     if (job === undefined) return <DetailSkeleton />;
     if (job === null) {
         return (
-            <div className="mx-auto max-w-[1200px] px-4 py-16 md:px-12">
+            <div className="mx-auto max-w-page px-page py-16">
                 <ErrorState message={error} onRetry={error.includes('Không tìm thấy') ? undefined : load} />
                 <p className="text-center"><Button as={Link} to="/jobs" variant="outline">Xem việc làm khác</Button></p>
             </div>
@@ -154,12 +165,15 @@ const JobDetail = () => {
     );
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-32 pt-6 md:px-12 md:pt-8 lg:pb-16">
+        <div className={cx('mx-auto max-w-page px-page pt-6 md:pt-8', otherRole ? 'pb-16' : 'pb-32 lg:pb-16')}>
             <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
                 <article className="rounded-[28px] border border-line bg-surface p-5 sm:p-9">
-                    <button type="button" onClick={goBack} className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-ember-deep focus-ring hover:underline">
-                        <ArrowLeft className="size-4" aria-hidden="true" />Quay lại kết quả
-                    </button>
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                        <button type="button" onClick={goBack} className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-ember-deep focus-ring hover:underline">
+                            <ArrowLeft className="size-4" aria-hidden="true" />Quay lại kết quả
+                        </button>
+                        <ShareButton title={job.title} text={`${job.title} · ${job.company}`} url={pageUrl} />
+                    </div>
 
                     <div className="flex items-start gap-4">
                         <CompanyAvatar name={job.company} logo={job.logo} size="lg" className="hidden sm:flex" />
@@ -194,13 +208,24 @@ const JobDetail = () => {
                 </article>
 
                 <aside className="flex flex-col gap-4 lg:sticky lg:top-28">
-                    <div className="hidden rounded-[28px] border border-line bg-surface p-6 lg:block">
-                        <p className={cx('mb-4 text-sm', expired ? 'font-semibold text-danger' : 'text-muted')}>{remaining}</p>
-                        <div className="flex flex-col gap-3">
-                            {applyButton()}
-                            {saveButton(false)}
+                    {otherRole ? (
+                        <div className="rounded-[28px] border border-line bg-surface p-6">
+                            <p className={cx('mb-3 text-sm', expired ? 'font-semibold text-danger' : 'text-muted')}>{remaining}</p>
+                            <p className="mb-4 font-semibold">{otherRole === 'employer' ? 'Bạn đang đăng nhập với tài khoản nhà tuyển dụng.' : 'Bạn đang đăng nhập với tài khoản quản trị.'}</p>
+                            <p className="mb-4 text-sm text-muted">Chỉ tài khoản người tìm việc mới ứng tuyển hoặc lưu việc làm được.</p>
+                            <Button as={Link} to={homePathFor(otherRole)} variant="outline" size="lg" className="w-full">
+                                {otherRole === 'employer' ? 'Về trang nhà tuyển dụng' : 'Về trang quản trị'}
+                            </Button>
                         </div>
-                    </div>
+                    ) : (
+                        <div className="hidden rounded-[28px] border border-line bg-surface p-6 lg:block">
+                            <p className={cx('mb-4 text-sm', expired ? 'font-semibold text-danger' : 'text-muted')}>{remaining}</p>
+                            <div className="flex flex-col gap-3">
+                                {applyButton()}
+                                {saveButton(false)}
+                            </div>
+                        </div>
+                    )}
 
                     <div className="rounded-[28px] border border-line bg-surface p-6">
                         <h2 className="font-sans text-base font-bold tracking-normal">Về công ty</h2>
@@ -237,10 +262,12 @@ const JobDetail = () => {
                 </aside>
             </div>
 
-            <div className="glass fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-x-0 border-b-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
-                {saveButton(true)}
-                {applyButton('flex-1')}
-            </div>
+            {!otherRole && (
+                <div className="glass fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-x-0 border-b-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+                    {saveButton(true)}
+                    {applyButton('flex-1')}
+                </div>
+            )}
 
             {result && (
                 <Dialog size="sm" onClose={() => setResult(null)} title={RESULT_TITLE[result.type]} description={result.message}>

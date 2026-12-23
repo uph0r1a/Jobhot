@@ -23,6 +23,8 @@ out="$(bash deploy/migrate/migrate.sh 2>&1)"; st=$?
 a="$(snap)"; users="$("${MDB[@]}" -N -e "SELECT COUNT(*) FROM jobhot.users")"; cats="$("${MDB[@]}" -N -e "SELECT COUNT(*) FROM jobhot.categories")"
 [[ "$users" == 0 ]] && ok "production starts with no accounts" || bad "users=$users"
 [[ "$cats" -gt 0 ]] && ok "the reference categories are there ($cats)" || bad "no categories"
+icons="$("${MDB[@]}" -N -e "SELECT COUNT(*) FROM jobhot.categories WHERE icon IS NULL OR icon NOT REGEXP '^[a-z][a-z0-9-]*\$'")"
+[[ "$icons" == 0 ]] && ok "every category icon is a key, not an emoji (patch 008, UI-04)" || bad "$icons category icons are not keys"
 out="$(bash deploy/migrate/migrate.sh 2>&1)"; st=$?
 [[ $st == 0 && "$out" == *"patches only"* ]] && ok "a second run succeeds and only applies patches" || bad "second run: $out"
 [[ "$(snap)" == "$a" ]] && ok "the second run changes no column" || bad "the second run changed the schema"

@@ -13,7 +13,7 @@ contract/                  compare_backends.py — PHP vs .NET contract test
 
 ## Database
 
-The schema is the legacy `server/jobhot.sql` plus forward-only patches in `backend/db/*.sql`, applied in file-name order: `001_contact_messages`, `002_password_resets`, `003_session_revocation_and_audit`, `004_job_status_default_pending` (a `jobs.status` default of `pending`; `004_schema_redesign` sets the same default, so the order of the two 004 files does not matter), `004_schema_redesign` (MIG-03: `employers` + `jobs.company_id`, structured salary, soft delete, `stored_files`, `refresh_tokens`, `email_verifications`, indexes, UTC defaults, merged categories — ADR 0006), `005_users_columns_and_collation` and `006_consent_record` (consent version and time on `users`). Patch 004_schema_redesign is expand-only: legacy columns stay for the frozen PHP build until MIG-08.
+The schema is the legacy `backend/db/seed/jobhot.sql` plus forward-only patches in `backend/db/*.sql`, applied in file-name order: `001_contact_messages`, `002_password_resets`, `003_session_revocation_and_audit`, `004_job_status_default_pending` (a `jobs.status` default of `pending`; `004_schema_redesign` sets the same default, so the order of the two 004 files does not matter), `004_schema_redesign` (MIG-03: `employers` + `jobs.company_id`, structured salary, soft delete, `stored_files`, `refresh_tokens`, `email_verifications`, indexes, UTC defaults, merged categories — ADR 0006), `005_users_columns_and_collation`, `006_consent_record` (consent version and time on `users`) `007_application_messages` (FEAT-21) and `008_category_icon_keys` (UI-04: `categories.icon` becomes `VARCHAR(32)` and holds an icon key such as `code`, not an emoji; every old emoji is mapped by its bytes, anything else becomes `folder`). Patch 004_schema_redesign is expand-only: legacy columns stay for the frozen PHP build until MIG-08.
 `scripts/reset-db.sh` applies them locally, and any other database needs them applied **before the API is deployed** until EF migrations replace them.
 
 `python3 backend/tests/schema_check.py` (after `bash scripts/reset-db.sh`, local scratch DB only) checks the patches and the EF mapping against a real MariaDB; CI runs it in the `database` job.
@@ -62,11 +62,21 @@ Admin (bearer; an active administrator *now*; administrator accounts can be neit
 `GET /api/v1/admin/jobs` (`search`, `status`, paged), `PATCH|DELETE …/jobs/{id}`, `POST …/jobs/{id}/approve`; `GET|POST /api/v1/admin/categories`, `PUT|DELETE …/categories/{id}`;
 read-only inbox and trail: `GET /api/v1/admin/messages` (`search`, paged), `GET …/ratings/summary`, `GET …/ratings` (`rating` 1–5, paged), `GET …/audit-log` (`action`, paged). Every admin write is appended to `admin_audit_log`.
 Password reset (anonymous, per-IP auth rate limit): `POST /api/v1/auth/password-reset` (`{email}` → 202, same answer for unknown addresses), `POST …/password-reset/verify` (`{email, otp}` → `{verificationToken}`), `POST …/password-reset/confirm` (`{email, password, verificationToken}` → 204).
+**Sessions (SEC-10, NEW-136):** a client that sends `X-JobHot-Client: web` (the React app) gets the sign-in ticket in an `HttpOnly`, `SameSite=Lax` cookie (`__Host-jobhot_session` over https, `jobhot_session` over plain http in development) and `POST /api/v1/auth/login` returns `accessToken: null`, `tokenType: "Cookie"`; `{ "rememberMe": true }` makes the cookie persistent. `POST /api/v1/auth/logout` clears it. Any other client (scripts, `e2e.py`, `compare_backends.py`) keeps the bearer token in the login body and sends `Authorization: Bearer …`, which wins over a cookie. A POST/PUT/PATCH/DELETE that carries the cookie but no `Authorization` header must send `X-JobHot-Client: web` (403 `csrf_required`). Code: `Infrastructure/SessionCookie.cs`.
+**Paging (API-01):** every list route takes `page` (from 1) and `pageSize` (at most 100; a bad value is clamped, not an error) and answers `{ items, page, pageSize, total }`. Defaults: 50 for `GET /categories` and `GET /messages`, 20 for the rest. A client that needs every row (a drop-down) follows `total`; the front end does it with `restAll`. The one list outside this is a conversation's history, read newest-first with a `before` cursor. `scripts/api-contract.test.mjs` fails when a new list route is neither paged nor written down as an exception.
 Errors are RFC 7807 with a stable `code`. Request bodies are capped at 1 MB; registration allows 4 MB and the profile (inline CV) 16 MB.
 
 ## Contract test (PHP vs .NET)
 
+The one-off import of the old database (times to UTC, CVs and avatars to files, bcrypt kept) is `backend/import/legacy_import.py`: `docs/legacy-import.md`, proof `bash scripts/check-import.sh` (MIG-04).
+
+The new `/api/v1` routes describe themselves: `docs/api/v1.openapi.json` (OpenAPI 3.0.3, built by `JobHot.Api/Infrastructure/OpenApiDocument.cs` from route metadata, served at `/openapi/v1.json` when `OpenApi__Enabled`, Development by default). `bash scripts/openapi-v1.sh --check` fails on drift; ADR 0009 explains why it is not a NuGet package and why Serilog was not added.
+
+The PHP answers are also frozen as 130 golden files plus an OpenAPI spec (MIG-01, `docs/api/README.md`): `bash scripts/check-golden.sh` replays them against the real PHP, `python3 backend/contract/golden.py … --target dotnet` against this API's legacy adapter. The script below compares the two live back ends side by side.
+
 Both back ends must use the same freshly seeded database (`bash scripts/reset-db.sh`); the test registers throw-away users.
+
+On **staging with real data** the two back ends cannot share a database (PHP needs the old schema, .NET the new one made by the import), and nothing may be written. That is `backend/contract/shadow_compare.py` (MIG-07): read-only, PHP's legacy actions against the native `/api/v1` routes, compared after projection; the whole procedure, including the PHP half (`deploy/docker-compose.parallel.yml`) and the cutover, is `docs/runbook-cutover.md`.
 
 ```bash
 python3 backend/contract/compare_backends.py --php http://127.0.0.1:8081 --dotnet http://127.0.0.1:8082 \
@@ -93,7 +103,8 @@ The legacy adapter therefore has no `501` left for an action the front end calls
 
 ## Tests
 
-`dotnet test backend/JobHot.slnx` runs `tests/JobHot.Application.Tests` (xUnit): the admin and password-reset services against in-memory fakes of the repositories; and `tests/JobHot.Api.Tests`: which requests count against which rate limit and that the limits bite (API-04).
+`dotnet test backend/JobHot.slnx` runs `tests/JobHot.Application.Tests` (xUnit): the admin and password-reset services against in-memory fakes of the repositories; and `tests/JobHot.Api.Tests`: which requests count against which rate limit and that the limits bite (API-04). `tests/JobHot.Api.IntegrationTests` starts the **real** API (not the harness) as a child process: `ConfigurationAndSecretsTests` (DEP-05) checks that it refuses to start in Production, lists every missing or placeholder setting at once and prints no configured value; it needs no database. Run one class with `dotnet test --filter FullyQualifiedName~ConfigurationAndSecretsTests`; `JOBHOT_API_DLL` points it at another build of the API.
+The database-backed cases share one fixture (MIG-10): `DatabaseFixture` reads the scratch MariaDB from `JOBHOT_TEST_DB` (made by `scripts/reset-db.sh`; a non-local server is refused unless `JOBHOT_TEST_DB_ALLOW_REMOTE=1`), applies every `backend/db/*.sql` patch once per run (they are idempotent), and gives each case a `TestScope` whose accounts and rows are removed when it ends. Put a class in `[Collection(DatabaseCollection.Name)]`, take the fixture in its constructor and return early when `Available` is false. With `JOBHOT_REQUIRE_TEST_DB=1` (set in CI) a missing variable throws instead. `DatabaseFixtureTests` checks the guard, the patches and the clean-up. `EndpointMatrixTests` (MIG-06) walks every operation of `docs/api/v1.openapi.json` on the real API: a missing token is 401, a role the route does not allow is 403, an empty body to a route with required fields is a 4xx problem, an unknown id is never a 5xx, and every parameterless read route answers 200 with JSON for each allowed role; new routes are covered as soon as the document is regenerated.
 The EF Core repositories and the SQL patches are **not** covered yet — that needs the Testcontainers suite below.
 
 Suggested next slices: the xunit + Testcontainers suite (EF repositories, the new endpoint groups) and the first EF migration; a "handled" state for contact messages; audit login / reset events.
@@ -106,3 +117,15 @@ on every admin route, validation and status codes, server-side paging and filter
 flow incl. attempt limits, expiry, single use and session revocation). It needs only the .NET SDK and python3, so it also runs where NuGet is blocked.
 It does **not** cover `JobHot.Infrastructure` (EF mappings, SQL): that needs MariaDB. `Program.cs` in the harness mirrors the real one — change both together.
 The harness is deliberately not part of `JobHot.slnx`.
+
+
+### FEAT-21 — application messages
+
+Apply `db/007_application_messages.sql` after patch 006 before deploying the API. The current applicant and the posting's employer can start a thread through `/messages?application=<id>`. Both accounts must be active. A withdrawn application or a deleted posting hides the thread. The server takes the sender from the authenticated session and derives the other party from the application. No admin or public inbox is exposed.
+
+- `GET /api/v1/messages` lists eligible applications, including empty threads for the new-message picker.
+- `GET /api/v1/messages/{applicationId}?before={messageId}` returns up to 50 messages, newest first. Omit `before` for the current page. Times are UTC.
+- `POST /api/v1/messages/{applicationId}` accepts a JSON `body` field with 1–2,000 trimmed characters. A successful send returns 204.
+- `POST /api/v1/messages/{applicationId}/read/{messageId}` acknowledges incoming messages up to that ID only. Both read and send return 404 for inaccessible threads.
+
+Run `dotnet test --filter "FullyQualifiedName~MessageTests|FullyQualifiedName~RedesignedMappingsTests"` against a local scratch database with the standard seed and patches, setting `JOBHOT_TEST_DB` to the local MariaDB connection string. The tests roll their changes back (`RedesignedMappingsTests`, MIG-03a: salary, status and category mappings of patch 004).

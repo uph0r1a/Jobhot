@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seed gate (GO-09; NEW-97, NEW-98, NEW-110). Imports the COMMITTED server/jobhot.sql exactly as a fresh clone would — one plain
+# Seed gate (GO-09; NEW-97, NEW-98, NEW-110). Imports the COMMITTED backend/db/seed/jobhot.sql exactly as a fresh clone would — one plain
 # `mariadb < file`, with the worst-case client charset (latin1, the stock default on Debian/Ubuntu) — and then asserts what landed:
 #   * the import exits 0 and every table has its expected row count,
 #   * Vietnamese text is stored as proper UTF-8 (exact bytes) and nothing is double-encoded,
@@ -32,7 +32,7 @@ fail() { echo "SEED CHECK FAILED: $*" >&2; exit 1; }
 one() { "${UTF8[@]}" -e "$1"; }
 
 "${UTF8[@]}" -e "DROP DATABASE IF EXISTS jobhot"
-"${STOCK[@]}" <server/jobhot.sql || fail "server/jobhot.sql did not import cleanly (a statement was rejected)"
+"${STOCK[@]}" <backend/db/seed/jobhot.sql || fail "backend/db/seed/jobhot.sql did not import cleanly (a statement was rejected)"
 
 expect_count() { local got; got=$(one "select count(*) from jobhot.$1"); [[ "$got" == "$2" ]] || fail "$1 has $got rows, expected $2"; }
 expect_count users 14

@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { AuthCard } from '../components/layout/AuthLayout';
+import { AuthCard, AuthResult } from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import { TextField } from '../components/ui/Field';
 import { PasswordField } from '../components/ui/PasswordField';
 import { Notice } from '../components/ui/States';
+import OtpInput from '../components/ui/OtpInput';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { rest } from '../lib/api';
-import { cleanQuery, cx } from '../lib/format';
+import { cleanQuery } from '../lib/format';
+import { checkConfirm, checkEmail, checkNewPassword } from '../lib/validation';
 
 type PasswordField = 'password' | 'confirm';
 
@@ -26,8 +28,8 @@ const EmailStep = ({ onNext }: { onNext: (email: string) => void }) => {
     const submit = async (event: FormEvent) => {
         event.preventDefault();
         const value = cleanQuery(email);
-        if (!value) return setError('Vui lòng nhập email.');
-        if (!/\S+@\S+\.\S+/.test(value)) return setError('Email không hợp lệ.');
+        const problem = checkEmail(value);
+        if (problem) return setError(problem);
 
         setLoading(true);
         const result = await rest('/auth/password-reset', { method: 'POST', auth: false, body: { email: value } });
@@ -37,19 +39,18 @@ const EmailStep = ({ onNext }: { onNext: (email: string) => void }) => {
 
     return (
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-            <TextField label="Địa chỉ email" type="email" required value={email} onChange={(event) => { setEmail(event.target.value); setError(''); }} error={error} autoComplete="email" placeholder="example@email.com" />
+            <TextField label="Địa chỉ email" name="username" type="email" required value={email} onChange={(event) => { setEmail(event.target.value); setError(''); }} onBlur={() => email && setError(checkEmail(email))} error={error} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="example@email.com" />
             <Button type="submit" size="lg" loading={loading}>{loading ? 'Đang gửi' : 'Gửi mã xác nhận'}</Button>
         </form>
     );
 };
 
 const OtpStep = ({ email, onNext }: { email: string; onNext: (verificationToken: string) => void }) => {
-    const [digits, setDigits] = useState(['', '', '', '', '', '']);
+    const [code, setCode] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [countdown, setCountdown] = useState(60);
     const [resending, setResending] = useState(false);
-    const inputs = useRef<Array<HTMLInputElement | null>>([]);
 
     useEffect(() => {
         if (countdown <= 0) return undefined;
@@ -57,34 +58,8 @@ const OtpStep = ({ email, onNext }: { email: string; onNext: (verificationToken:
         return () => clearTimeout(timer);
     }, [countdown]);
 
-    const change = (index: number, value: string) => {
-        if (!/^\d?$/.test(value)) return;
-        setDigits((current) => current.map((digit, position) => (position === index ? value : digit)));
-        setError('');
-        value && index < 5 && inputs.current[index + 1]?.focus();
-    };
-
-    const keyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === 'Backspace') {
-            event.preventDefault();
-            setDigits((current) => current.map((digit, position) => (position === index ? '' : digit)));
-            index > 0 && inputs.current[index - 1]?.focus();
-        }
-        if (event.key === 'ArrowLeft' && index > 0) inputs.current[index - 1]?.focus();
-        if (event.key === 'ArrowRight' && index < 5) inputs.current[index + 1]?.focus();
-    };
-
-    const paste = (event: ClipboardEvent<HTMLInputElement>) => {
-        event.preventDefault();
-        const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-        if (!pasted) return;
-        setDigits((current) => current.map((digit, position) => pasted[position] ?? digit));
-        inputs.current[Math.min(pasted.length, 5)]?.focus();
-    };
-
     const submit = async (event: FormEvent) => {
         event.preventDefault();
-        const code = digits.join('');
         if (code.length !== 6) return setError('Vui lòng nhập đủ mã OTP (6 chữ số).');
 
         setLoading(true);
@@ -102,34 +77,15 @@ const OtpStep = ({ email, onNext }: { email: string; onNext: (verificationToken:
         setResending(false);
         if (!result.ok) return setError(result.message || 'Không thể gửi lại mã. Thử lại sau.');
         setCountdown(60);
-        setDigits(['', '', '', '', '', '']);
+        setCode('');
         setError('');
-        inputs.current[0]?.focus();
     };
 
     return (
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-            {error && <Notice>{error}</Notice>}
             <p className="text-[15px] text-muted">Mã OTP đã được gửi tới <span className="font-bold text-ink">{email}</span></p>
 
-            <div className="flex justify-between gap-2" role="group" aria-label="Mã OTP gồm 6 chữ số">
-                {digits.map((digit, index) => (
-                    <input
-                        key={index}
-                        ref={(element) => { inputs.current[index] = element; }}
-                        value={digit}
-                        onChange={(event) => change(index, event.target.value)}
-                        onKeyDown={(event) => keyDown(index, event)}
-                        onPaste={paste}
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={1}
-                        autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                        aria-label={`Chữ số ${index + 1}`}
-                        className={cx('tnum h-14 w-full min-w-0 rounded-control border bg-surface text-center text-2xl font-bold focus-ring', error ? 'border-danger' : 'border-line-strong')}
-                    />
-                ))}
-            </div>
+            <OtpInput value={code} onChange={(next) => { setCode(next); setError(''); }} error={error} label="Mã OTP gồm 6 chữ số" disabled={loading} focusOnMount />
 
             <Button type="submit" size="lg" loading={loading}>{loading ? 'Đang xác minh' : 'Xác minh mã OTP'}</Button>
 
@@ -142,7 +98,7 @@ const OtpStep = ({ email, onNext }: { email: string; onNext: (verificationToken:
     );
 };
 
-const PasswordStep = ({ email, verificationToken, onDone }: { email: string; verificationToken: string; onDone: () => void }) => {
+const PasswordStep = ({ email, verificationToken, onDone, onExpired }: { email: string; verificationToken: string; onDone: () => void; onExpired: () => void }) => {
     const [form, setForm] = useState({ password: '', confirm: '' });
     const [errors, setErrors] = useState<Partial<Record<PasswordField, string>>>({});
     const [serverError, setServerError] = useState('');
@@ -152,23 +108,26 @@ const PasswordStep = ({ email, verificationToken, onDone }: { email: string; ver
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
-        const next: Partial<Record<PasswordField, string>> = {};
-        if (form.password.length < 8) next.password = 'Mật khẩu tối thiểu 8 ký tự.';
-        if (form.password !== form.confirm) next.confirm = 'Mật khẩu không khớp.';
+        const next: Partial<Record<PasswordField, string>> = { password: checkNewPassword(form.password), confirm: checkConfirm(form.confirm, form.password) };
         setErrors(next);
-        if (Object.keys(next).length) return;
+        if (next.password || next.confirm) return;
 
         setLoading(true);
         const result = await rest('/auth/password-reset/confirm', { method: 'POST', auth: false, body: { email, password: form.password, verificationToken } });
         setLoading(false);
-        result.ok ? onDone() : setServerError(result.message || 'Đặt lại mật khẩu thất bại. Vui lòng thử lại.');
+        if (result.ok) return onDone();
+        // the verified code is single use and short lived: once the API says so, the only way on is a new code
+        if (result.code === 'auth.reset_token_invalid') return onExpired();
+        setServerError(result.message || 'Đặt lại mật khẩu thất bại. Vui lòng thử lại.');
     };
 
     return (
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
             {serverError && <Notice>{serverError}</Notice>}
-            <PasswordField label="Mật khẩu mới" required value={form.password} onChange={set('password')} error={errors.password} autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" />
-            <PasswordField label="Xác nhận mật khẩu mới" required value={form.confirm} onChange={set('confirm')} error={errors.confirm} autoComplete="new-password" placeholder="Nhập lại mật khẩu" />
+            {/* the account name, so a password manager updates the right entry instead of saving a new one */}
+            <input type="text" name="username" value={email} readOnly autoComplete="username" tabIndex={-1} aria-hidden="true" className="sr-only" />
+            <PasswordField label="Mật khẩu mới" name="new-password" required value={form.password} onChange={set('password')} onBlur={() => form.password && setErrors((current) => ({ ...current, password: checkNewPassword(form.password) }))} error={errors.password} autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" />
+            <PasswordField label="Xác nhận mật khẩu mới" name="confirm-password" required value={form.confirm} onChange={set('confirm')} onBlur={() => form.confirm && setErrors((current) => ({ ...current, confirm: checkConfirm(form.confirm, form.password) }))} error={errors.confirm} autoComplete="new-password" placeholder="Nhập lại mật khẩu" />
             <Button type="submit" size="lg" loading={loading}>{loading ? 'Đang lưu' : 'Đặt mật khẩu mới'}</Button>
         </form>
     );
@@ -183,9 +142,24 @@ const ForgotPassword = () => {
 
     if (step === 3) {
         return (
-            <AuthCard title="Đặt lại thành công" subtitle="Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại.">
-                <Button size="lg" block onClick={() => navigate('/login')}>Đăng nhập</Button>
-            </AuthCard>
+            <AuthResult tone="success" title="Đặt lại thành công" actions={<Button size="lg" block onClick={() => navigate('/login')}>Đăng nhập</Button>}>
+                Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại.
+            </AuthResult>
+        );
+    }
+
+    if (step === 4) {
+        return (
+            <AuthResult
+                tone="failure"
+                title="Phiên đặt lại đã hết hạn"
+                actions={<>
+                    <Button size="lg" block onClick={() => { setToken(''); setStep(0); }}>Nhận mã mới</Button>
+                    <Button variant="outline" size="lg" block onClick={() => navigate('/login')}>Quay lại đăng nhập</Button>
+                </>}
+            >
+                Mã xác minh chỉ dùng được một lần và trong thời gian ngắn. Hãy yêu cầu mã mới để tiếp tục; mật khẩu hiện tại của bạn chưa bị thay đổi.
+            </AuthResult>
         );
     }
 
@@ -198,7 +172,7 @@ const ForgotPassword = () => {
             )}
             {step === 0 && <EmailStep onNext={(value) => { setEmail(value); setStep(1); }} />}
             {step === 1 && <OtpStep email={email} onNext={(value) => { setToken(value); setStep(2); }} />}
-            {step === 2 && <PasswordStep email={email} verificationToken={token} onDone={() => setStep(3)} />}
+            {step === 2 && <PasswordStep email={email} verificationToken={token} onDone={() => setStep(3)} onExpired={() => setStep(4)} />}
         </AuthCard>
     );
 };

@@ -4,7 +4,7 @@ Status: accepted (2026-12-06) · closes NEW-04
 
 ## Context
 
-The project was always MariaDB in practice: `server/jobhot.sql` uses `ALTER TABLE … ADD COLUMN IF NOT EXISTS` (MariaDB only; MySQL rejects it),
+The project was always MariaDB in practice: `backend/db/seed/jobhot.sql` uses `ALTER TABLE … ADD COLUMN IF NOT EXISTS` (MariaDB only; MySQL rejects it),
 the backup scripts call `mariadb-dump`, CI and the smoke scripts run the `mariadb` image, and the API pins Pomelo to a MariaDB server version.
 Nothing said so, and the legacy PHP code carried one machine's XAMPP socket path (`/opt/lampp/var/mysql/mysql.sock`) in `getDatabaseConnection()`.
 

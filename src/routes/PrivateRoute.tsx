@@ -10,10 +10,12 @@ interface PrivateRouteProps {
 }
 
 const PrivateRoute = ({ children, allowedRoles }: PrivateRouteProps) => {
-    const { token, role } = useSession();
+    const { isLoggedIn, ready, role } = useSession();
     const location = useLocation();
 
-    if (!token) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+    // The cookie cannot be read here: wait for GET /me (restoreSession) before deciding that the visitor is signed out.
+    if (!ready) return <div role="status" aria-label="Đang kiểm tra phiên đăng nhập" className="min-h-[50vh]" />;
+    if (!isLoggedIn) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
 
     // Signed in with the wrong role: say so (403) instead of sending the visitor somewhere else without a word.
     return allowedRoles && (!role || !allowedRoles.includes(role)) ? <Forbidden /> : children;

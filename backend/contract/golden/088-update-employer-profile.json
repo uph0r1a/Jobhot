@@ -1,0 +1,26 @@
+{
+  "name": "update-employer-profile",
+  "action": "update-employer-profile",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "company": "FPT Software",
+      "email": "b@email.com",
+      "website": "https://fpt.example",
+      "company_size": "1000+",
+      "industry": "Công nghệ thông tin",
+      "bio": "Mô tả"
+    },
+    "rawBody": null,
+    "as": "employer"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Cập nhật thông tin công ty thành công.",
+      "data": []
+    }
+  }
+}

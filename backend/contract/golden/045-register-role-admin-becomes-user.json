@@ -1,0 +1,26 @@
+{
+  "name": "register-role-admin-becomes-user",
+  "action": "register",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "fullName": "Muốn Làm Admin",
+      "email": "admin-gia@example.com",
+      "password": "matkhau-moi-123",
+      "role": "admin"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "Đăng ký thành công.",
+      "data": {
+        "role": "user"
+      }
+    }
+  }
+}

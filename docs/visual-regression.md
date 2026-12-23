@@ -21,7 +21,7 @@ A unit test says a button renders; it cannot say the button still _looks_ right 
 | `search-bar` (+ focus ring) | empty, filled, keyword-only on phones |
 | `dialog-center`, `dialog-sheet`, `confirm-dialog` | the modals, photographed as a whole viewport over a page so the scrim and the shadow are in the picture |
 
-Each is taken **in the light and the dark theme** (`<html data-theme>`) **at desktop (1024 px) and phone (390 px) width**: 68 pictures, about 2.7 MB, in `tests/visual/baselines/` (`<case>.<theme>.<width>.png`). Page layouts (the header, the footer, whole routes) are not in this suite: `dark-check.py`, `reading-check.py`, `glass-check.py` and `csp-browser-check.py` cover the pages.
+Each is taken **in the light and the dark theme** (`<html data-theme>`) **at desktop (1024 px) and phone (390 px) width**: 80 pictures (20 cases x 2 themes x 2 widths), about 3 MB, in `tests/visual/baselines/` (`<case>.<theme>.<width>.png`). Page layouts (the header, the footer, whole routes) are not in this suite: `dark-check.py`, `reading-check.py`, `glass-check.py` and `csp-browser-check.py` cover the pages.
 
 The gallery is a **second Vite entry** (`gallery.html`, `vite.gallery.config.ts`, `npm run build:gallery` -> `dist-gallery/`). `index.html` does not import it, the production build has one entry, and the Dockerfile builds only that, so it cannot reach `dist/` or the image (`scripts/visual.test.mjs` checks this).
 
@@ -32,7 +32,7 @@ pip install playwright pillow && playwright install chromium     # once
 make visual                       # build the gallery, photograph, compare
 ```
 
-Output is either `all 80 baselines match their baselines`, or a list such as `button.dark.phone: 1204 of 45108 pixels differ (2.67 %, the limit is 0.05 %)`. For each failure `test-results/visual/` gets `<name>.actual.png` and `<name>.diff.png` (baseline | actual | the pixels that differ). Open the diff picture and decide:
+Output is either `all 80 photos match their baselines`, or a list such as `button.dark.phone: 1204 of 45108 pixels differ (2.67 %, the limit is 0.05 %)`. For each failure `test-results/visual/` gets `<name>.actual.png` and `<name>.diff.png` (baseline | actual | the pixels that differ). Open the diff picture and decide:
 
 - **You did not mean it.** It is a regression: fix the code.
 - **You did mean it** (a new colour, a new padding). Run `make visual-update`, then **look at the changed pictures** (`git diff --stat tests/visual/baselines`, open them) before you commit them. A baseline nobody looked at protects nothing.
@@ -46,6 +46,10 @@ The tool refuses to write a baseline it cannot reproduce: `--update` takes every
 A pixel counts as different when a colour channel moves by more than 6 (of 255); a picture fails when more than 0.05 % of its pixels differ, or its size changed. `python3 scripts/visual-check.py --selftest` proves the comparison itself on synthetic images: it sees a border moved by 4 pixels, a filled area in another colour and a changed size, and it ignores a 1-level colour change.
 
 ## 4. What it caught when written (deliberate changes, all reverted)
+
+The counts below are from the first 68 pictures. On 2026-12-19 a `Chip` radius change failed 4 of 4 `chip` pictures again, and the 8 `search-bar` pictures were retaken after the search and location icons were added to `SearchBar`.
+
+The gallery is photographed at `/components`, not `/`: `src/gallery/main.tsx` shows the Ember design review at `/` and with `?des07`, and there is no `[data-case]` there.
 
 | Change | Result |
 |---|---|

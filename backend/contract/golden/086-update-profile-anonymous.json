@@ -1,0 +1,21 @@
+{
+  "name": "update-profile-anonymous",
+  "action": "update-profile",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "name": "A"
+    },
+    "rawBody": null,
+    "as": null
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "success": false,
+      "message": "Bạn cần đăng nhập.",
+      "data": []
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "admin-delete-job-no-id",
+  "action": "admin-delete-job",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {},
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Thiếu job id.",
+      "data": []
+    }
+  }
+}

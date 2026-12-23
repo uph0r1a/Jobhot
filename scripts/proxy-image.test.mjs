@@ -25,6 +25,14 @@ describe('the proxy image recipe (DEP-18)', () => {
         expect(instructions.find((line) => line.startsWith('RUN xcaddy build'))).toContain('xcaddy build v${CADDY_VERSION}');
     });
 
+    it('re-declares CADDY_VERSION inside the build stage, because an ARG before the first FROM is invisible to RUN lines (the failure of DEP-18)', () => {
+        const from = instructions.indexOf('FROM caddy:${CADDY_VERSION}-builder AS build');
+        const run = instructions.findIndex((line) => line.startsWith('RUN xcaddy build'));
+        const redeclared = instructions.findIndex((line, i) => i > from && i < run && line === 'ARG CADDY_VERSION');
+        expect(from).toBeGreaterThanOrEqual(0);
+        expect(redeclared, 'no `ARG CADDY_VERSION` between the builder FROM and the xcaddy RUN').toBeGreaterThan(from);
+    });
+
     it('pins the rate-limit module to a full commit, never to a branch or "latest"', () => {
         const run = instructions.find((line) => line.startsWith('RUN xcaddy build')) ?? '';
         const modules = [...run.matchAll(/--with\s+(\S+)/g)].map((m) => m[1]);

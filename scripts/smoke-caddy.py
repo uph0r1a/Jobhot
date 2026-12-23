@@ -250,6 +250,8 @@ def main():
             status, headers, body = request("GET", path)
             check(f"GET {path} is a 404 with the app shell", status == 404 and body == (DIST / "404.html").read_bytes() and "text/html" in headers.get("content-type", ""), (status, headers.get("content-type"), len(body)))
             check(f"GET {path} revalidates", headers.get("cache-control") == "public, max-age=0, must-revalidate", headers.get("cache-control"))
+            # GO-09: handle_errors is its own route and does not inherit the site's headers; the 404 shell runs the app, so it needs the same CSP and hardening headers.
+            check(f"GET {path} (404) carries the CSP, nosniff and frame headers", bool(headers.get("content-security-policy")) and headers.get("x-content-type-options") == "nosniff" and headers.get("x-frame-options") == "DENY" and "server" not in headers, {k: v for k, v in headers.items() if k.lower() in ("content-security-policy", "x-content-type-options", "x-frame-options", "server")})
         status, headers, body = request("GET", "/robots.txt")
         check("a real root file (robots.txt) is served as itself, not as the shell", status == 200 and body != shell, (status, len(body)))
         status, headers, _ = request("GET", "/jobs/12")

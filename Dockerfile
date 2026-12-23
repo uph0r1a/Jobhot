@@ -27,6 +27,9 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
 COPY public ./public
 COPY src ./src
+# The two stylesheets of the design system that src imports (src/index.css: tokens.css, src/components/cv/Library.tsx: cv.css). Without them the build stops with "Can't resolve '../docs/design/tokens.css'":
+# .dockerignore keeps the rest of docs/ out. scripts/web-image.test.mjs fails when src imports a file from outside src/ that this stage does not copy.
+COPY docs/design/tokens.css docs/design/cv.css ./docs/design/
 COPY scripts ./scripts
 COPY deploy/Caddyfile ./deploy/Caddyfile
 ARG VITE_API_BASE

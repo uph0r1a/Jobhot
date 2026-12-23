@@ -1,0 +1,21 @@
+{
+  "name": "admin-update-user-nothing",
+  "action": "admin-update-user",
+  "request": {
+    "method": "POST",
+    "query": {},
+    "body": {
+      "id": 11
+    },
+    "rawBody": null,
+    "as": "admin"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Không có dữ liệu cập nhật.",
+      "data": []
+    }
+  }
+}
