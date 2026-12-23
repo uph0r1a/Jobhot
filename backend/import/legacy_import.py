@@ -222,6 +222,7 @@ def load_dump(db: Db, dump: Path) -> None:
             proc.stdin.close()
         except BrokenPipeError:
             pass
+        proc.stdin = None  # closed above; communicate() would otherwise flush the closed pipe and raise ValueError (Python 3.12)
     _, err = proc.communicate()
     if proc.returncode != 0:
         raise Refused("loading the dump failed: " + (err.decode(errors="replace").strip().splitlines() or ["?"])[-1][:300])

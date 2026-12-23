@@ -16,21 +16,21 @@ Only engineering work: missing implementation, regression coverage or repository
 
 | Category | Open items |
 |---|---:|
-| [Migration](#mig) | 16 |
+| [Migration](#mig) | 18 |
 | [Features to add](#feat) | 49 |
 | [Bugs & things that need fixing](#bug) | 84 |
 | [Security flaws](#sec) | 39 |
 | [Niche & edge cases to handle](#edge) | 45 |
 | [Quality-of-life improvements](#qol) | 45 |
 | [Practices to adopt](#prac) | 56 |
-| **Total open** | **334** |
+| **Total open** | **336** |
 
-Completed and moved to `COMPLETE.md`: **111** items. Finished in code, waiting for your test or decision (`TEST.md`): **77** items.
+Completed and moved to `COMPLETE.md`: **112** items. Finished in code, waiting for your test or decision (`TEST.md`): **76** items.
 
 <a id="mig"></a>
 ## 1. Migration
 
-_Moving the project to the target state: PHP → .NET, JavaScript → TypeScript, old UI → Ember design, local → deployed (deploy, go-live gate, host choice)._ — 23 open.
+_Moving the project to the target state: PHP → .NET, JavaScript → TypeScript, old UI → Ember design, local → deployed (deploy, go-live gate, host choice)._ — 18 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -48,8 +48,10 @@ _Moving the project to the target state: PHP → .NET, JavaScript → TypeScript
 | 12 | `TS-06` | Generate API types from the .NET OpenAPI document | Generate API types from the .NET OpenAPI document (`openapi-typescript` + `openapi-fetch`, or NSwag/Orval) so front-end and back-end can't drift. Until the .NET API exists, hand-write DTOs in `src/types/api.ts` for the current PHP responses (`Job`, `Category`, `User`, `Application`, `ApiResponse<T>` = `{ success, message, data }`). | M |
 | 13 | `TS-08` | Zod schemas for forms and runtime-validated responses | Use `zod` schemas for form validation and (optionally) runtime-validating API responses; infer TS types from them. | M |
 | 14 | `TS-13` | Convert `Register` and `ForgotPassword` to react-hook-form + zod | Forms: `Register` (434 lines), `ForgotPassword` (461 lines) → convert to `react-hook-form` + `zod` while typing. | M |
-| 15 | `MIG-08` | Step 8 — Decommission `server/` and the `?action=` style | 8. Decommission `server/` (PHP, PHPMailer, `.htaccess`, SQL dump); remove the `?action=` style entirely. **Added by MIG-03:** also ship the *contract* patch that drops the legacy columns patch 004 left in place — `users.company`, `website`, `company_size`, `address`, `bio`-as-company fields, `jobs.employer_id`, `users.cv_data`, `cv_name`, `avatar`. **Status 2026-12-23 (merge of two branches):** the first half is done and checked: `server/`, the `?action=` adapter, the PHP contract tools and the parallel PHP stack are gone, and `scripts/no-php.test.ts` keeps them out. **Still to do (agent):** the contract patch that drops the legacy columns, and with it the code that still reads them (`users.company` in `EfBillingRepository`, `cv_data`/`avatar` fallbacks, the importer order). **Do not deploy before the owner has finished `MIG-07`:** its shadow run needs the PHP side, which only the pre-merge copy of the project still has. | M |
-| 16 | `API-07` | Declare response types (`Produces<T>`) on the /api/v1 handlers | MIG-02 made the API describe itself (`docs/api/v1.openapi.json`), but most handlers do not declare `Produces<T>`/`ProducesProblem`, so 58 operations show a bare `200` without a body schema. Add the declarations (and `Accepts<T>` where the body is bound by hand), regenerate with `bash scripts/openapi-v1.sh`, and make `openapi_check.py` require a schema on every 2xx that returns a body. | M |
+| 15 | `MIG-08` | Step 8 — Decommission `server/` and the `?action=` style | 8. Decommission `server/` (PHP, PHPMailer, `.htaccess`, SQL dump); remove the `?action=` style entirely. **Added by MIG-03:** also ship the *contract* patch that drops the legacy columns patch 004 left in place — `users.company`, `website`, `company_size`, `address`, `bio`-as-company fields, `jobs.employer_id`, `users.cv_data`, `cv_name`, `avatar`. **Status 2026-12-23 (merge of two branches):** the first half is done and checked: `server/`, the `?action=` adapter, the PHP contract tools and the parallel PHP stack are gone, and `scripts/no-php.test.ts` keeps them out. **Still to do (agent):** the contract patch that drops the legacy columns, and with it the code that still reads them (`users.company` in `EfBillingRepository`, `cv_data`/`avatar` fallbacks, the importer order). **Checked 2026-12-23:** `MIG-07` no longer needs the PHP code (its rehearsal compares with the live old site by hand, `docs/runbook-cutover.md`), so this patch is not blocked by it; it must keep `backend/import/legacy_import.py` and `scripts/check-import.sh` passing. | M |
+| 16 | `MIG-11` | Remove the last JavaScript and keep it out | Found by the migration audit of 2026-12-23. The app and its scripts are TypeScript, but JavaScript is left in: (a) `scripts/smoke-deploy.sh`, an inline `node -e` program using `require("playwright")` for `SMOKE_BROWSER=1` (move it to a `.ts` file run like the other scripts); (b) `backend/billing/eslint.config.mjs`, `postcss.config.mjs`, `smoke.mjs` (go with `FEAT-20`, or convert now); (c) `check-evidence.js` in `.agents/skills/frontend-design-direction/` and the copy in `.claude/` (vendored agent tooling, not shipped: remove the skill, convert it and update `skills-lock.json`, or record it as an exemption). Then add a guard like `scripts/no-php.test.ts` that fails on any new `.js`, `.jsx`, `.cjs` or `.mjs` file. **Re-verified 2026-12-23 ([audit](docs/migration-audit-2026-12-23.md)):** still open. The same five JavaScript files and the inline `node -e` program are present. No PHP file is left. Do the billing files in (b) with `MIG-12`, by removing the service. The Python Playwright checks in `scripts/*.py` also pass JavaScript strings to the browser; record them as an exemption unless the owner wants those scripts ported to TypeScript. | S |
+| 17 | `API-07` | Declare response types (`Produces<T>`) on the /api/v1 handlers | MIG-02 made the API describe itself (`docs/api/v1.openapi.json`), but most handlers do not declare `Produces<T>`/`ProducesProblem`, so 58 operations show a bare `200` without a body schema. Add the declarations (and `Accepts<T>` where the body is bound by hand), regenerate with `bash scripts/openapi-v1.sh`, and make `openapi_check.py` require a schema on every 2xx that returns a body. | M |
+| 18 | `MIG-12` | Move the billing screens to the Vite app and remove the Next.js service | The billing API exists in ASP.NET Core and MariaDB (`/api/v1/billing`, patch `009_billing.sql`), but the screens were not ported. `Employer.tsx` still opens `/billing`, which only the Next.js service in `backend/billing` serves; `src/lib/promote.ts` still fetches `/api/featured` instead of `/api/v1/billing/featured`; `vite.config.ts` still proxies to port 3000. With `VITE_BILLING=true` there is no `/billing` route in the React app or in `deploy/Caddyfile`, so the billing screen and sponsored ordering do not work against the .NET API. **To do:** build the billing page in `src/` on `/api/v1/billing`, point `promote()` and its test at the new path, remove the proxy rule and `BILLING_SERVER`, then delete `backend/billing` (Next.js, Drizzle, PostgreSQL). Any real orders in that PostgreSQL database need a decision from the owner before it is retired. | L |
 
 <a id="feat"></a>
 ## 2. Features to add
@@ -58,7 +60,7 @@ _New product capabilities and the missing core flows._ — 49 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
-| 1 | `FEAT-20` | Employer plans, featured listings, payments | `P3` [Stripe implementation](backend/billing/README.md) added behind VITE_BILLING: timed employer plans, sponsored search placement, Checkout and receipts. **Checked 2026-12-19:** the service typechecks, lints and builds, and `node --test smoke.mjs` passes in demo mode against a local PostgreSQL; the Vite proxy and `promote()` are wired. **Left for the agent:** (a) deployment wiring: nothing in `deploy/` (compose, Caddyfile), `vercel.ts`, the Dockerfiles, CI, `.env.example` or `docs/` mentions the billing service, although its README needs `/billing`, `/_next/*`, `/api/billing`, `/api/featured`, `/api/webhook` and the plan images routed to it ahead of the SPA fallback; (b) automated tests for the Stripe path (webhook signature, replayed event, expiry, seeker denial, second-employer isolation) with a mocked Stripe client, plus a CI job for `backend/billing`; (c) confirm that sponsored ranking reaches beyond the current page, because `promote()` only reorders jobs already returned. **Then for the owner (new TEST row):** approve pricing and run the deployed .NET + Stripe test-mode round trip. VNPay and MoMo are alternatives, not enabled. **2026-12-23:** a second, .NET implementation of the billing API was merged (`/api/v1/billing`, patch `009_billing.sql`, Stripe over REST). Its Application project builds and its routes are checked in the harness without a payment provider; the EF repository and the Stripe gateway are not built here. The screens are still the Next.js service in `backend/billing`, which does not call the new API: porting the UI and then removing that service is open. | XL |
+| 1 | `FEAT-20` | Employer plans, featured listings, payments | `P3` The billing API is in ASP.NET Core and MariaDB (`backend/src/*/Billing*`, `/api/v1/billing`, patch `009_billing.sql`, Stripe over REST), behind the `Billing__*` settings. Porting the screens and removing the old Next.js service is `MIG-12`. **Left for the agent:** (a) automated tests for the .NET Stripe path (webhook signature, replayed event, expiry, seeker denial, second-employer isolation) with a fake gateway; the harness checks only the no-provider cases; (b) confirm that sponsored ranking reaches beyond the current page, because `promote()` only reorders jobs already returned. **Then for the owner (new TEST row):** approve pricing and run a deployed Stripe test-mode round trip. VNPay and MoMo are alternatives, not enabled. | L |
 | 2 | `NEW-75` | Job search page is thin for what it must do | Missing: sort control, pagination/"load more", salary-range / level / posted-within filters (needed by the structured-salary plan, BUG-10/§5), result count placement for screen readers (`aria-live="polite"`), and loading / empty / error states (designed in `direction.md` §11 as "not designed yet"). `P1` | L |
 | 3 | `FEAT-06` | Account settings (password, email, delete, export, sessions) | change password, change email (verified), delete account, download my data, sessions list / "log out everywhere". `P1` | L |
 | 4 | `FEAT-08` | Structured search (salary, remote, experience, autocomplete) | salary range, remote/hybrid, experience, posted-within, company, multi-select filters, accent-insensitive full-text search, suggestions/autocomplete. `P1` | L |
@@ -303,7 +305,7 @@ _Unusual inputs, devices, timing and data situations._ — 45 open.
 <a id="qol"></a>
 ## 6. Quality-of-life improvements
 
-_Polish, developer experience and small usability wins._ — 46 open.
+_Polish, developer experience and small usability wins._ — 45 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
@@ -356,7 +358,7 @@ _Polish, developer experience and small usability wins._ — 46 open.
 <a id="prac"></a>
 ## 7. Practices to adopt
 
-_Engineering practices, tooling and process rules._ — 57 open.
+_Engineering practices, tooling and process rules._ — 56 open.
 
 | # | ID | Name | Description | Effort |
 |---:|---|---|---|:---:|
