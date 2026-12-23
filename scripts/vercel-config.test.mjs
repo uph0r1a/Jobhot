@@ -38,7 +38,7 @@ describe('vercel config shape', () => {
 
     it('is valid for a Vite build (npm run build -> dist)', () => {
         expect(config.framework).toBe('vite');
-        expect(config.buildCommand).toBe('npm run build');
+        expect(config.buildCommand).toBe('npm run build:app');
         expect(config.outputDirectory).toBe('dist');
     });
 });

@@ -54,13 +54,13 @@ public sealed class P0SecurityTests(DatabaseFixture database)
             foreach (var token in forged)
             {
                 Assert.True((await Send(http, HttpMethod.Get, "/api/v1/admin/stats", token)).Status == HttpStatusCode.Unauthorized, $"forged token accepted: {token}\n{api.Output}");
-                Assert.Equal(HttpStatusCode.Unauthorized, (await Send(http, HttpMethod.Get, "/index.php?action=admin-get-users", token)).Status);
             }
 
             Assert.Equal(HttpStatusCode.Unauthorized, (await Send(http, HttpMethod.Get, "/api/v1/admin/users", null)).Status);
             Assert.Equal(HttpStatusCode.Forbidden, (await Send(http, HttpMethod.Get, "/api/v1/admin/users", seeker)).Status); // a real token of the wrong role
-            Assert.Equal(HttpStatusCode.Forbidden, (await Send(http, HttpMethod.Get, "/index.php?action=admin-get-users", seeker)).Status);
-            Assert.Equal(HttpStatusCode.OK, (await Send(http, HttpMethod.Get, "/index.php?action=admin-get-users", admin)).Status);
+            Assert.Equal(HttpStatusCode.OK, (await Send(http, HttpMethod.Get, "/api/v1/admin/users", admin)).Status);
+            // MIG-08: the PHP-style adapter is gone for good, with or without a valid admin token.
+            Assert.Equal(HttpStatusCode.NotFound, (await Send(http, HttpMethod.Get, "/index.php?action=admin-get-users", admin)).Status);
             Assert.DoesNotContain("\"LogLevel\":\"Error\"", api.Output);
         }
         finally
@@ -281,8 +281,6 @@ public sealed class P0SecurityTests(DatabaseFixture database)
         await SqlAsync("UPDATE jobs SET deleted_at = UTC_TIMESTAMP() WHERE id = @id", removed); // status is still 'active'
         await AssertVisibleAsync(removed, false, "soft-deleted while still marked active");
 
-        // Nothing about the hidden jobs leaks through the legacy adapter either.
-        Assert.Equal(HttpStatusCode.NotFound, (await Send(http, HttpMethod.Get, $"/index.php?action=get-job&id={removed}", null)).Status);
         Assert.DoesNotContain("\"LogLevel\":\"Error\"", api.Output);
     }
 

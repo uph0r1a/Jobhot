@@ -3,7 +3,6 @@
 using System.Text.Encodings.Web;
 using JobHot.Api.Endpoints;
 using JobHot.Api.Infrastructure;
-using JobHot.Api.Legacy;
 using JobHot.Application.Abstractions;
 using JobHot.Application.Admin;
 using JobHot.Application.Auth;
@@ -91,7 +90,6 @@ app.UseAuthorization();
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 app.MapV1();
-app.MapLegacy();
 app.MapJobHotOpenApi(configuration, app.Environment); // MIG-02 (the real Program.cs does the same)
 
 app.MapGet("/__test/codes", (Store s) => { lock (s.Gate) return s.SentCodes.Select(c => new { c.To, c.Code }).ToList(); });

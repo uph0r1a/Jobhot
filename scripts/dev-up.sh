@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Start the local dev stack: MariaDB seed (imported + checked) -> ASP.NET Core API on :8082 -> Vite on :5173 with a proxy.
-# Requires: mariadb client + running MariaDB on localhost, the .NET SDK, php 8.x (seed check), node/npm, python3.  LOCALHOST ONLY — never deploy this stack.
+# Requires: mariadb client + running MariaDB on localhost, the .NET SDK, node/npm, python3.  LOCALHOST ONLY — never deploy this stack.
 # Usage: bash scripts/dev-up.sh [--reset]     (--reset drops and re-imports the local `jobhot` database)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for t in mariadb php node npm python3 dotnet openssl; do command -v "$t" >/dev/null || { echo "missing tool: $t" >&2; exit 1; }; done
+for t in mariadb node npm python3 dotnet openssl; do command -v "$t" >/dev/null || { echo "missing tool: $t" >&2; exit 1; }; done
 MDB=(mariadb -uroot --default-character-set=utf8mb4)
 "${MDB[@]}" -e "select 1" >/dev/null 2>&1 || { echo "cannot connect to local MariaDB as root (is it running?)" >&2; exit 1; }
 
@@ -36,4 +36,4 @@ for _ in $(seq 1 90); do
 done
 curl -fsS "http://127.0.0.1:8082/api/v1/stats" >/dev/null || { echo "API did not start; see /tmp/jobhot-api.log" >&2; exit 1; }
 echo ">> API  http://127.0.0.1:8082/api/v1   |  App  http://localhost:5173   (Ctrl-C stops both)"
-npx vite --port 5173 --strictPort
+npx vite --config vite.app.config.ts --port 5173 --strictPort

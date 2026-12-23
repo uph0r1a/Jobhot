@@ -100,12 +100,12 @@ describe('.dockerignore', () => {
         .filter((line) => line && !line.startsWith('#'));
 
     it('keeps local state, dependencies, git history and every .env file out of the build context', () => {
-        for (const entry of ['.git', 'node_modules', 'dist', '.env', '.env.*', 'backend', 'server']) expect(entries, entry).toContain(entry);
+        for (const entry of ['.git', 'node_modules', 'dist', '.env', '.env.*', 'backend']) expect(entries, entry).toContain(entry);
         expect(entries).not.toContain('!.env.example');
     });
 
     it('does not drop anything the build copies', () => {
-        for (const needed of ['scripts', 'src', 'public', 'deploy', 'index.html', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'deploy/Caddyfile'])
+        for (const needed of ['scripts', 'src', 'public', 'deploy', 'index.html', 'package.json', 'package-lock.json', 'vite.app.config.ts', 'tsconfig.json', 'deploy/Caddyfile'])
             expect(entries, needed).not.toContain(needed);
     });
 });
@@ -185,7 +185,7 @@ describe('what the image serves is what DEP-02 asks for', () => {
     });
 
     it('drops console and debugger statements in production builds (SEC-25)', () => {
-        expect(read('vite.config.ts')).toMatch(/esbuild:\s*mode === 'production' \? \{ drop: \['console', 'debugger'\] \} : \{\}/);
+        expect(read('vite.app.config.ts')).toMatch(/esbuild:\s*mode === 'production' \? \{ drop: \['console', 'debugger'\] \} : \{\}/);
     });
 });
 

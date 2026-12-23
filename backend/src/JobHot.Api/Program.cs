@@ -3,7 +3,6 @@ using JobHot.Api.Cli;
 using JobHot.Api.Endpoints;
 using JobHot.Api.ErrorTracking;
 using JobHot.Api.Infrastructure;
-using JobHot.Api.Legacy;
 using JobHot.Application.Abstractions;
 using JobHot.Application.Admin;
 using JobHot.Application.Auth;
@@ -101,7 +100,6 @@ app.UseAuthorization();
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 app.MapV1();
-app.MapLegacy();
 app.MapJobHotOpenApi(configuration, app.Environment); // MIG-02: /openapi/v1.json, only when OpenApi:Enabled (Development by default)
 
 app.Run();

@@ -117,7 +117,8 @@ public sealed class ApiAccountFlowsTests
             // Hard delete with the same account: applications and files first (the links are SET NULL / CASCADE in the schema), then the users.
             db.ChangeTracker.Clear();
             await db.AdminAudit.Where(a => a.Action == "dep06." + token).ExecuteDeleteAsync(ct);
-            await db.PasswordResets.Where(r => r.Email == Email("seeker")).ExecuteDeleteAsync(ct);
+            var seekerEmail = Email("seeker"); // a local function cannot be called inside an expression tree
+            await db.PasswordResets.Where(r => r.Email == seekerEmail).ExecuteDeleteAsync(ct);
             await db.Applications.Where(a => db.Users.Any(u => u.Id == a.UserId && u.Email.StartsWith(prefix))).ExecuteDeleteAsync(ct);
             await db.Jobs.Where(j => j.Title.StartsWith("DEP-06 job")).ExecuteDeleteAsync(ct);
             await db.StoredFiles.Where(f => f.OwnerUserId != null && db.Users.Any(u => u.Id == f.OwnerUserId && u.Email.StartsWith(prefix))).ExecuteDeleteAsync(ct);

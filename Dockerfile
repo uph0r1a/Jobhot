@@ -24,7 +24,7 @@ FROM node:${NODE_VERSION}-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
-COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
+COPY index.html vite.config.ts vite.app.config.ts vite.dev-proxy.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
 COPY public ./public
 COPY src ./src
 # The two stylesheets of the design system that src imports (src/index.css: tokens.css, src/components/cv/Library.tsx: cv.css). Without them the build stops with "Can't resolve '../docs/design/tokens.css'":
@@ -40,7 +40,7 @@ ARG VITE_OPERATOR_ADDRESS
 ARG VITE_PRIVACY_EMAIL
 # An argument that was passed empty must behave like one that was not passed: the app then uses its same-origin defaults.
 RUN for v in VITE_API_BASE DEPLOY_ENV VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_PRIVACY_EMAIL; do if [ -z "$(printenv "$v")" ]; then unset "$v"; fi; done; \
-    npm run build \
+    npm run build:app \
     && node scripts/check-csp.mjs \
     && node scripts/check-no-console.mjs
 

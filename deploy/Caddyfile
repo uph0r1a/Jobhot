@@ -148,6 +148,7 @@
 		reverse_proxy {$API_UPSTREAM:api:8080}
 	}
 
+	# The PHP build is gone (MIG-08): an old /server/... address is a plain 404, never the app shell.
 	handle /server/* {
 		respond 404
 	}

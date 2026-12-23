@@ -19,10 +19,12 @@ internal sealed class EfAdminRepository(JobHotDbContext db) : IAdminRepository
         var categories = await db.Categories.CountAsync(ct);
         var applications = await db.Applications.CountAsync(ct);
 
-        var perCategory = await db.Categories.AsNoTracking()
-            .Select(c => new CategoryStat(c.Name, c.Icon, c.Jobs.Count(j => j.DeletedAt == null)))
+        // Order on an anonymous projection: EF Core 9 cannot translate OrderBy over a member of a constructed record that holds a subquery (it answered 500).
+        var perCategoryRows = await db.Categories.AsNoTracking()
+            .Select(c => new { c.Name, c.Icon, JobCount = c.Jobs.Count(j => j.DeletedAt == null) })
             .OrderByDescending(c => c.JobCount).ThenBy(c => c.Name)
             .ToListAsync(ct);
+        var perCategory = perCategoryRows.Select(c => new CategoryStat(c.Name, c.Icon, c.JobCount)).ToList();
 
         return new AdminStats(totalJobs, activeJobs, pendingJobs, totalUsers, employers, seekers, categories, applications, perCategory);
     }

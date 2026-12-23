@@ -411,7 +411,7 @@ make deploy ENV=staging TAG=<tag>                 # needs deploy/staging.env (ow
 
 `ops.sh` refuses a staging env file that reuses a production secret, connection string or domain, and refuses to start staging without the fake-mail override.
 
-Moving from the PHP site to this stack (importing the old data, running the PHP build next to the new API for a comparison, the cutover and its rollback) is `docs/runbook-cutover.md`; it layers one more compose file (`deploy/docker-compose.parallel.yml`) on staging for the length of the comparison.
+Moving from the PHP site to this stack (importing the old data, the cutover and its rollback) is `docs/runbook-cutover.md`. The PHP build itself was removed in MIG-08; its last tree is the git tag `pre-mig-08`.
 
 If you have only **one** server at first: do the whole rehearsal on it as `prod` with `SITE_ADDRESS=:80` and no DNS pointing at it (section 6.1), then wipe it before the real launch with `dcp down -v` (this deletes its volumes, the test data included; it is the one time `-v` is right) and start section 6 again for real.
 

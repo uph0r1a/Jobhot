@@ -11,7 +11,6 @@
 
 /* Keep planning/design/backend files out of the Tailwind scan (TODO NEW-116). */
 @source not "../docs";
-@source not "../server";
 @source not "../scripts";
 @source not "../*.md";
 @source not "../.agents";

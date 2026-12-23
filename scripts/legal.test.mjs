@@ -22,10 +22,9 @@ describe('legal pages and consent (SEC-20)', () => {
         expect(read('backend/src/JobHot.Infrastructure/Persistence/Entities.cs')).toMatch(/ConsentVersion/);
     });
 
-    it('registration is refused server-side without acceptance, on both the v1 and the legacy route', () => {
+    it('registration is refused server-side without acceptance', () => {
         expect(read('backend/src/JobHot.Application/Auth/AuthService.cs')).toMatch(/!request\.AcceptTerms/);
         expect(read('backend/src/JobHot.Api/Endpoints/V1Endpoints.cs')).toMatch(/body\.AcceptTerms/);
-        expect(read('backend/src/JobHot.Api/Legacy/LegacyEndpoint.cs')).toMatch(/Flag\("acceptTerms"\)/);
     });
 
     it('the sign-up form has an unticked, required consent box linking both pages and sends acceptTerms', () => {
@@ -71,6 +70,6 @@ describe('legal pages and consent (SEC-20)', () => {
     it('the pages are marked as a draft for legal review in source, and the guard is part of prebuild', () => {
         expect(read('src/pages/Privacy.tsx')).toMatch(/legal review/);
         expect(read('src/pages/Terms.tsx')).toMatch(/legal review/);
-        expect(JSON.parse(read('package.json')).scripts.prebuild).toContain('legal-guard.mjs');
+        expect(JSON.parse(read('package.json')).scripts['prebuild:app']).toContain('legal-guard.mjs');
     });
 });

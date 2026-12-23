@@ -56,17 +56,6 @@ public class RateLimitingTests
     [InlineData("/api/v1/jobs/12", "", RequestClass.General)]
     [InlineData("/api/v1/categories", "", RequestClass.General)]
     [InlineData("/api/v1/employer/jobs", "", RequestClass.General)]
-    [InlineData("/index.php", "?action=login", RequestClass.Auth)]
-    [InlineData("/index.php", "?action=register", RequestClass.Register)]
-    [InlineData("/index.php", "?action=forgot-password", RequestClass.Otp)]
-    [InlineData("/index.php", "?action=verify-otp", RequestClass.Otp)]
-    [InlineData("/index.php", "?action=reset-password", RequestClass.Otp)]
-    [InlineData("/index.php", "?action=contact", RequestClass.Contact)]
-    [InlineData("/index.php", "?action=submit-rating", RequestClass.Rating)]
-    [InlineData("/index.php", "?action=get-jobs", RequestClass.Search)]
-    [InlineData("/index.php", "?action=get-job&id=3", RequestClass.General)]
-    [InlineData("/index.php", "?action=admin-get-jobs", RequestClass.General)]
-    [InlineData("/index.php", "", RequestClass.General)]
     [InlineData("/health/live", "", RequestClass.General)]
     [InlineData("/api/v1/client-errors", "", RequestClass.ClientError)]
     public void Requests_are_classified(string path, string query, RequestClass expected) =>
@@ -93,27 +82,27 @@ public class RateLimitingTests
     public void Password_reset_steps_share_an_hourly_cap_that_leaves_sign_in_alone()
     {
         var limiter = RateLimiting.CreateLimiter(_ => Options(auth: 1000));
-        var granted = Granted(limiter, 2, "/api/v1/auth/password-reset") + Granted(limiter, 2, "/index.php", "?action=verify-otp");
+        var granted = Granted(limiter, 2, "/api/v1/auth/password-reset") + Granted(limiter, 2, "/api/v1/auth/password-reset/verify");
         Assert.Equal(4, granted);
         Assert.Equal(0, Granted(limiter, 5, "/api/v1/auth/password-reset/confirm"));
         Assert.Equal(5, Granted(limiter, 5, "/api/v1/auth/login"));
     }
 
     [Fact]
-    public void Sign_up_has_an_hourly_cap_shared_with_the_legacy_route()
+    public void Sign_up_has_an_hourly_cap()
     {
         var limiter = RateLimiting.CreateLimiter(_ => Options(auth: 1000));
         Assert.Equal(2, Granted(limiter, 5, "/api/v1/auth/register"));
-        Assert.Equal(0, Granted(limiter, 3, "/index.php", "?action=register"));
+        Assert.Equal(0, Granted(limiter, 3, "/api/v1/auth/register"));
     }
 
     [Fact]
-    public void Search_has_its_own_per_minute_bucket_shared_with_the_legacy_route()
+    public void Search_has_its_own_per_minute_bucket()
     {
         var limiter = RateLimiting.CreateLimiter(_ => Options());
         Assert.Equal(5, Granted(limiter, 20, "/api/v1/jobs", "?keyword=a"));
         Assert.Equal(6, Granted(limiter, 20, "/api/v1/jobs/1"));
-        Assert.Equal(0, Granted(limiter, 3, "/index.php", "?action=get-jobs"));
+        Assert.Equal(0, Granted(limiter, 3, "/api/v1/jobs", "?keyword=b"));
     }
 
     [Fact]

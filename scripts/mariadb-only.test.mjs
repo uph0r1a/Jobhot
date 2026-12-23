@@ -16,17 +16,17 @@ const walk = (dir, skip, out = []) => {
 
 describe('no machine-specific database settings in code', () => {
     const codeFiles = walk('.', ['node_modules', '.git/', 'dist/', '.claude', '.agents', 'backend/src/JobHot.Api/bin', '/obj/', '/bin/']).filter(
-        (f) => /\.(php|cs|ts|tsx|mjs|sh|py|sql|yml|yaml|json|env\.example)$/.test(f) && !f.endsWith('mariadb-only.test.mjs'),
+        (f) => /\.(cs|ts|tsx|mjs|sh|py|sql|yml|yaml|json|env\.example)$/.test(f) && !f.endsWith('mariadb-only.test.mjs'),
     );
 
     it('no hard-coded Unix socket path (XAMPP, MAMP, Homebrew)', () => {
         for (const f of codeFiles) expect(read(f), f).not.toMatch(/\/opt\/lampp|\/Applications\/(?:XAMPP|MAMP)|mysql\.sock/);
     });
 
-    it('the PHP server reads its database settings from the environment', () => {
-        const php = read('server/index.php');
-        for (const name of ['HOST', 'NAME', 'USER', 'PASS', 'SOCKET']) expect(php).toContain(`'JOBHOT_DB_${name}'`);
-        expect(php).not.toMatch(/define\('DB_(?:HOST|NAME|USER|PASS)',\s*'/);
+    it('the API takes its connection string from configuration, never from a literal in code', () => {
+        for (const f of codeFiles.filter((name) => name.startsWith('backend/src/') && name.endsWith('.cs'))) {
+            expect(read(f), f).not.toMatch(/Password=[^;"{$]+;/i);
+        }
     });
 });
 

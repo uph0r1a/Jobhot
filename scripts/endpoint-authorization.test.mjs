@@ -110,14 +110,14 @@ describe('endpoint authorisation (API-02)', () => {
         expect(findProblems(text)).toEqual([]);
     });
 
-    it('only the endpoint files, the client-error report and the legacy shim map routes', () => {
+    it('only the endpoint files, the client-error report and the OpenAPI document map routes', () => {
         const others = sources(apiDir)
             .filter((file) => !endpointFiles.includes(file))
             .filter((file) => /\.Map(Get|Post|Put|Patch|Delete|Methods|Group)\(/.test(readFileSync(file, 'utf8')))
             .map((file) => file.replace(`${apiDir}/`, ''))
             .sort();
         // MIG-02: OpenApiDocument.cs maps GET /openapi/v1.json, which is public on purpose and off unless OpenApi:Enabled (Development by default); it is not under /api/v1.
-        expect(others).toEqual(['ErrorTracking/ErrorTrackingSetup.cs', 'Infrastructure/OpenApiDocument.cs', 'Legacy/LegacyEndpoint.cs']);
+        expect(others).toEqual(['ErrorTracking/ErrorTrackingSetup.cs', 'Infrastructure/OpenApiDocument.cs']);
     });
 
     it('the whole employer, admin and inbox areas are protected as groups', () => {

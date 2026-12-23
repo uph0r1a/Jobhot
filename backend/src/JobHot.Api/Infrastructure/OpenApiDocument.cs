@@ -16,8 +16,7 @@ namespace JobHot.Api.Infrastructure;
 /// <summary>
 /// The OpenAPI 3.0 description of <c>/api/v1</c> (MIG-02), read from the endpoints themselves: routes, methods, typed path and query parameters, request
 /// bodies, the responses a handler declares, who may call each one (authorisation and role metadata) and the DTO schemas. It uses only the ASP.NET Core
-/// framework, so no NuGet package is needed (docs/decisions/0009-openapi-and-logging.md). The legacy <c>?action=</c> adapter is not described here: its
-/// contract is <c>docs/api/legacy-php.openapi.json</c>.
+/// framework, so no NuGet package is needed (docs/decisions/0009-openapi-and-logging.md). The PHP `?action=` adapter that used to sit next to it is gone (MIG-08).
 ///
 /// Served at <see cref="Path"/> only when <c>OpenApi:Enabled</c> is true (the default in Development, off everywhere else, so a production API does not
 /// advertise its routes). A committed copy is <c>docs/api/v1.openapi.json</c>; <c>bash scripts/openapi-v1.sh --check</c> fails when it drifts.

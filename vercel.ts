@@ -69,7 +69,7 @@ const clientRoutePattern = `^(?:${CLIENT_PATHS.filter((path) => path !== '/')
 
 export const config = {
     framework: 'vite',
-    buildCommand: 'npm run build',
+    buildCommand: 'npm run build:app',
     outputDirectory: 'dist',
     routes: [
         // API first: these paths are never answered with the HTML shell (and no static file lives at them).

@@ -1,4 +1,4 @@
-// VER-03: on Vercel the API is reached through a same-origin proxy (vercel.ts routes send /api/* and /server/index.php to
+// VER-03: on Vercel the API is reached through a same-origin proxy (vercel.ts routes send /api/* to
 // $API_ORIGIN and add a secret header, ORIGIN_SECRET). Vercel leaves an unset ${VAR} as literal text, which would silently
 // proxy to a broken address, so a build on Vercel refuses to start unless both variables are set sensibly.
 // Runs as `prebuild`; does nothing outside a Vercel build (Vercel sets VERCEL=1 while it builds).

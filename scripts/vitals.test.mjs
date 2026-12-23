@@ -52,7 +52,7 @@ describe('what the code does for the vitals (UI-17)', () => {
         expect(read('src/pages/Register.tsx')).toMatch(/const MAX = 256;/);
     });
     it('the framework has its own chunk, so a release that changes only the app keeps it cached', () => {
-        expect(read('vite.config.ts')).toMatch(/manualChunks[\s\S]{0,200}'vendor'/);
+        expect(read('vite.app.config.ts')).toMatch(/manualChunks[\s\S]{0,200}'vendor'/);
     });
     it('nothing blocks the render from the head but the stylesheet: no web font service, no synchronous script', () => {
         const html = read('index.html');

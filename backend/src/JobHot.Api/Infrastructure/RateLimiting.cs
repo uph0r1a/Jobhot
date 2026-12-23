@@ -33,8 +33,6 @@ public enum RequestClass
 
 public static class RateLimiting
 {
-    private static readonly string[] OtpActions = ["forgot-password", "verify-otp", "reset-password"];
-
     public static RequestClass Classify(HttpRequest request)
     {
         var path = request.Path.Value ?? string.Empty;
@@ -45,20 +43,7 @@ public static class RateLimiting
         if (path.Equals("/api/v1/ratings", StringComparison.OrdinalIgnoreCase)) return RequestClass.Rating;
         if (path.Equals("/api/v1/jobs", StringComparison.OrdinalIgnoreCase)) return RequestClass.Search;
         if (path.Equals("/api/v1/client-errors", StringComparison.OrdinalIgnoreCase)) return RequestClass.ClientError;
-
-        if (!path.Equals("/index.php", StringComparison.OrdinalIgnoreCase)) return RequestClass.General;
-
-        var action = request.Query["action"].ToString();
-        if (OtpActions.Contains(action, StringComparer.Ordinal)) return RequestClass.Otp;
-        return action switch
-        {
-            "login" => RequestClass.Auth,
-            "register" => RequestClass.Register,
-            "contact" => RequestClass.Contact,
-            "submit-rating" => RequestClass.Rating,
-            "get-jobs" => RequestClass.Search,
-            _ => RequestClass.General,
-        };
+        return RequestClass.General;
     }
 
     /// <summary>The per-minute window of a class, with the bucket it counts in. Sign-in, sign-up and the password-reset steps share one

@@ -81,9 +81,9 @@ public sealed class FileMetadataAndStorageTests(DatabaseFixture database)
         AssertStatus(api, HttpStatusCode.OK, profile, "PUT /me/profile");
         using var profileJson = JsonDocument.Parse(profile.Body);
         var avatarUrl = profileJson.RootElement.GetProperty("avatar").GetString();
-        Assert.StartsWith("/api/v1/avatars/", avatarUrl, StringComparison.Ordinal);
+        Assert.StartsWith("/api/v1/avatars/", avatarUrl!, StringComparison.Ordinal);
         Assert.False(string.IsNullOrEmpty(profileJson.RootElement.GetProperty("cvName").GetString()));
-        var avatarKey = avatarUrl![(avatarUrl.LastIndexOf('/') + 1)..];
+        var avatarKey = avatarUrl![(avatarUrl!.LastIndexOf('/') + 1)..];
         Assert.Matches("^[0-9a-f]{32}$", avatarKey);
 
         // 4. The metadata is in stored_files, the user points at it, and the bytes are on disk under the random key.
@@ -194,7 +194,7 @@ public sealed class FileMetadataAndStorageTests(DatabaseFixture database)
 
         // The CV is not public: no token is 401, and a seeker's token is 403.
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync($"/api/v1/employer/applications/{applicationId}/cv")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(http, HttpMethod.Get, $"/api/v1/employer/applications/{applicationId}/cv", seeker)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(http, HttpMethod.Get, $"/api/v1/employer/applications/{applicationId}/cv", seeker)).Status);
 
         // 7. Every list endpoint, as the role that owns it.
         var lists = new (string Token, string Name, string[] Paths)[]

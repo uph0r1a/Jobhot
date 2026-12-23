@@ -5,11 +5,9 @@ namespace JobHot.Api.Infrastructure;
 
 public static partial class ExceptionHandling
 {
-    public const string LegacyPath = "/index.php";
-
     /// <summary>
     /// Last-resort handler: the exception goes to the log, the client only sees a generic message (SEC-13).
-    /// The legacy route keeps the PHP envelope; everything else is an RFC 7807 problem.
+    /// Every error is an RFC 7807 problem with a stable <c>code</c>.
     /// </summary>
     public static IApplicationBuilder UseJobHotExceptionHandler(this IApplicationBuilder app) =>
         app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
@@ -65,12 +63,6 @@ public static partial class ExceptionHandling
     public static async Task WriteErrorAsync(HttpContext context, int status, string code, string message, CancellationToken ct)
     {
         context.Response.StatusCode = status;
-
-        if (context.Request.Path.Equals(LegacyPath, StringComparison.OrdinalIgnoreCase))
-        {
-            await Legacy.LegacyJson.WriteAsync(context.Response, success: false, message, Array.Empty<object>(), ct);
-            return;
-        }
 
         var problem = new ProblemDetails { Status = status, Title = message, Extensions = { ["code"] = code } };
         await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken: ct);
