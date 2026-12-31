@@ -32,13 +32,13 @@ headers() { curl -s -o /dev/null -D - "$@"; }                 # response headers
 header_of() { headers "${@:2}" | tr -d '\r' | grep -i "^$1:" | head -1 | cut -d: -f2- | sed 's/^ *//'; }
 status_of() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
-shell_hash="$(curl -s "$BASE/" | sha256sum | cut -d' ' -f1)"
+shell_hash="$(curl -s "$BASE/app-shell.html" | sha256sum | cut -d' ' -f1)"
 asset="$(curl -s "$BASE/" | grep -oE '/assets/[A-Za-z0-9._-]+\.js' | head -1)"
 check "the page names a fingerprinted script (the build produced assets)" test -n "$asset"
 
 check "/ is served as HTML" test "$(status_of "$BASE/")" = 200
 check "/ is not cached without revalidation (index.html: max-age=0, must-revalidate)" test "$(header_of cache-control "$BASE/")" = "public, max-age=0, must-revalidate"
-check "a deep link (/jobs/12) falls back to the same index.html" test "$(curl -s "$BASE/jobs/12" | sha256sum | cut -d' ' -f1)" = "$shell_hash"
+check "a deep link (/jobs/12) falls back to the app shell" test "$(curl -s "$BASE/jobs/12" | sha256sum | cut -d' ' -f1)" = "$shell_hash"
 check "a deep link answers 200, not a redirect or an error" test "$(status_of "$BASE/jobs/12")" = 200
 check "an address that is no file and no client route is a real 404" test "$(status_of "$BASE/no-such-page")" = 404
 check "...and that 404 carries the app shell, which draws the 404 page" test "$(curl -s "$BASE/no-such-page" | sha256sum | cut -d' ' -f1)" = "$shell_hash"

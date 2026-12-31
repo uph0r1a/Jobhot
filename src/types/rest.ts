@@ -1,209 +1,45 @@
-// DTOs of the ASP.NET Core REST API (`/api/v1`). Hand-written to match backend/src/JobHot.Api/Endpoints/Dtos.cs
-// until the OpenAPI spec exists (TODO §8). camelCase on the wire; dates are ISO strings.
-import type { ApplicationStatus, JobStatus, Role, UserStatus } from './api';
+// DTOs of the ASP.NET Core REST API (`/api/v1`). Every type here comes from the API's OpenAPI document (`npm run api:types`, TS-06).
+// camelCase on the wire; dates are ISO strings.
+import type * as api from '../lib/api.generated';
+import type * as schemas from '../lib/apiSchemas';
+import type { z } from '../lib/zod';
 
-export interface EmployerSummary {
-    activeJobs: number;
-    pendingJobs: number;
-    closedJobs: number;
-    totalApplicants: number;
-    newApplicants: number;
-    shortlistedApplicants: number;
-}
+export type EmployerSummary = z.output<typeof schemas.employerSummary>;
 
-export interface EmployerJobSummary {
-    id: number;
-    title: string;
-    location: string;
-    workType: string;
-    level: string;
-    salary: string | null;
-    status: JobStatus;
-    deadline: string | null;
-    createdAt: string | null;
-    categoryName: string | null;
-    applicationCount: number;
-}
+export type EmployerJobSummary = z.output<typeof schemas.employerJobSummary>;
 
 /** A full job (`GET /employer/jobs/{id}`). */
-export interface EmployerJobDetail {
-    id: number;
-    title: string;
-    company: string;
-    location: string;
-    workType: string;
-    level: string;
-    salary: string | null;
-    description: string | null;
-    requirements: string | null;
-    benefits: string | null;
-    responsibilities: string | null;
-    quantity: number | null;
-    gender: string | null;
-    experience: string | null;
-    categoryId: number | null;
-    deadline: string | null;
-    status: JobStatus;
-}
+export type EmployerJobDetail = z.output<typeof schemas.employerJobDetail>;
 
 /** Body of `POST /employer/jobs` and `PUT /employer/jobs/{id}` (PUT replaces: send every field). */
-export interface EmployerJobBody {
-    title: string;
-    description: string;
-    requirements: string | null;
-    benefits: string | null;
-    responsibilities: string | null;
-    salary: string | null;
-    location: string;
-    workType: string;
-    level: string;
-    categoryId: number | null;
-    quantity: number | null;
-    gender: string | null;
-    experience: string | null;
-    deadline: string;
-}
+export type EmployerJobBody = api.EmployerJobBody;
 
-export interface Applicant {
-    applicationId: number;
-    jobId: number;
-    jobTitle: string;
-    status: ApplicationStatus;
-    appliedAt: string | null;
-    userId: number;
-    fullName: string;
-    email: string;
-    phone: string | null;
-    address: string | null;
-    position: string | null;
-    experience: string | null;
-    /** Comma-separated, as the candidate typed it. */
-    skills: string | null;
-    hasCv: boolean;
-    cvName: string | null;
-}
+export type Applicant = z.output<typeof schemas.applicant>;
 
 /** `GET /categories` (public). */
-export interface CategoryOption {
-    id: number;
-    name: string;
-    icon: string | null;
-    jobCount: number;
-}
+export type CategoryOption = z.output<typeof schemas.category>;
 
 // ---- administration ------------------------------------------------------------------------------------------------
-export interface AdminStatsDto {
-    totalJobs: number;
-    activeJobs: number;
-    pendingJobs: number;
-    totalUsers: number;
-    totalEmployers: number;
-    totalSeekers: number;
-    totalCategories: number;
-    totalApplications: number;
-    categoryStats: Array<{ name: string; icon: string | null; jobCount: number }>;
-}
+export type AdminStatsDto = z.output<typeof schemas.adminStats>;
 
-export interface AdminUserRow {
-    id: number;
-    fullName: string;
-    email: string;
-    role: 'user' | 'employer';
-    status: UserStatus;
-    company: string | null;
-    position: string | null;
-    createdAt: string | null;
-}
+export type AdminUserRow = z.output<typeof schemas.adminUser>;
 
-export interface AdminJobRow {
-    id: number;
-    title: string;
-    company: string;
-    location: string;
-    workType: string;
-    level: string;
-    salary: string | null;
-    status: JobStatus;
-    createdAt: string | null;
-    deadline: string | null;
-    applicationCount: number;
-    categoryId: number | null;
-    categoryName: string | null;
-    categoryIcon: string | null;
-}
+export type AdminJobRow = z.output<typeof schemas.adminJob>;
 
-export interface AdminCategoryRow {
-    id: number;
-    name: string;
-    icon: string | null;
-    createdAt: string | null;
-    jobCount: number;
-}
+export type AdminCategoryRow = z.output<typeof schemas.adminCategory>;
 
 // ---- inbox + audit trail -------------------------------------------------------------------------------------------
-export interface ContactMessage {
-    id: number;
-    name: string;
-    email: string;
-    message: string;
-    createdAt: string | null;
-}
+export type ContactMessage = z.output<typeof schemas.contactMessage>;
 
-export interface Rating {
-    id: number;
-    rating: number;
-    comment: string | null;
-    createdAt: string | null;
-}
+export type Rating = z.output<typeof schemas.rating>;
 
-export interface RatingSummary {
-    count: number;
-    average: number;
-    /** Ratings per star; index 0 = one star … index 4 = five stars. */
-    distribution: number[];
-}
+export type RatingSummary = z.output<typeof schemas.ratingSummary>;
 
-export interface AuditEntry {
-    id: number;
-    adminId: number;
-    adminName: string | null;
-    adminEmail: string | null;
-    action: string;
-    targetType: string;
-    targetId: number | null;
-    targetLabel: string | null;
-    details: string | null;
-    /** ISO, UTC (ends in Z). */
-    createdAt: string;
-}
+export type AuditEntry = z.output<typeof schemas.auditEntry>;
 
-export interface JobDto {
-    id: number;
-    title: string;
-    company: string;
-    logo?: string | null;
-    location?: string;
-    workType?: string;
-    level?: string;
-    salary?: string | null;
-    description?: string | null;
-    requirements?: string | null;
-    benefits?: string | null;
-    responsibilities?: string | null;
-    quantity?: number | null;
-    gender?: string | null;
-    experience?: string | null;
-    companyInfo?: { website: string | null; size: string | null; field: string | null; address: string | null; description: string | null };
-    categoryName?: string | null;
-    deadline?: string | null;
-    status?: string;
-    createdAt?: string | null;
-}
+export type JobDto = z.output<typeof schemas.job>;
 
-export interface JobDetailDto {
-    job: JobDto;
-    relatedJobs: { id: number; title: string; company: string; salary: string | null; location: string }[];
-}
+export type JobDetailDto = z.output<typeof schemas.jobDetail>;
 
 export interface PagedDto<T> {
     items: T[];
@@ -212,71 +48,23 @@ export interface PagedDto<T> {
     total: number;
 }
 
-export interface CategoryDto {
-    id: number;
-    name: string;
-    icon: string | null;
-    jobCount: number;
-}
+export type CategoryDto = z.output<typeof schemas.category>;
 
-export type SavedJobDto = Pick<JobDto, 'title' | 'company' | 'location' | 'salary' | 'workType' | 'level' | 'logo' | 'deadline'> & { jobId: number; savedAt: string | null };
+export type SavedJobDto = z.output<typeof schemas.savedJob>;
 
-export interface ApplicationDto {
-    id: number;
-    jobId: number;
-    status: ApplicationStatus;
-    appliedAt: string | null;
-    title: string;
-    company: string;
-    location: string;
-    salary: string | null;
-    logo: string | null;
-}
+export type ApplicationDto = z.output<typeof schemas.application>;
 
-export interface LoginResponse {
-    /** Always absent for the web app: the token goes into an HttpOnly cookie (SEC-10). */
-    accessToken?: string | null;
-    user: { id: number; name: string; email: string; role: Role; industry: string | null; company: string | null; avatar: string | null };
-}
+export type LoginResponse = z.output<typeof schemas.login>;
 
-export interface ProfileDto {
-    fullName: string;
-    email: string;
-    phone: string | null;
-    dob: string | null;
-    gender: string | null;
-    address: string | null;
-    position: string | null;
-    experience: string | null;
-    skills: string | null;
-    industry: string | null;
-    bio: string | null;
-    avatar: string | null;
-    cvName: string | null;
-}
+export type ProfileDto = z.output<typeof schemas.profile>;
 
-export interface CompanyProfileDto {
-    company: string | null;
-    email: string;
-    phone: string | null;
-    address: string | null;
-    website: string | null;
-    companySize: string | null;
-    industry: string | null;
-    bio: string | null;
-}
+export type CompanyProfileDto = z.output<typeof schemas.companyProfile>;
 
 /** `GET /api/v1/stats`: counts of what is really on the site (BUG-34). */
-export interface StatsDto {
-    jobs: number;
-    companies: number;
-    candidates: number;
-}
+export type StatsDto = z.output<typeof schemas.siteStats>;
 
 /** `GET /api/v1/ratings/featured` (FEAT-36, not built yet): site ratings the operator has chosen to publish. */
-export interface FeaturedRatingDto {
-    id: number;
-    rating: number;
-    comment: string;
-    createdAt: string;
-}
+export type FeaturedRatingDto = z.output<typeof schemas.featuredRating>;
+
+/** `GET /api/v1/billing` (FEAT-20, MIG-12). */
+export type BillingViewDto = z.output<typeof schemas.billingView>;

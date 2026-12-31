@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { useEffect, useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { cx } from '../../lib/format';
 
@@ -22,7 +23,7 @@ const digitsOf = (text: string) => text.replace(/\D/g, '');
  * autofill, which arrives as several characters in the first box) fills every box at once. A box past the end of the code hands focus
  * to the first empty one, so the code can only be built in order. The error text is announced and linked to every box.
  */
-const OtpInput = ({ value, onChange, onComplete, length = 6, label = 'Mã xác minh', error, disabled, focusOnMount }: OtpInputProps) => {
+const OtpInput = ({ value, onChange, onComplete, length = 6, label = i18n.t('Mã xác minh'), error, disabled, focusOnMount }: OtpInputProps) => {
     const id = useId();
     const refs = useRef<Array<HTMLInputElement | null>>([]);
     const latest = useRef(value);
@@ -124,7 +125,7 @@ const OtpInput = ({ value, onChange, onComplete, length = 6, label = 'Mã xác m
                         pattern="[0-9]*"
                         autoComplete={index === 0 ? 'one-time-code' : 'off'}
                         disabled={disabled}
-                        aria-label={`Chữ số ${index + 1}`}
+                        aria-label={i18n.t('Chữ số {{v0}}', { v0: index + 1 })}
                         aria-invalid={error ? true : undefined}
                         aria-describedby={error ? errorId : undefined}
                         className={cx(

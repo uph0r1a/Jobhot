@@ -1,0 +1,39 @@
+{
+  "valid": [
+    "a@b.co",
+    "an.nguyen@example.com.vn",
+    "a+tag@c.vn",
+    "o'neil@c.vn",
+    "t\u00ean@mi\u1ec1n.vn",
+    "a!#$%&*=?^`{|}~@c.vn",
+    "a@c_d.vn"
+  ],
+  "invalid": [
+    "plain.vn",
+    "@c.vn",
+    "a@",
+    "a@b",
+    "a.b@c",
+    "a@@c.vn",
+    "a@b@c.vn",
+    "a..b@c.vn",
+    ".a@c.vn",
+    "a.@c.vn",
+    "a@c..vn",
+    "a@.vn",
+    "a@c.vn.",
+    "a b@c.vn",
+    "a\tb@c.vn",
+    "a\u200bb@c.vn",
+    "a\ufeff@c.vn",
+    "a,b@c.vn",
+    "a;b@c.vn",
+    "a<b@c.vn",
+    "<a@c.vn>",
+    "a:b@c.vn",
+    "a(x)@c.vn",
+    "\"ab\"@c.vn",
+    "a@[1.2.3.4]",
+    "a@c,vn"
+  ]
+}

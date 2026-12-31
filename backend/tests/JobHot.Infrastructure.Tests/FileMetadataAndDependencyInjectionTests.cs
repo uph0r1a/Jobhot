@@ -92,10 +92,9 @@ public sealed class FileMetadataAndDependencyInjectionTests
         var avatarKey = Key();
         var cvKey = Key();
 
-        // The profile update inserts both metadata rows and links them to the seeker (user 6) in one SaveChanges.
-        var update = new SeekerProfileUpdate("MIG-03 test", null, null, null, null, null, null, null, null, null, null,
-            NewFile(FileKinds.Avatar, avatarKey, "avatar.png", "image/png"), NewFile(FileKinds.Cv, cvKey, "Hồ sơ 📄.pdf", "application/pdf"));
-        Assert.True(await users.UpdateSeekerProfileAsync(6, update, ct));
+        // Each upload inserts a metadata row and links it to the seeker (user 6) in one SaveChanges.
+        Assert.True(await users.AttachFileAsync(6, NewFile(FileKinds.Avatar, avatarKey, "avatar.png", "image/png"), ct));
+        Assert.True(await users.AttachFileAsync(6, NewFile(FileKinds.Cv, cvKey, "Hồ sơ 📄.pdf", "application/pdf"), ct));
         db.ChangeTracker.Clear();
 
         var info = await catalog.FindAvatarAsync(avatarKey, ct);

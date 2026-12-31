@@ -7,9 +7,10 @@ namespace JobHot.Application.Jobs;
 
 public sealed record JobDetail(Job Job, IReadOnlyList<RelatedJob> Related);
 
-public sealed class JobQueryService(IJobRepository jobs)
+public sealed class JobQueryService(IJobRepository jobs, StatsCache? statsCache = null)
 {
-    public const int MaxPageSize = 100;
+    /// <summary>NEW-108: the most rows one public request can get, whatever it asks for.</summary>
+    public const int MaxPageSize = 50;
 
     public Task<PagedResult<Job>> SearchAsync(JobSearchCriteria criteria, CancellationToken ct) =>
         jobs.SearchActiveAsync(Normalize(criteria), ct);
@@ -24,7 +25,8 @@ public sealed class JobQueryService(IJobRepository jobs)
         return Result<JobDetail>.Success(new JobDetail(job, await jobs.GetRelatedAsync(job, ct)));
     }
 
-    public Task<SiteStats> GetStatsAsync(CancellationToken ct) => jobs.GetStatsAsync(ct);
+    public Task<SiteStats> GetStatsAsync(CancellationToken ct) =>
+        statsCache is null ? jobs.GetStatsAsync(ct) : statsCache.GetAsync(jobs.GetStatsAsync, ct);
 
     private static JobSearchCriteria Normalize(JobSearchCriteria c) => c with
     {

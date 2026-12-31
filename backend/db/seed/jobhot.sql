@@ -123,6 +123,14 @@ CREATE TABLE IF NOT EXISTS talent_pool (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
+-- NEW-100: demo rows load only into an empty database, so running this file again changes nothing: it never overwrites edits or brings back
+-- accounts that were deleted. All or nothing. To start over: seed/reset-db.sql, then this file. The lines around the INSERTs are skipped by
+-- scripts/production-schema.ts.
+DELIMITER $$
+BEGIN NOT ATOMIC
+IF NOT EXISTS (SELECT 1 FROM users) AND NOT EXISTS (SELECT 1 FROM categories) AND NOT EXISTS (SELECT 1 FROM jobs) THEN
+START TRANSACTION;
+
 INSERT INTO
     users (
         id,
@@ -423,7 +431,7 @@ VALUES
         '123 Đường Láng, Đống Đa, Hà Nội',
         'Công ty TNHH Giáo Dục ABC là một trong những tập đoàn giáo dục hàng đầu Việt Nam với hơn 15 năm kinh nghiệm trong lĩnh vực đào tạo và phát triển nguồn nhân lực.',
         0,
-        '2026-06-15',
+        CURDATE() + INTERVAL 45 DAY,
         'active',
         '2026-05-01 08:00:00'
     ),
@@ -450,7 +458,7 @@ VALUES
         '456 Nguyễn Văn Linh, Quận 7, TP.HCM',
         'Công ty Xây Dựng XYZ chuyên thực hiện các dự án hạ tầng giao thông lớn trên toàn quốc.',
         0,
-        '2026-06-10',
+        CURDATE() + INTERVAL 40 DAY,
         'active',
         '2026-05-01 08:30:00'
     ),
@@ -477,7 +485,7 @@ VALUES
         '789 Lê Duẩn, Hải Châu, Đà Nẵng',
         'Công ty Tài Chính DEF cung cấp các dịch vụ tài chính và tư vấn đầu tư chuyên nghiệp.',
         0,
-        '2026-05-21',
+        CURDATE() + INTERVAL 20 DAY,
         'active',
         '2026-05-01 09:00:00'
     ),
@@ -504,7 +512,7 @@ VALUES
         NULL,
         NULL,
         0,
-        '2026-05-26',
+        CURDATE() + INTERVAL 25 DAY,
         'active',
         '2026-05-01 09:30:00'
     ),
@@ -531,7 +539,7 @@ VALUES
         NULL,
         NULL,
         0,
-        '2026-06-15',
+        CURDATE() + INTERVAL 45 DAY,
         'active',
         '2026-05-01 10:00:00'
     ),
@@ -558,7 +566,7 @@ VALUES
         NULL,
         NULL,
         0,
-        '2026-05-30',
+        CURDATE() + INTERVAL 29 DAY,
         'active',
         '2026-05-02 08:00:00'
     ),
@@ -585,7 +593,7 @@ VALUES
         NULL,
         NULL,
         14,
-        '2026-06-15',
+        CURDATE() + INTERVAL 45 DAY,
         'active',
         '2026-05-01 08:00:00'
     ),
@@ -612,7 +620,7 @@ VALUES
         NULL,
         NULL,
         7,
-        '2026-05-30',
+        CURDATE() + INTERVAL 29 DAY,
         'active',
         '2026-05-02 08:00:00'
     ),
@@ -639,7 +647,7 @@ VALUES
         NULL,
         NULL,
         22,
-        '2026-06-25',
+        CURDATE() + INTERVAL 55 DAY,
         'closed',
         '2026-05-06 08:00:00'
     ),
@@ -666,7 +674,7 @@ VALUES
         NULL,
         NULL,
         9,
-        '2026-06-30',
+        CURDATE() + INTERVAL 60 DAY,
         'active',
         '2026-05-05 08:00:00'
     );
@@ -782,3 +790,10 @@ VALUES
         'Hà Nội',
         'quyen@email.com'
     );
+
+COMMIT;
+ELSE
+SELECT 'jobhot.sql: this database already has data; no demo rows loaded' AS note;
+END IF;
+END $$
+DELIMITER ;

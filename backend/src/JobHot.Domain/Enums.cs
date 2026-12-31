@@ -4,7 +4,7 @@ public enum UserRole { User, Employer, Admin }
 
 public enum UserStatus { Active, Suspended }
 
-public enum JobStatus { Pending, Active, Closed }
+public enum JobStatus { Pending, Active, Closed, Rejected }
 
 /// <summary>The hiring pipeline. <c>Withdrawn</c> is set by the candidate, never by an employer (NEW-114a).</summary>
 public enum ApplicationStatus { New, Reviewing, Shortlisted, Interview, Hired, Rejected, Withdrawn }
@@ -32,6 +32,7 @@ public static class DbEnum
         JobStatus.Pending => "pending",
         JobStatus.Active => "active",
         JobStatus.Closed => "closed",
+        JobStatus.Rejected => "rejected",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
 
@@ -79,6 +80,7 @@ public static class DbEnum
         "pending" => JobStatus.Pending,
         "active" => JobStatus.Active,
         "closed" => JobStatus.Closed,
+        "rejected" => JobStatus.Rejected,
         _ => throw new FormatException($"Unknown job status '{value}'."),
     };
 }

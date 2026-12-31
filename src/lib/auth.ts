@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Role } from '../types/api';
+import * as schemas from './apiSchemas';
 import { REST_URL } from './config';
 
 // SEC-10: the sign-in token lives in an HttpOnly cookie that JavaScript cannot read. What the page needs to draw the header (name, role, avatar) is kept
@@ -104,6 +105,16 @@ export const clearSession = (): void => {
     publish();
 };
 
+/** FEAT-12: the server refused the session. Remembered so SessionWatcher can say why the person is signed out. */
+export const expireSession = (): void => {
+    try {
+        sessionStorage.setItem('jobhot.expired', '1');
+    } catch {
+        // Storage blocked: the person is still signed out, without the explanation.
+    }
+    clearSession();
+};
+
 /** Sign out: asks the API to clear the cookie (best effort: an unreachable server does not block it) and forgets the user here. */
 export const signOut = (): void => {
     if (typeof fetch === 'function') {
@@ -125,9 +136,11 @@ export const restoreSession = async (): Promise<void> => {
     try {
         const response = await fetch(`${REST_URL}/me`, { credentials: 'include', headers: { Accept: 'application/json', ...CLIENT_HEADERS } });
         if (response.ok) {
-            const user = (await response.json()) as { name?: string; email?: string; role?: Role; industry?: string | null; company?: string | null; avatar?: string | null };
-            profile = user.role ? { ...EMPTY, ...clean({ role: user.role, name: user.name, email: user.email, industry: user.industry, company: user.company, avatar: user.avatar }) } : EMPTY;
+            const checked = schemas.sessionUser.safeParse(await response.json());
+            const user = checked.success ? checked.data : undefined;
+            profile = user ? { ...EMPTY, ...clean({ role: user.role, name: user.name, email: user.email, industry: user.industry, company: user.company, avatar: user.avatar }) } : EMPTY;
         } else {
+            if (response.status === 401) expireSession();
             profile = EMPTY;
         }
     } catch {
@@ -139,4 +152,4 @@ export const restoreSession = async (): Promise<void> => {
     publish();
 };
 
-export const homePathFor = (role: Role | null): string => (role === 'admin' ? '/admin' : role === 'employer' ? '/employer' : '/jobs');
+export { homePathFor } from '../routes/manifest';

@@ -59,6 +59,7 @@ public sealed class AvatarServiceTests
 
     private sealed class Catalog : IFileCatalog
     {
+    public Task<StoredFileInfo?> FindLogoAsync(string storageKey, CancellationToken ct) => Task.FromResult<StoredFileInfo?>(null);
         public StoredFileInfo? Known { get; set; }
 
         public int Lookups { get; private set; }

@@ -2,13 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchAllSavedJobIds, fetchJob, fetchJobs, fetchLatestJobs, fetchSavedJobs, setJobSaved } from './jobs';
 import { saveSession } from './auth';
 import { mockFetch, paged, problem } from '../test/fetchMock';
+import { jobDto, savedJobDto } from '../test/dto';
 
 afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
 });
 
-const dto = (id: number) => ({ id, title: `Job ${id}`, company: 'ACME', workType: 'Full-time', companyInfo: { website: 'https://a.vn', size: '10', field: null, address: null, description: null } });
+const dto = (id: number) =>
+    jobDto({ id, title: `Job ${id}`, company: 'ACME', workType: 'Full-time', companyInfo: { website: 'https://a.vn', size: '10', field: null, address: null, description: null } });
 
 describe('fetchJobs', () => {
     it('reads every page, sends the search and no token', async () => {
@@ -16,15 +18,15 @@ describe('fetchJobs', () => {
         const calls = mockFetch({
             'GET /api/v1/jobs': ({ query }) => {
                 const page = Number(query.get('page'));
-                return { body: { items: page === 1 ? Array.from({ length: 100 }, (_, i) => dto(i + 1)) : [dto(101)], page, pageSize: 100, total: 101 } };
+                return { body: { items: page === 1 ? Array.from({ length: 50 }, (_, i) => dto(i + 1)) : [dto(51)], page, pageSize: 50, total: 51 } };
             },
         });
 
         const result = await fetchJobs({ keyword: 'dev', location: '' });
 
         expect(result.ok).toBe(true);
-        expect(result.jobs).toHaveLength(101);
-        expect(result.jobs[0]).toMatchObject({ work_type: 'Full-time', company_website: 'https://a.vn', company_size: '10' });
+        expect(result.jobs).toHaveLength(51);
+        expect(result.jobs[0]).toMatchObject({ work_type: 'Full-time' });
         expect(calls.map((c) => c.query.get('page'))).toEqual(['1', '2']);
         expect(calls[0]!.query.get('keyword')).toBe('dev');
         expect(calls[0]!.query.has('location')).toBe(false);
@@ -67,7 +69,7 @@ describe('single job and saved jobs', () => {
     it('maps saved rows by job id and saves with PUT / DELETE', async () => {
         saveSession({ role: 'user' });
         const calls = mockFetch({
-            'GET /api/v1/me/saved-jobs': paged([{ jobId: 9, savedAt: null, title: 'S', company: 'C' }]),
+            'GET /api/v1/me/saved-jobs': paged([savedJobDto({ jobId: 9, title: 'S', company: 'C' })]),
             'PUT /api/v1/me/saved-jobs/9': { status: 204 },
             'DELETE /api/v1/me/saved-jobs/9': { status: 204 },
         });
@@ -87,14 +89,8 @@ describe('single job and saved jobs', () => {
         const calls = mockFetch({
             'GET /api/v1/me/saved-jobs': (request) =>
                 request.query.get('page') === '2'
-                    ? paged([{ jobId: 3, savedAt: null, title: 'C', company: 'C' }], { total: 3, page: 2, pageSize: 100 })
-                    : paged(
-                          [
-                              { jobId: 1, savedAt: null, title: 'A', company: 'C' },
-                              { jobId: 2, savedAt: null, title: 'B', company: 'C' },
-                          ],
-                          { total: 3, pageSize: 100 },
-                      ),
+                    ? paged([savedJobDto({ jobId: 3 })], { total: 3, page: 2, pageSize: 100 })
+                    : paged([savedJobDto({ jobId: 1 }), savedJobDto({ jobId: 2 })], { total: 3, pageSize: 100 }),
         });
 
         const result = await fetchAllSavedJobIds();

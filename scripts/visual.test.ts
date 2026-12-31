@@ -17,7 +17,7 @@ const expected = [...cases.map((c) => c.id), ...cases.filter((c) => c.focus).map
 describe('component gallery and baselines (UI-18)', () => {
     it('finds the cases (guards this test against a changed Gallery.tsx layout)', () => {
         expect(cases.length).toBeGreaterThanOrEqual(11);
-        expect(modals).toEqual(['dialog-center', 'dialog-sheet', 'confirm-dialog']);
+        expect(modals).toEqual(['dialog-center', 'dialog-sheet', 'dialog-drawer', 'confirm-dialog']);
     });
 
     it('every component file of the library is used by a gallery case', () => {
@@ -70,7 +70,7 @@ describe('component gallery and baselines (UI-18)', () => {
         expect(read('src/main.tsx')).not.toMatch(/gallery/i);
         expect(read('vite.config.ts')).not.toMatch(/gallery/i);
         expect(read('vite.gallery.config.ts')).toContain("input: 'gallery.html'");
-        expect(read('package.json')).toMatch(/"build": "vite build"/);
+        expect(read('package.json')).toMatch(/"build": "vite build && node scripts\/prerender\.ts"/);
         expect(existsSync('dist/gallery.html')).toBe(false);
         expect(read('Dockerfile')).not.toMatch(/gallery|dist-gallery/);
     });

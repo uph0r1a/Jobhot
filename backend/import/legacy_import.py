@@ -11,6 +11,7 @@ What it does, in this order (docs/legacy-import.md has the runbook):
   2. Loads the dump into the target database (CREATE DATABASE / USE lines are dropped, so the dump lands where you point it).
   3. Normalises the category names and `users.industry` to NFC (the patches merge duplicate categories by name).
   4. Applies backend/db/*.sql in file-name order, the same patches `deploy/migrate/migrate.sh` and `scripts/reset-db.sh` apply.
+  4b. patch 010 (drops the legacy columns) is held back until after step 5, and left out if any blob was skipped.
   5. ONE transaction: legacy times to UTC (only this import knows the zone of its source dump: --source-utc-offset is required), free text to NFC,
      the password policy, one-time codes deleted, `users.cv_data` / `users.avatar` data URLs into files + `stored_files` rows (+ `cv_file_id` on the
      applications), and a `schema_migrations` row `import-001` that makes a second run refuse.
@@ -41,6 +42,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PATCH_DIR = ROOT / "backend" / "db"
 MARKER = "import-001"
+# Drops the columns the blob step reads, so it runs after that step, and only when no blob was left unconverted.
+CONTRACT_PATCH = "010_contract_drop_legacy_columns.sql"
 
 # Legacy DATETIME columns (the PHP schema, plus the `employers` copy that patch 004 makes of users.created_at).
 LEGACY_UTC_COLUMNS = [
@@ -54,9 +57,9 @@ LEGACY_UTC_COLUMNS = [
     ("employers", "created_at"),
 ]
 # Tables that hold nothing at import time. A row in one of them would be a datetime nobody converted.
-EMPTY_AT_IMPORT = ["otp_tokens", "password_resets", "contact_messages", "admin_audit_log", "refresh_tokens", "email_verifications", "application_messages", "billing_orders", "billing_features"]
+EMPTY_AT_IMPORT = ["otp_tokens", "password_resets", "contact_messages", "admin_audit_log", "refresh_tokens", "email_verifications", "application_messages", "billing_orders", "billing_features", "saved_searches", "company_follows", "application_interviews", "saved_job_lists", "job_reports", "notifications", "reminders_sent", "seeker_contacts", "seeker_open", "push_subscriptions", "user_totp", "user_recovery_codes", "external_logins"]
 # Columns the patches add that the legacy schema never filled: all NULL after the import.
-NULL_AT_IMPORT = [("users", "deleted_at"), ("users", "email_verified_at"), ("users", "consent_at"), ("users", "password_changed_at"), ("jobs", "deleted_at"), ("stored_files", "deleted_at")]
+NULL_AT_IMPORT = [("users", "deleted_at"), ("users", "email_verified_at"), ("users", "consent_at"), ("users", "password_changed_at"), ("jobs", "deleted_at"), ("stored_files", "deleted_at"), ("employers", "verified_at"), ("application_notes", "updated_at"), ("application_events", "created_at"), ("application_events", "seen_at")]
 # Written by the import itself, in UTC (database defaults).
 WRITTEN_BY_IMPORT = [("employers", "updated_at"), ("stored_files", "created_at"), ("schema_migrations", "applied_at")]
 
@@ -64,7 +67,7 @@ NFC_TABLES = ["users", "jobs", "categories", "site_ratings", "talent_pool", "emp
 NFC_SKIP = {("users", "email"), ("users", "password"), ("users", "avatar"), ("users", "cv_data")}
 RESET_MARKER = "!password-reset-required"  # not a bcrypt shape: BCryptPasswordService.Verify answers "wrong password" for it, never an error
 BCRYPT = re.compile(r"^\$2[abxy]\$\d\d\$[./A-Za-z0-9]{53}$")
-MAX_AVATAR_LENGTH = 2_800_000  # the same caps as Input.MaxAvatarLength / MaxCvLength in the API
+MAX_AVATAR_LENGTH = 2_800_000  # caps on the legacy data: URL text. Larger than the API's upload limits on purpose, so no existing file is dropped
 MAX_CV_LENGTH = 14_000_000
 AVATAR_HEADER = re.compile(r"^data:image/(png|jpe?g|webp|gif);base64,")
 CV_HEADER = re.compile(
@@ -231,6 +234,8 @@ def load_dump(db: Db, dump: Path) -> None:
 def apply_patches(db: Db) -> list[str]:
     applied = []
     for patch in sorted(PATCH_DIR.glob("*.sql")):
+        if patch.name == CONTRACT_PATCH:
+            continue
         db.source(patch)
         applied.append(patch.name)
     return applied
@@ -433,6 +438,11 @@ def run(args) -> int:
             path.unlink(missing_ok=True)
         raise
 
+    if not blobs["skipped"]:
+        db.source(PATCH_DIR / CONTRACT_PATCH)
+        report["patches"].append(CONTRACT_PATCH)
+    report["contract_patch"] = "deferred" if blobs["skipped"] else "applied"
+
     for table, column in LEGACY_UTC_COLUMNS:
         lo, hi = db.rows("SELECT MIN(`%s`), MAX(`%s`) FROM `%s`" % (column, column, table))[0]
         span["%s.%s" % (table, column)]["after"] = [lo, hi]
@@ -472,6 +482,8 @@ def summary(r: dict) -> None:
     print(">> files: %d CV, %d avatar, %d bytes; %d blob(s) skipped; %d application(s) now point at a CV" % (fl["cv"], fl["avatar"], fl["bytes"], len(fl["skipped"]), r["applications_with_cv_snapshot"]))
     for s in fl["skipped"]:
         print("   skipped user %d %s: %s" % (s["user_id"], s["kind"], s["reason"]))
+    if r["contract_patch"] == "deferred":
+        print(">> %s NOT applied: the skipped blobs are still only in `users`, and the API deploy will stop on that patch. See docs/legacy-import.md." % CONTRACT_PATCH)
     if r["nfc_values_changed"]:
         print(">> text re-normalised to NFC: " + ", ".join("%s %d" % kv for kv in sorted(r["nfc_values_changed"].items())))
     print(">> one-time codes deleted: %d" % r["otp_codes_deleted"])
@@ -484,7 +496,7 @@ def main(argv=None) -> int:
     p.add_argument("--files-dir", required=True, help="the file storage root of the API (Storage__Path); CVs and avatars are written under it")
     p.add_argument("--source-utc-offset", required=True, help="offset from UTC of the server that wrote the dump's times, e.g. +07:00 (no default: a wrong guess shifts every date)")
     p.add_argument("--passwords", choices=["keep", "reset"], default="keep", help="keep: bcrypt hashes stay and are upgraded at next login; reset: every account must use 'forgot password'")
-    p.add_argument("--clear-legacy-blobs", action="store_true", help="NULL users.cv_data / users.avatar once their file is stored (default: keep them until MIG-08)")
+    p.add_argument("--clear-legacy-blobs", action="store_true", help="NULL users.cv_data / users.avatar once their file is stored (only matters when patch 010 is deferred)")
     p.add_argument("--allow-demo-data", action="store_true", help="scratch runs on backend/db/seed/jobhot.sql only")
     p.add_argument("--allow-empty", action="store_true")
     p.add_argument("--mysql-cli", default="mariadb -uroot", help="the client command, with host and user; the password goes in MYSQL_PWD")

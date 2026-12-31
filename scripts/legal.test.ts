@@ -42,8 +42,8 @@ describe('legal pages and consent (SEC-20)', () => {
         expect(routes).toMatch(/path="\/privacy"/);
         expect(routes).toMatch(/path="\/terms"/);
         const footer = read('src/components/layout/SiteFooter.tsx');
-        expect(footer).toMatch(/to="\/privacy"/);
-        expect(footer).toMatch(/to="\/terms"/);
+        expect(footer).toMatch(/to: '\/privacy'/);
+        expect(footer).toMatch(/to: '\/terms'/);
     });
 
     it('the privacy text names every kind of personal data the schema holds', () => {
@@ -62,6 +62,11 @@ describe('legal pages and consent (SEC-20)', () => {
         const policy = read('src/pages/Privacy.tsx');
         expect(policy).toContain('12 tháng');
         expect(policy).toContain('30 ngày');
+    });
+
+    it('legacy one-time codes are deleted once used or a day past expiry (FEAT-31)', () => {
+        const sql = read('backend/db/maintenance/retention.sql');
+        expect(sql).toContain('DELETE FROM `otp_tokens` WHERE `used` = 1 OR `expires_at` < (UTC_TIMESTAMP() - INTERVAL 1 DAY);');
     });
 
     it('the retention SQL is not a numbered patch, so reset-db and production setup never run it by accident', () => {

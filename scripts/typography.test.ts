@@ -51,7 +51,7 @@ describe('reading style for long text', () => {
     });
 
     it('is applied to the description, the list items and the company blurb', () => {
-        expect(detail).toMatch(/className="reading whitespace-pre-line text-muted"/);
+        expect(detail).toMatch(/<RichText text=\{job\.description [^}]*\} className="reading text-muted"/);
         expect(detail).toMatch(/className="reading pl-1 text-muted"/);
         expect(detail).toMatch(/className="reading mt-2 whitespace-pre-line text-sm text-muted"/);
         expect(detail).not.toMatch(/leading-relaxed/);
@@ -68,9 +68,9 @@ describe('reading style for long text', () => {
     });
 
     it('no other component prints user-written long text without it', () => {
-        // The long free-text fields a person writes: the job description and company blurb, a contact message, a rating comment.
-        // (An applicant has no cover letter: the application has no such field.)
-        const files = ['src/components/employer/CandidateDialog.tsx', 'src/components/employer/CandidatesTab.tsx'];
-        for (const file of files) expect(read(file), file).not.toMatch(/\bcoverLetter\b|\.bio\b/);
+        // The long free-text fields a person writes: the job description and company blurb, a contact message, a rating comment,
+        // and an application's cover letter (FEAT-04).
+        expect(read('src/components/employer/CandidateDialog.tsx')).toMatch(/className="reading whitespace-pre-line text-sm">\{candidate\.coverLetter\}/);
+        expect(read('src/components/employer/CandidatesTab.tsx')).not.toMatch(/\bcoverLetter\b|\.bio\b/);
     });
 });

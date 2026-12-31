@@ -70,6 +70,8 @@ public static class ApiProcess
 
         info.Environment["ASPNETCORE_ENVIRONMENT"] = environment;
         info.Environment["ASPNETCORE_URLS"] = urls;
+        // FEAT-18: these tests sign the seeded admin in with a password only. Production refuses this setting, so it is not set there.
+        if (environment != "Production") info.Environment["Auth__RequireAdminTwoFactor"] = "false";
         foreach (var (key, value) in settings) info.Environment[key] = value;
         return info;
     }

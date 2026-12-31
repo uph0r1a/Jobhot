@@ -9,8 +9,8 @@ const summary = { body: { count: 4, average: 4.25, distribution: [0, 0, 1, 1, 2]
 const list = {
     body: {
         items: [
-            { id: 9, rating: 5, comment: 'Rất tốt', createdAt: '2026-12-01T08:00:00' },
-            { id: 8, rating: 3, comment: null, createdAt: null },
+            { id: 9, rating: 5, comment: 'Rất tốt', createdAt: '2026-12-01T08:00:00', published: false },
+            { id: 8, rating: 3, comment: null, createdAt: null, published: false },
         ],
         page: 1,
         pageSize: 15,

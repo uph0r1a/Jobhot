@@ -14,7 +14,7 @@ public sealed class SeekerServiceRecommendedTests
 
     public SeekerServiceRecommendedTests()
     {
-        _service = new SeekerService(_jobs, new NoSaved(), new NoApplications(), _users, new FileStore(new MemoryStorage()));
+        _service = new SeekerService(_jobs, new NoSaved(), new NoApplications(), _users);
     }
 
     private void AddSeeker(int id, string? industry) =>
@@ -89,6 +89,10 @@ public sealed class SeekerServiceRecommendedTests
         public Task<bool> ExistsActiveAsync(int id, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<SiteStats> GetStatsAsync(CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<Job?> FindForSeoAsync(int id, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SitemapJob>> ListSitemapJobsAsync(int limit, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class NoSaved : ISavedJobRepository
@@ -101,14 +105,17 @@ public sealed class SeekerServiceRecommendedTests
 
         public Task<IReadOnlyList<SavedJob>> ListAsync(int userId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct, int? listId = null) => throw new NotSupportedException();
     }
 
     private sealed class NoApplications : IApplicationRepository
     {
+        public Task<WithdrawOutcome> WithdrawAsync(int userId, int applicationId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
+        public Task MarkSeenAsync(int userId, IReadOnlyCollection<int> applicationIds, DateTime now, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> HasAppliedAsync(int userId, int jobId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<bool> TryCreateAsync(int userId, int jobId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> IsMissingRequiredCvAsync(int userId, int jobId, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> TryCreateAsync(int userId, int jobId, CancellationToken ct, string? coverLetter = null) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<AppliedJob>> ListForUserAsync(int userId, CancellationToken ct) => throw new NotSupportedException();
 

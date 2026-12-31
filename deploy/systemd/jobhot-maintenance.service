@@ -1,0 +1,12 @@
+# Daily housekeeping (FEAT-13): closes expired postings, deletes spent codes and ended sessions. Install: see docs/maintenance.md.
+# A failed run shows in `systemctl status jobhot-maintenance` and `journalctl -u jobhot-maintenance`; the next run does the work again.
+[Unit]
+Description=JobHot maintenance
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jobhot
+ExecStart=/usr/bin/bash -c 'JOBHOT_TAG=$$(awk "NF {t = $$3} END {print t}" deploy/.state/prod.releases) exec docker compose -p jobhot-prod --env-file deploy/prod.env -f deploy/docker-compose.yml exec -T api dotnet JobHot.Api.dll maintenance run'
+TimeoutStartSec=30min

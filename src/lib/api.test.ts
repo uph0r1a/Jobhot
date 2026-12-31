@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getSession, saveSession } from './auth';
 import { rest, restAll, restDownload } from './api';
 import { mockFetch, paged, problem } from '../test/fetchMock';
+import { z } from './zod';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -105,7 +106,7 @@ describe('restDownload()', () => {
                 'GET /api/v1/things': (request) => (request.query.get('page') === '1' ? paged([1, 2], { total: 3, pageSize: 100 }) : paged([3], { total: 3, page: 2, pageSize: 100 })),
             });
 
-            const result = await restAll<number>('/things');
+            const result = await restAll('/things', z.number());
 
             expect(result).toMatchObject({ ok: true, data: [1, 2, 3] });
             expect(calls.map((call) => [call.query.get('page'), call.query.get('pageSize')])).toEqual([
@@ -116,17 +117,17 @@ describe('restDownload()', () => {
 
         it('makes one request when the first page holds everything, and none past an empty page', async () => {
             const one = mockFetch({ 'GET /api/v1/things': paged([1, 2], { total: 2 }) });
-            expect((await restAll<number>('/things')).data).toEqual([1, 2]);
+            expect((await restAll('/things', z.number())).data).toEqual([1, 2]);
             expect(one).toHaveLength(1);
 
             const lying = mockFetch({ 'GET /api/v1/things': paged<number>([], { total: 9 }) });
-            expect((await restAll<number>('/things')).data).toEqual([]);
+            expect((await restAll('/things', z.number())).data).toEqual([]);
             expect(lying).toHaveLength(1);
         });
 
         it('stops at the first failed page and returns that failure with no data', async () => {
             mockFetch({ 'GET /api/v1/things': (request) => (request.query.get('page') === '1' ? paged([1], { total: 5 }) : problem(500, 'hỏng', 'x')) });
-            const result = await restAll<number>('/things');
+            const result = await restAll('/things', z.number());
 
             expect(result.ok).toBe(false);
             expect(result.data).toBeUndefined();
@@ -135,10 +136,43 @@ describe('restDownload()', () => {
         it('stops after 20 pages even if the server keeps saying there are more', async () => {
             const calls = mockFetch({ 'GET /api/v1/things': () => paged([1], { total: 1_000_000 }) });
 
-            const result = await restAll<number>('/things');
+            const result = await restAll('/things', z.number());
 
             expect(calls).toHaveLength(20);
             expect(result.data).toHaveLength(20);
         });
+    });
+});
+
+// NEW-162: with no API behind the address, the SPA fallback answers 200 with index.html. That is not a saved write.
+describe('rest() — a successful status without the expected body', () => {
+    const answer = (status: number, body: string | null, type = 'application/json') =>
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve(new Response(body, { status, headers: { 'Content-Type': type } }))),
+        );
+
+    it.each([
+        ['the SPA fallback page', '<!doctype html><html><body><div id="root"></div></body></html>', 'text/html'],
+        ['cut-off JSON', '{"id":1', 'application/json'],
+        ['an empty 200', '', 'text/plain'],
+    ])('fails a write answered with %s', async (_, body, type) => {
+        answer(200, body, type);
+
+        const result = await rest('/contact', { method: 'POST', body: {} });
+
+        expect(result).toMatchObject({ ok: false, data: undefined, code: 'response.invalid', status: 200, message: 'Phản hồi không hợp lệ.' });
+    });
+
+    it('accepts a JSON answer', async () => {
+        answer(200, '{"id":1}');
+
+        expect(await rest('/contact', { method: 'POST', body: {} })).toMatchObject({ ok: true, data: { id: 1 } });
+    });
+
+    it.each([201, 202, 204])('accepts an intentionally empty %i', async (status) => {
+        answer(status, null);
+
+        expect(await rest('/contact', { method: 'POST', body: {} })).toMatchObject({ ok: true, data: undefined, status });
     });
 });

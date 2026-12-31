@@ -1,4 +1,9 @@
+import i18n from '../i18n';
+
 const DAY_MS = 86_400_000;
+
+/** FEAT-24: dates follow the page's language. */
+const locale = (): string => (i18n.language === 'en' ? 'en-GB' : 'vi-VN');
 
 /** Normalise user text to NFC before validating, storing or searching it (AGENTS.md / NEW-124). */
 export const nfc = (value: unknown = ''): string => String(value).normalize('NFC');
@@ -48,10 +53,30 @@ export const isExpired = (deadline: DateInput, now: number | Date = Date.now()):
     return date !== null && date < vietnamToday(now);
 };
 
-/** "Còn n ngày" / "Hết hạn" / null. */
-export const deadlineLabel = (deadline: DateInput, now: number | Date = Date.now()): string | null => {
-    if (!deadlineDate(deadline)) return null;
-    return isExpired(deadline, now) ? 'Hết hạn' : `Còn ${daysLeft(deadline, now)} ngày`;
+/**
+ * A posting as far as its deadline goes. `days_left` and `is_open` are the server's answers (BUG-16, NEW-107); records built without them fall back to
+ * the device's clock.
+ */
+export interface Deadlined {
+    deadline?: DateInput;
+    days_left?: number | null | undefined;
+    status?: string | undefined;
+    is_open?: boolean | undefined;
+}
+
+/** Days left: the server's count when it sent one, so a wrong device clock changes nothing. */
+export const jobDaysLeft = (job: Deadlined, now: number | Date = Date.now()): number | null => job.days_left ?? daysLeft(job.deadline, now);
+
+/** True when applications are over: no days left, or an active posting the server already says is closed. */
+export const isPastDeadline = (job: Deadlined, now: number | Date = Date.now()): boolean =>
+    jobDaysLeft(job, now) === 0 || (job.is_open === false && isPublicJob(job));
+
+/** "Còn n ngày" / "Hết hạn" / null without a deadline. */
+export const deadlineLabel = (job: Deadlined, now: number | Date = Date.now()): string | null => {
+    const days = jobDaysLeft(job, now);
+    if (days === null) return null;
+    if (isPastDeadline(job, now)) return i18n.t('Hết hạn');
+    return days === 1 ? i18n.t('Còn 1 ngày') : i18n.t('Còn {{v0}} ngày', { v0: days });
 };
 
 const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
@@ -73,7 +98,10 @@ export const isNewJob = (createdAt: DateInput, days = 3, now: number | Date = Da
     return !Number.isNaN(created) && Number(now) - created < days * DAY_MS && created <= Number(now);
 };
 
-/** A date-only value is a calendar date and is shown as written, in any time zone; a timestamp is shown in the browser's time zone. */
+/** NEW-32: every screen shows times in Vietnam's zone, whatever the viewer's. */
+export const TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+/** A date-only value is a calendar date and is shown as written; a timestamp is shown in Vietnam time. */
 const isCalendarDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
 
 export const formatDate = (value: DateInput): string => {
@@ -81,19 +109,20 @@ export const formatDate = (value: DateInput): string => {
     const text = String(value);
     const date = toInstant(text);
     if (Number.isNaN(date.getTime())) return '—';
-    return date.toLocaleDateString('vi-VN', isCalendarDate(text) ? { timeZone: 'UTC' } : {});
+    return date.toLocaleDateString(locale(), { timeZone: isCalendarDate(text) ? 'UTC' : TIME_ZONE });
 };
 
 export const formatDateTime = (value: DateInput): string => {
     if (!value) return '—';
     const date = toInstant(String(value));
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short', timeZone: TIME_ZONE });
 };
 
+/** The day and month written in a calendar value such as a deadline; a time after the date is ignored, so the day never moves. */
 export const formatShortDate = (value: DateInput): string => {
     if (!value) return '—';
     const date = toInstant(String(value).slice(0, 10));
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 };
 
 export const toLines = (text: string | null | undefined): string[] => (text ? String(text).split('\n').map((line) => line.trim()).filter(Boolean) : []);

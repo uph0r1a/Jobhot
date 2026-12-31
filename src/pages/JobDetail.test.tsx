@@ -6,13 +6,14 @@ import AppProviders from '../providers/AppProviders';
 import JobDetail from './JobDetail';
 import { saveSession } from '../lib/auth';
 import { mockFetch } from '../test/fetchMock';
+import { jobDto } from '../test/dto';
 
 // SEC-11: React does not block `javascript:` in an href, so the page renders the company link only for http(s) addresses.
 const renderJob = (website: string | null) => {
     mockFetch({
         'GET /api/v1/jobs/7': {
             body: {
-                job: { id: 7, title: 'Lập trình viên', company: 'Công ty A', companyInfo: website === null ? null : { website } },
+                job: jobDto({ id: 7, title: 'Lập trình viên', company: 'Công ty A', companyInfo: { website, size: null, field: null, address: null, description: null } }),
                 relatedJobs: [],
             },
         },
@@ -22,6 +23,7 @@ const renderJob = (website: string | null) => {
             <AppProviders>
                 <Routes>
                     <Route path="/jobs/:id" element={<JobDetail />} />
+                    <Route path="/viec-lam/:slug" element={<JobDetail />} />
                 </Routes>
             </AppProviders>
         </MemoryRouter>,
@@ -56,7 +58,7 @@ describe('JobDetail — role-aware apply panel (NEW-60)', () => {
     const open = (role: string | null) => {
         if (role) saveSession({ role });
         const calls = mockFetch({
-            'GET /api/v1/jobs/7': { body: { job: { id: 7, title: 'Lập trình viên', company: 'Công ty A' }, relatedJobs: [] } },
+            'GET /api/v1/jobs/7': { body: { job: jobDto({ id: 7, title: 'Lập trình viên', company: 'Công ty A' }), relatedJobs: [] } },
             'GET /api/v1/me/jobs/7/state': { body: { applied: false, saved: false } },
         });
         render(
@@ -64,6 +66,7 @@ describe('JobDetail — role-aware apply panel (NEW-60)', () => {
                 <AppProviders>
                     <Routes>
                         <Route path="/jobs/:id" element={<JobDetail />} />
+                        <Route path="/viec-lam/:slug" element={<JobDetail />} />
                     </Routes>
                 </AppProviders>
             </MemoryRouter>,
@@ -95,12 +98,15 @@ describe('JobDetail — role-aware apply panel (NEW-60)', () => {
 // UI-09: structured data for search engines, and sharing.
 describe('JobDetail — JSON-LD and share (UI-09)', () => {
     const openJob = (job: Record<string, unknown>) => {
-        mockFetch({ 'GET /api/v1/jobs/7': { body: { job: { id: 7, title: 'Lập trình viên', company: 'Công ty A', salary: '10-15 triệu', deadline: '2999-01-31', ...job }, relatedJobs: [] } } });
+        mockFetch({
+            'GET /api/v1/jobs/7': { body: { job: jobDto({ id: 7, title: 'Lập trình viên', company: 'Công ty A', salary: '10-15 triệu', deadline: '2999-01-31', ...job }), relatedJobs: [] } },
+        });
         return render(
             <MemoryRouter initialEntries={['/jobs/7']}>
                 <AppProviders>
                     <Routes>
                         <Route path="/jobs/:id" element={<JobDetail />} />
+                        <Route path="/viec-lam/:slug" element={<JobDetail />} />
                     </Routes>
                 </AppProviders>
             </MemoryRouter>,
@@ -128,27 +134,31 @@ describe('JobDetail — JSON-LD and share (UI-09)', () => {
         expect(ld()).toBeNull();
     });
 
-    it('shares through the share sheet when the browser has one', async () => {
-        const share = vi.fn().mockResolvedValue(undefined);
-        vi.stubGlobal('navigator', { ...navigator, share });
+    const share = async () => userEvent.click(await screen.findByRole('button', { name: 'Chia sẻ việc làm' }));
+
+    it('shares the job’s own address through the system sheet, offered inside the share dialog', async () => {
+        const system = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal('navigator', { ...navigator, share: system });
         openJob({});
-        await userEvent.click(await screen.findByRole('button', { name: 'Chia sẻ việc làm' }));
-        expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Lập trình viên', url: expect.stringContaining('/jobs/7') }));
+        await share();
+        await userEvent.click(screen.getByRole('button', { name: 'Ứng dụng khác' }));
+        expect(system).toHaveBeenCalledWith(expect.objectContaining({ title: 'Lập trình viên', url: expect.stringContaining('/viec-lam/lap-trinh-vien-7') }));
     });
 
-    it('copies the link when there is no share sheet, and says so', async () => {
-        const writeText = vi.fn().mockResolvedValue(undefined);
-        vi.stubGlobal('navigator', { clipboard: { writeText } });
+    it('prints the posting, with its address, and only in the light theme', async () => {
+        const print = vi.fn();
+        vi.stubGlobal('print', print);
+        document.documentElement.dataset['theme'] = 'dark';
         openJob({});
-        await userEvent.click(await screen.findByRole('button', { name: 'Chia sẻ việc làm' }));
-        expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/jobs/7'));
-        expect(await screen.findByText('Đã sao chép liên kết')).toBeInTheDocument();
-    });
+        await userEvent.click(await screen.findByRole('button', { name: 'In tin tuyển dụng' }));
+        expect(print).toHaveBeenCalledOnce();
 
-    it('tells the person when neither works', async () => {
-        vi.stubGlobal('navigator', {});
-        openJob({});
-        await userEvent.click(await screen.findByRole('button', { name: 'Chia sẻ việc làm' }));
-        expect(await screen.findByText(/Không thể chia sẻ/)).toBeInTheDocument();
+        window.dispatchEvent(new Event('beforeprint'));
+        expect(document.documentElement.dataset['theme']).toBe('light');
+        window.dispatchEvent(new Event('afterprint'));
+        expect(document.documentElement.dataset['theme']).toBe('dark');
+        delete document.documentElement.dataset['theme'];
+
+        expect(screen.getByText(/Xem và ứng tuyển tại:/)).toHaveTextContent('/viec-lam/lap-trinh-vien-7');
     });
 });

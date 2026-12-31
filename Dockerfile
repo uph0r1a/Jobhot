@@ -38,8 +38,13 @@ ARG DEPLOY_ENV
 ARG VITE_OPERATOR_NAME
 ARG VITE_OPERATOR_ADDRESS
 ARG VITE_PRIVACY_EMAIL
+# true shows the employer plans tab and sponsored ordering (MIG-12). A public switch, not a secret.
+ARG VITE_BILLING
+ARG VITE_SOCIAL_PROVIDERS
+# The public address (https://…), for the canonical tags of the prerendered pages and the Sitemap line in robots.txt (FEAT-33/34).
+ARG VITE_SITE_URL
 # An argument that was passed empty must behave like one that was not passed: the app then uses its same-origin defaults.
-RUN for v in VITE_API_BASE DEPLOY_ENV VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_PRIVACY_EMAIL; do if [ -z "$(printenv "$v")" ]; then unset "$v"; fi; done; \
+RUN for v in VITE_API_BASE DEPLOY_ENV VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_PRIVACY_EMAIL VITE_BILLING VITE_SITE_URL VITE_SOCIAL_PROVIDERS; do if [ -z "$(printenv "$v")" ]; then unset "$v"; fi; done; \
     npm run build \
     && node scripts/check-csp.ts \
     && node scripts/check-no-console.ts

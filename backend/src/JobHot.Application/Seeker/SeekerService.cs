@@ -1,7 +1,6 @@
 using System.Globalization;
 using JobHot.Application.Abstractions;
 using JobHot.Application.Common;
-using JobHot.Application.Files;
 using JobHot.Domain;
 
 namespace JobHot.Application.Seeker;
@@ -20,14 +19,12 @@ public sealed record UpdateProfileCommand(
     string? Experience,
     string? Skills,
     string? Industry,
-    string? Bio,
-    string? Avatar,
-    string? Cv,
-    string? CvName);
+    string? Bio, string? Education = null);
 
 /// <summary>What a signed-in job seeker can do. Callers have already proven the account is an active seeker.</summary>
-public sealed class SeekerService(IJobRepository jobs, ISavedJobRepository saved, IApplicationRepository applications, IUserRepository users, FileStore files)
+public sealed class SeekerService(IJobRepository jobs, ISavedJobRepository saved, IApplicationRepository applications, IUserRepository users, TimeProvider? clock = null, JobHot.Application.Notifications.INotifier? notifier = null)
 {
+    private const int MinimumAge = 15;
     private static readonly Error MissingJobId = new(ErrorKind.Validation, "job.missing_id", "Thiếu job_id.");
     private static readonly Error JobNotFound = new(ErrorKind.NotFound, "job.not_found", "Việc làm không tồn tại.");
 
@@ -72,18 +69,43 @@ public sealed class SeekerService(IJobRepository jobs, ISavedJobRepository saved
 
     public Task<IReadOnlyList<AppliedJob>> ListApplicationsAsync(int userId, CancellationToken ct) => applications.ListForUserAsync(userId, ct);
 
-    public Task<PagedResult<SavedJob>> ListSavedPageAsync(int userId, int page, int pageSize, CancellationToken ct) => saved.ListPageAsync(userId, page, pageSize, ct);
+    public Task<PagedResult<SavedJob>> ListSavedPageAsync(int userId, int page, int pageSize, CancellationToken ct, int? listId = null) => saved.ListPageAsync(userId, page, pageSize, ct, listId);
 
     public Task<PagedResult<AppliedJob>> ListApplicationsPageAsync(int userId, int page, int pageSize, CancellationToken ct) => applications.ListPageAsync(userId, page, pageSize, ct);
 
-    public async Task<Result<Unit>> ApplyAsync(int userId, int jobId, CancellationToken ct)
+    public async Task<Result<Unit>> WithdrawAsync(int userId, int applicationId, CancellationToken ct)
+    {
+        var outcome = applicationId > 0 ? await applications.WithdrawAsync(userId, applicationId, Now, ct) : WithdrawOutcome.NotFound;
+        return outcome switch
+        {
+            WithdrawOutcome.Done => Result<Unit>.Success(default),
+            WithdrawOutcome.Decided => new Error(ErrorKind.Conflict, "application.decided", "Đơn đã có kết quả nên không rút được."),
+            _ => new Error(ErrorKind.NotFound, "application.not_found", "Không tìm thấy đơn ứng tuyển."),
+        };
+    }
+
+    public async Task MarkApplicationsSeenAsync(int userId, IReadOnlyList<int>? ids, CancellationToken ct)
+    {
+        if (ids is not { Count: > 0 }) return;
+        var wanted = ids.Take(Paging.MaxPageSize).ToList();
+        await applications.MarkSeenAsync(userId, wanted, Now, ct);
+        if (notifier is not null) await notifier.ApplicationsSeenAsync(userId, wanted);
+    }
+
+    private DateTime Now => (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+
+    public async Task<Result<Unit>> ApplyAsync(int userId, int jobId, CancellationToken ct, string? coverLetter = null)
     {
         if (jobId <= 0) return MissingJobId;
         if (!await jobs.ExistsActiveAsync(jobId, ct)) return JobNotFound;
 
-        return await applications.TryCreateAsync(userId, jobId, ct)
-            ? Result<Unit>.Success(default)
-            : new Error(ErrorKind.Conflict, "application.duplicate", "Bạn đã ứng tuyển vị trí này rồi.");
+        var letter = Input.CleanOrNull(coverLetter);
+        if (letter?.Length > 2000) return new Error(ErrorKind.Validation, "application.cover_letter_too_long", "Thư giới thiệu tối đa 2000 ký tự.");
+        if (await applications.IsMissingRequiredCvAsync(userId, jobId, ct)) return new Error(ErrorKind.Validation, "application.cv_required", "Tin này yêu cầu CV. Hãy tải CV lên trước khi ứng tuyển.");
+
+        if (!await applications.TryCreateAsync(userId, jobId, ct, letter)) return new Error(ErrorKind.Conflict, "application.duplicate", "Bạn đã ứng tuyển vị trí này rồi.");
+        if (notifier is not null) await notifier.ApplicationReceivedAsync(userId, jobId);
+        return Result<Unit>.Success(default);
     }
 
     public async Task<Result<SeekerProfile>> GetProfileAsync(int userId, CancellationToken ct)
@@ -99,6 +121,7 @@ public sealed class SeekerService(IJobRepository jobs, ISavedJobRepository saved
         var name = Input.Clean(command.Name);
         if (name.Length == 0) return Invalid("profile.name_required", "Họ và tên không được để trống.");
         if (name.Length > 100) return Invalid("profile.name_too_long", "Họ tên tối đa 100 ký tự.");
+        if (!Input.IsValidName(name)) return Invalid("input.invalid_name", Input.InvalidNameMessage);
 
         var email = Input.CleanOrNull(command.Email);
         if (email is not null && !Input.IsValidEmail(email)) return Invalid("auth.invalid_email", "Email không hợp lệ.");
@@ -112,7 +135,10 @@ public sealed class SeekerService(IJobRepository jobs, ISavedJobRepository saved
         var skills = Input.CleanOrNull(command.Skills);
         var bio = Input.CleanOrNull(command.Bio);
 
-        if (TooLong(phone, 20) || TooLong(gender, 20) || TooLong(address, 200) || TooLong(position, 100)
+        // BUG-20: null = a client that does not know the field, so it is kept; empty clears it.
+        var education = command.Education is null ? null : Input.Clean(command.Education);
+
+        if (TooLong(education, 255) || TooLong(phone, 20) || TooLong(gender, 20) || TooLong(address, 200) || TooLong(position, 100)
             || TooLong(experience, 50) || TooLong(industry, 100) || TooLong(skills, 10_000) || TooLong(bio, 10_000))
             return Invalid("profile.field_too_long", "Một trường thông tin quá dài.");
 
@@ -122,51 +148,22 @@ public sealed class SeekerService(IJobRepository jobs, ISavedJobRepository saved
         {
             if (!DateOnly.TryParseExact(dobText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
                 return Invalid("profile.invalid_dob", "Ngày sinh không hợp lệ.");
+            // NEW-121: a birthday is in the past, and an account holder is at least 15 (Vietnam's general minimum working age).
+            var today = JobCalendar.Today(clock ?? TimeProvider.System);
+            if (parsed > today) return Invalid("profile.dob_in_future", "Ngày sinh không thể ở tương lai.");
+            if (parsed > today.AddYears(-MinimumAge)) return Invalid("profile.too_young", "Bạn phải từ 15 tuổi trở lên.");
+            if (parsed.Year < 1900) return Invalid("profile.invalid_dob", "Ngày sinh không hợp lệ.");
             dob = parsed;
         }
 
-        // Both uploads are fully validated (header, size, base64, magic bytes) before anything is written anywhere.
-        PreparedUpload? cv = null;
-        if (!string.IsNullOrEmpty(command.Cv))
-        {
-            var prepared = files.Prepare(FileKinds.Cv, command.Cv, command.CvName);
-            if (!prepared.IsSuccess) return prepared.Error;
-            cv = prepared.Value;
-        }
+        // BUG-22: this form cannot move the account to another address; /me/account/email asks for the password and a mailed code.
+        if (email is not null && (await users.FindByIdAsync(userId, ct))?.Email is { } current && !string.Equals(current, email, StringComparison.OrdinalIgnoreCase))
+            return new Error(ErrorKind.Conflict, "profile.email_needs_confirmation", "Đổi email trong Cài đặt tài khoản: cần mật khẩu và mã xác nhận gửi tới email mới.");
+        email = null;
 
-        // An unusable avatar is ignored, not an error: that is what the PHP API did and what the profile form expects.
-        PreparedUpload? avatar = null;
-        if (!string.IsNullOrEmpty(command.Avatar))
-        {
-            var prepared = files.Prepare(FileKinds.Avatar, command.Avatar, null);
-            if (prepared.IsSuccess) avatar = prepared.Value;
-        }
-
-        if (email is not null && await users.EmailUsedByOtherAsync(email, userId, ct))
-            return new Error(ErrorKind.Conflict, "profile.email_taken", "Email này đã được sử dụng bởi tài khoản khác.");
-
-        var update = new SeekerProfileUpdate(name, email, phone, dob, gender, address, position, experience, skills, industry, bio, avatar?.Metadata, cv?.Metadata);
-
-        // Bytes first, then the row that points at them; if the row cannot be written the bytes are taken back.
-        if (cv is not null) await files.SaveAsync(cv, ct);
-        if (avatar is not null) await files.SaveAsync(avatar, ct);
-
-        bool updated;
-        try
-        {
-            updated = await users.UpdateSeekerProfileAsync(userId, update, ct);
-        }
-        catch (Exception)
-        {
-            await files.DiscardAsync([cv, avatar]);
-            throw;
-        }
-
-        if (!updated)
-        {
-            await files.DiscardAsync([cv, avatar]);
+        var update = new SeekerProfileUpdate(name, email, phone, dob, gender, address, position, experience, skills, industry, bio, education);
+        if (!await users.UpdateSeekerProfileAsync(userId, update, ct))
             return new Error(ErrorKind.NotFound, "profile.not_found", "Không tìm thấy thông tin người dùng.");
-        }
 
         return await GetProfileAsync(userId, ct);
     }

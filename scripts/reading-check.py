@@ -38,17 +38,19 @@ PARAGRAPH = (
     "đồng nghiệp và cải thiện hiệu năng của sản phẩm đang chạy thật với hàng chục nghìn người dùng mỗi ngày. "
 )
 LINK = "https://example.test/" + "a" * 180  # a pasted link: no spaces to wrap at
-LONG = (PARAGRAPH * 2).strip() + "\n\n" + (PARAGRAPH).strip() + " " + LINK
+# The link is in the first paragraph: the job description renders one <p> per paragraph, and the check measures the first one.
+LONG = (PARAGRAPH * 2).strip() + " " + LINK + "\n\n" + PARAGRAPH.strip()
 JOB = {
     "id": 1, "title": "Lập trình viên 1", "company": "Công ty 1", "logo": None, "location": "Hà Nội", "workType": "Toàn thời gian",
     "level": "Junior", "salary": "15 - 20 triệu", "deadline": "2099-12-31", "status": "active", "createdAt": "2026-12-01",
+    "responsibilities": None, "quantity": 1, "gender": None, "experience": None, "categoryId": 1, "categoryIcon": None, "applicants": 0, "salaryMin": None, "salaryMax": None, "salaryCurrency": "VND", "companyVerified": False, "requiresCv": False, "isOpen": True, "daysLeft": None, "salaryNegotiable": False,
     "categoryName": "Công nghệ thông tin", "description": LONG, "requirements": "Yêu cầu\n" + PARAGRAPH, "benefits": "Quyền lợi",
     "companyInfo": {"website": None, "size": None, "field": None, "address": None, "description": LONG},
 }
 ADMIN = {
     "/api/v1/jobs/1": {"job": JOB, "relatedJobs": []},
     "/api/v1/admin/stats": {
-        "totalJobs": 1, "activeJobs": 1, "pendingJobs": 0, "totalUsers": 2, "totalEmployers": 1, "totalSeekers": 1, "totalCategories": 1,
+        "totalJobs": 1, "openJobs": 1, "activeJobs": 1, "pendingJobs": 0, "totalUsers": 2, "totalEmployers": 1, "totalSeekers": 1, "totalCategories": 1,
         "totalApplications": 0, "categoryStats": [],
     },
     "/api/v1/admin/messages": {"items": [{"id": 1, "name": "Nguyễn Văn A", "email": "a@example.test", "message": LONG, "createdAt": "2026-12-10T08:00:00"}], "page": 1, "pageSize": 15, "total": 1},
@@ -74,7 +76,7 @@ class Site(BaseHTTPRequestHandler):
         if path != "/" and target.is_file() and DIST in target.parents:
             kinds = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".json": "application/json"}
             return self._send(200, kinds.get(target.suffix, "application/octet-stream"), target.read_bytes())
-        self._send(200, "text/html", (DIST / "index.html").read_bytes())
+        self._send(200, "text/html", (DIST / "app-shell.html").read_bytes())
 
     do_POST = do_GET
 

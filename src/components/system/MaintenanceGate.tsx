@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import Button from '../ui/Button';
 import SystemPage from '../ui/SystemPage';
@@ -43,7 +44,7 @@ const MaintenanceGate = ({ children }: { children: ReactNode }) => {
         <SystemPage
             code="503"
             standalone
-            title="JobHot đang bảo trì"
+            title={i18n.t('JobHot đang bảo trì')}
             actions={
                 <Button
                     size="lg"
@@ -52,11 +53,11 @@ const MaintenanceGate = ({ children }: { children: ReactNode }) => {
                         void check();
                     }}
                 >
-                    Thử lại
+                    {i18n.t('Thử lại')}
                 </Button>
             }
         >
-            Chúng tôi đang nâng cấp hệ thống và sẽ sớm quay lại. Trang sẽ tự kiểm tra lại sau mỗi 30 giây; dữ liệu của bạn được giữ nguyên.
+            {i18n.t('Chúng tôi đang nâng cấp hệ thống và sẽ sớm quay lại. Trang sẽ tự kiểm tra lại sau mỗi 30 giây; dữ liệu của bạn được giữ nguyên.')}
         </SystemPage>
     );
 };

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="918" viewBox="0 0 1760 918" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Job detail — Chi tiết việc làm (desktop 1440px)</title>
+<rect width="1760" height="918" fill="#e4e4e4"/>
+<rect width="1440" height="918" fill="#fafafa"/>
+<rect x="24" y="12" width="1392" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="45" font-size="14" font-weight="700" fill="#222222">JobHot     Việc làm     Công ty     Về JobHot                                                                          Đăng nhập  |  Đăng ký</text>
+<text x="48" y="102" font-size="14" font-weight="400" fill="#222222">← Quay lại kết quả</text>
+<text x="48" y="158" font-size="34" font-weight="700" fill="#222222">Lập trình viên Frontend</text>
+<text x="48" y="208" font-size="14" font-weight="400" fill="#222222">Công ty · Địa điểm</text>
+<rect x="48" y="230" width="205" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="260" font-size="14" font-weight="400" fill="#222222">Mức lương</text>
+<text x="64" y="299" font-size="17" font-weight="700" fill="#222222">00</text>
+<rect x="273" y="230" width="205" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="289" y="260" font-size="14" font-weight="400" fill="#222222">Địa điểm</text>
+<text x="289" y="299" font-size="17" font-weight="700" fill="#222222">00</text>
+<rect x="498" y="230" width="205" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="514" y="260" font-size="14" font-weight="400" fill="#222222">Hình thức</text>
+<text x="514" y="299" font-size="17" font-weight="700" fill="#222222">00</text>
+<rect x="723" y="230" width="205" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="739" y="260" font-size="14" font-weight="400" fill="#222222">Hạn nộp</text>
+<text x="739" y="299" font-size="17" font-weight="700" fill="#222222">00</text>
+<circle cx="930" cy="230" r="11" fill="#b3261e"/>
+<text x="926" y="234" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="48" y="356" font-size="17" font-weight="700" fill="#222222">Mô tả công việc</text>
+<rect x="48" y="380" width="882" height="220" rx="8" fill="#f2f2f2" stroke="#9a9a9a" stroke-dasharray="6 4"/>
+<text x="60" y="400" font-size="12" font-weight="400" fill="#555555">mô tả · yêu cầu · quyền lợi</text>
+<circle cx="930" cy="380" r="11" fill="#b3261e"/>
+<text x="926" y="384" font-size="12" font-weight="700" fill="#ffffff">2</text>
+<text x="48" y="629" font-size="17" font-weight="700" fill="#222222">Việc làm tương tự</text>
+<rect x="48" y="653" width="431" height="173" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="686" font-size="17" font-weight="700" fill="#222222">Việc A</text>
+<text x="64" y="724" font-size="14" font-weight="400" fill="#222222">Công ty · Địa điểm</text>
+<text x="64" y="760" font-size="14" font-weight="400" fill="#222222">15 – 25 triệu</text>
+<rect x="64" y="782" width="128" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="76" y="801" font-size="12" font-weight="400" fill="#222222">Toàn thời gian</text>
+<rect x="200" y="782" width="106" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="212" y="801" font-size="12" font-weight="400" fill="#222222">Còn 12 ngày</text>
+<rect x="499" y="653" width="431" height="173" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="515" y="686" font-size="17" font-weight="700" fill="#222222">Việc B</text>
+<text x="515" y="724" font-size="14" font-weight="400" fill="#222222">Công ty · Địa điểm</text>
+<text x="515" y="760" font-size="14" font-weight="400" fill="#222222">15 – 25 triệu</text>
+<rect x="515" y="782" width="128" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="527" y="801" font-size="12" font-weight="400" fill="#222222">Toàn thời gian</text>
+<rect x="651" y="782" width="106" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="663" y="801" font-size="12" font-weight="400" fill="#222222">Còn 12 ngày</text>
+<rect x="950" y="124" width="441" height="168" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="966" y="140" width="409" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="978" y="167" font-size="14" font-weight="700" fill="#ffffff">Ứng tuyển ngay</text>
+<rect x="966" y="196" width="409" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="978" y="223" font-size="14" font-weight="700" fill="#222222">Lưu việc làm</text>
+<text x="966" y="266" font-size="14" font-weight="400" fill="#222222">Bạn sẽ thấy trạng thái đơn ở trang Đơn ứng tuyển.</text>
+<rect x="962" y="248" width="417" height="32" rx="8" fill="none" stroke="#b3261e" stroke-dasharray="6 4"/>
+<circle cx="1375" cy="252" r="11" fill="#b3261e"/>
+<text x="1371" y="256" font-size="12" font-weight="700" fill="#ffffff">3</text>
+<rect x="950" y="304" width="441" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="966" y="337" font-size="17" font-weight="700" fill="#222222">Về công ty</text>
+<rect x="966" y="361" width="409" height="80" rx="8" fill="#f2f2f2" stroke="#9a9a9a" stroke-dasharray="6 4"/>
+<text x="978" y="381" font-size="12" font-weight="400" fill="#555555">giới thiệu</text>
+<rect x="0" y="858" width="1440" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="48" y="894" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+<circle cx="1470" cy="40" r="11" fill="#b3261e"/>
+<text x="1466" y="44" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="1490" y="45" font-size="13" fill="#222222">Salary, place, type and deadline</text>
+<text x="1490" y="63" font-size="13" fill="#222222">before any prose. [R2]</text>
+<circle cx="1470" cy="96" r="11" fill="#b3261e"/>
+<text x="1466" y="100" font-size="12" font-weight="700" fill="#ffffff">2</text>
+<text x="1490" y="101" font-size="13" fill="#222222">Plain lists, short sections. [R3]</text>
+<circle cx="1470" cy="134" r="11" fill="#b3261e"/>
+<text x="1466" y="138" font-size="12" font-weight="700" fill="#ffffff">3</text>
+<text x="1490" y="139" font-size="13" fill="#222222">PROPOSED · Say what happens after</text>
+<text x="1490" y="157" font-size="13" fill="#222222">applying. [R7]</text>
+</svg>

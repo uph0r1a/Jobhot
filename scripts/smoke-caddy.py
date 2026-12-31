@@ -81,7 +81,7 @@ def request(method, path, headers=None, body=None, port=CADDY_PORT, https=False)
         pass  # the server answered (413) and hung up before the whole body was sent; its answer is still readable
     response = connection.getresponse()
     data = response.read()
-    result = (response.status, {k.lower(): v for k, v in response.getheaders()}, data)
+    result = (response.status, {k.lower(): ", ".join(response.headers.get_all(k)) for k, _ in response.getheaders()}, data)
     connection.close()
     return result
 
@@ -213,9 +213,9 @@ def main():
     caddy = os.environ.get("CADDY_BIN") or shutil.which("caddy")
     if not caddy:
         sys.exit("caddy binary not found: install Caddy or set CADDY_BIN")
-    index = DIST / "index.html"
+    index = DIST / "app-shell.html"
     if not index.exists():
-        sys.exit("dist/index.html is missing: run `npm run build` first")
+        sys.exit("dist/app-shell.html is missing: run `npm run build` first")
     assets = sorted((DIST / "assets").glob("*.js"))
     if not assets:
         sys.exit("dist/assets has no .js file: run `npm run build` first")
@@ -241,10 +241,26 @@ def main():
             sys.exit("caddy did not start")
 
         # --- SPA fallback and shell caching
-        for path in ("/", "/jobs", "/jobs/12", "/jobs/12?keyword=dao%20tao", "/employer", "/admin", "/forgot-password", "/jobs/12/", "/privacy/"):
+        for path in ("/jobs/12", "/jobs/12?keyword=dao%20tao", "/employer", "/admin", "/forgot-password", "/jobs/12/", "/privacy/"):
             status, headers, body = request("GET", path)
-            check(f"GET {path} serves index.html", status == 200 and body == shell and "text/html" in headers.get("content-type", ""), (status, headers.get("content-type"), len(body)))
+            check(f"GET {path} serves the app shell", status == 200 and body == shell and "text/html" in headers.get("content-type", ""), (status, headers.get("content-type"), len(body)))
             check(f"GET {path} revalidates", headers.get("cache-control") == "public, max-age=0, must-revalidate", headers.get("cache-control"))
+        # FEAT-33/35: prerendered files, bots to the API's job page, people (Zalo's in-app browser too) to the app, sitemaps to the API
+        for path, file in (("/", "index.html"), ("/jobs", "jobs/index.html"), ("/about/", "about/index.html"), ("/companies", "companies/index.html"), ("/contact", "contact/index.html")):
+            status, headers, body = request("GET", path)
+            check(f"GET {path} serves its prerendered file", status == 200 and body == (DIST / file).read_bytes(), (status, len(body)))
+        for agent, path in (("facebookexternalhit/1.1", "/jobs/12"), ("Mozilla/5.0 (compatible; Googlebot/2.1)", "/viec-lam/ky-su-12"), ("ZaloBot", "/viec-lam/12")):
+            seen.clear()
+            status, headers, body = request("GET", path, headers={"User-Agent": agent})
+            check(f"bot {agent.split('/')[0]} {path} is answered by /seo/jobs/12", "/seo/jobs/12" in str(seen) and body != shell, (status, seen))
+        seen.clear()
+        status, headers, body = request("GET", "/viec-lam/ky-su-12", headers={"User-Agent": "Mozilla/5.0 Mobile Safari/537.36 Zalo android/12100752"})
+        check("Zalo's in-app browser gets the app", body == shell and not seen and "User-Agent" in headers.get("vary", ""), (status, seen, body == shell, headers.get("vary")))
+        for path in ("/sitemap.xml", "/sitemap-pages.xml", "/sitemap-jobs.xml"):
+            seen.clear()
+            request("GET", path)
+            check(f"{path} comes from the API", path in str(seen), seen)
+
         # UI-14: an unknown address is a real 404 that still carries the app (it draws the 404 page); API and asset errors stay plain
         for path in ("/some/deep/client/route", "/jobz", "/jobs/12/extra/segments"):
             status, headers, body = request("GET", path)
@@ -304,18 +320,22 @@ def main():
         status, _, _ = request("GET", "/")
         check("removing the flag file switches it off again, without a restart", status == 200, status)
 
-        # --- body limit
-        seen.clear()
-        status, _, _ = request("POST", "/api/v1/me/profile", {"Content-Type": "application/json"}, b"x" * (15 * 1024 * 1024))
-        check("a 15 MB body (profile with an inline CV) is allowed through", status == 200 and bool(seen) and seen[-1][3] == 15 * 1024 * 1024, (status, seen and seen[-1][3]))
-        seen.clear()
-        status, _, _ = request("POST", "/api/v1/me/profile", {"Content-Type": "application/json"}, b"x" * (17 * 1024 * 1024))
-        time.sleep(0.5)
-        check("a 17 MB body is refused with 413 and the API never receives the whole body", status == 413 and all(entry[3] < 17 * 1024 * 1024 for entry in seen), (status, [entry[3] for entry in seen]))
+        # --- body limits for the two file uploads (API-06): the CV 6 MB, the avatar and sign-up 3 MB
+        MB = 1024 * 1024
+        for label, method, path, allowed in (("the CV upload", "PUT", "/api/v1/me/cv", 6), ("the avatar upload", "PUT", "/api/v1/me/avatar", 3), ("sign-up", "POST", "/api/v1/auth/register", 3)):
+            seen.clear()
+            size = allowed * MB - 1024
+            status, _, _ = request(method, path, {"Content-Type": "multipart/form-data; boundary=x"}, b"x" * size)
+            check(f"a body just under {allowed} MB to {label} is allowed through", status == 200 and bool(seen) and seen[-1][3] == size, (status, seen and seen[-1][3]))
+            seen.clear()
+            size = (allowed + 1) * MB
+            status, _, _ = request(method, path, {"Content-Type": "multipart/form-data; boundary=x"}, b"x" * size)
+            time.sleep(0.5)
+            check(f"a {allowed + 1} MB body to {label} is refused with 413 and the API never receives the whole body", status == 413 and all(entry[3] < size for entry in seen), (status, [entry[3] for entry in seen]))
 
-        # --- request-size limits match the API's own (NEW-15): 1 MB everywhere, 16 MB for the profile only
+        # --- request-size limits match the API's own (NEW-15): 1 MB everywhere else
         two_mb = b"x" * (2 * 1024 * 1024)
-        for label, method, path in (("an ordinary API route", "POST", "/api/v1/jobs/1/applications"), ("the sign-in route", "POST", "/api/v1/auth/login")):
+        for label, method, path in (("an ordinary API route", "POST", "/api/v1/jobs/1/applications"), ("the profile (JSON only since API-06)", "PUT", "/api/v1/me/profile"), ("the sign-in route", "POST", "/api/v1/auth/login")):
             seen.clear()
             status, _, _ = request(method, path, {"Content-Type": "application/json"}, two_mb)
             time.sleep(0.3)
@@ -331,7 +351,7 @@ def main():
         check("the page carries an enforcing Content-Security-Policy", status == 200 and "script-src 'self'" in directives.values() and "content-security-policy-report-only" not in headers, csp)
         check("the CSP has no unsafe-inline or unsafe-eval", "unsafe-inline" not in csp and "unsafe-eval" not in csp, csp)
         check("the CSP closes plugins, base tags, foreign forms and framing", all(want in directives.values() for want in ("object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'")), csp)
-        check("the CSP lets the contact page's map in and nothing else", directives.get("frame-src") == "frame-src https://www.google.com/maps/", directives.get("frame-src"))
+        check("the CSP frames only the contact page's map and in-memory files (CV preview)", directives.get("frame-src") == "frame-src https://www.google.com/maps/ blob:", directives.get("frame-src"))
         check("the CSP keeps connections same-origin by default", directives.get("connect-src", "").split() == ["connect-src", "'self'"], directives.get("connect-src"))
         check("Permissions-Policy, COOP and X-Frame-Options are set", "camera=()" in headers.get("permissions-policy", "") and headers.get("cross-origin-opener-policy") == "same-origin" and headers.get("x-frame-options") == "DENY", headers)
         status, headers, _ = request("GET", "/api/v1/jobs")

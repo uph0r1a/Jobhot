@@ -34,6 +34,9 @@ jobs:
       VITE_OPERATOR_ADDRESS: ${{ vars.VITE_OPERATOR_ADDRESS }}
       VITE_PRIVACY_EMAIL: ${{ vars.VITE_PRIVACY_EMAIL }}
       VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+      VITE_BILLING: ${{ vars.VITE_BILLING }}
+      VITE_SOCIAL_PROVIDERS: ${{ vars.VITE_SOCIAL_PROVIDERS }}
+      VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,6 +82,9 @@ jobs:
             --build-arg "VITE_OPERATOR_ADDRESS=${VITE_OPERATOR_ADDRESS}" \
             --build-arg "VITE_PRIVACY_EMAIL=${VITE_PRIVACY_EMAIL}" \
             --build-arg "VITE_API_BASE=${VITE_API_BASE}" \
+            --build-arg "VITE_BILLING=${VITE_BILLING}" \
+            --build-arg "VITE_SOCIAL_PROVIDERS=${VITE_SOCIAL_PROVIDERS}" \
+            --build-arg "VITE_SITE_URL=${VITE_SITE_URL}" \
             --label "org.opencontainers.image.revision=${TAG}" --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" .
           docker push "${PREFIX}jobhot-web:${TAG}"
       - name: Summary

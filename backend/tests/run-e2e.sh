@@ -24,7 +24,7 @@ wait_ready() { for _ in $(seq 1 60); do curl -fs "http://127.0.0.1:$1/health/liv
 # start NAME PORT [VAR=value ...]: a harness instance with 3 requests per rate-limit bucket (so a test can see which client address the API used).
 start() {
   local name=$1 port=$2; shift 2
-  env ASPNETCORE_URLS="http://127.0.0.1:$port" ASPNETCORE_ENVIRONMENT=Development \
+  env ASPNETCORE_URLS="http://127.0.0.1:$port" ASPNETCORE_ENVIRONMENT=Development Auth__RequireAdminTwoFactor=false \
     RateLimiting__AuthPermitsPerMinute=3 RateLimiting__ContactPermitsPerHour=3 RateLimiting__RatingPermitsPerHour=3 "$@" \
     dotnet "$DLL" >"/tmp/jobhot-harness-$name.log" 2>&1 &
   PIDS+=($!)
@@ -78,14 +78,20 @@ expect_config() {
 }
 
 # ---- 1. main instance
-env ASPNETCORE_URLS="http://127.0.0.1:$PORT" ASPNETCORE_ENVIRONMENT=Development RateLimiting__AuthPermitsPerMinute=1000 Cors__AllowedOrigins__0=https://app.jobhot.test \
-  RateLimiting__OtpPermitsPerHour=100000 RateLimiting__RegisterPermitsPerHour=100000 RateLimiting__SearchPermitsPerMinute=100000 \
+env ASPNETCORE_URLS="http://127.0.0.1:$PORT" ASPNETCORE_ENVIRONMENT=Development Auth__RequireAdminTwoFactor=false RateLimiting__AuthPermitsPerMinute=1000 Cors__AllowedOrigins__0=https://app.jobhot.test \
+  RateLimiting__OtpPermitsPerHour=100000 RateLimiting__RegisterPermitsPerHour=100000 RateLimiting__SearchPermitsPerMinute=100000 RateLimiting__GeneralPermitsPerMinute=100000 \
   dotnet "$DLL" >/tmp/jobhot-harness.log 2>&1 &
 PIDS+=($!)
 wait_ready "$PORT" main
 BASE="http://127.0.0.1:$PORT" python3 e2e/e2e.py
 start openapi_off $((PORT + 15)) OpenApi__Enabled=false
 BASE="http://127.0.0.1:$PORT" BASE_OFF="http://127.0.0.1:$((PORT + 15))" SNAPSHOT=../../docs/api/v1.openapi.json python3 e2e/openapi_check.py
+
+# NEW-99: forged tokens, malformed JSON on every route, unconfigured origins. Its own instance: hundreds of requests must not be rate limited.
+start malformed $((PORT + 16)) RateLimiting__AuthPermitsPerMinute=100000 RateLimiting__ContactPermitsPerHour=100000 RateLimiting__RatingPermitsPerHour=100000 \
+  RateLimiting__OtpPermitsPerHour=100000 RateLimiting__RegisterPermitsPerHour=100000 RateLimiting__SearchPermitsPerMinute=100000 RateLimiting__GeneralPermitsPerMinute=100000 \
+  RateLimiting__CandidateMailPermitsPerHour=100000 RateLimiting__ClientErrorPermitsPerHour=100000
+BASE="http://127.0.0.1:$((PORT + 16))" python3 e2e/e2e_malformed.py
 
 # ---- 2. scenario instances
 SECRET_ARGS=(ForwardedHeaders__Enabled=true "ForwardedHeaders__OriginSecret=$SECRET")
@@ -179,13 +185,76 @@ expect_no_leak "decodes to 16 bytes" "$DBPASS" "${VALID[@]}" "Security__HashKey=
 expect_no_leak "decodes to 16 bytes" "$SHORTKEY" "${VALID[@]}" "Security__HashKey=$SHORTKEY"
 
 # Docker / Compose secrets: the value comes from a file, never from the environment
-start fsecrets $((PORT + 14)) ASPNETCORE_ENVIRONMENT=Production "${VALID[@]}" Security__HashKey= ConnectionStrings__JobHot= \
+start fsecrets $((PORT + 14)) ASPNETCORE_ENVIRONMENT=Production Auth__RequireAdminTwoFactor=true "${VALID[@]}" Security__HashKey= ConnectionStrings__JobHot= \
   "Security__HashKey_FILE=$TMP/hashkey" "ConnectionStrings__JobHot_FILE=$TMP/conn"
 expect_config $((PORT + 14)) Security:HashKey ${#HASHKEY} "Security__HashKey_FILE is read and its trailing newline dropped (${#HASHKEY} characters)"
 expect_config $((PORT + 14)) ConnectionStrings:JobHot $((${#DBPASS} + 54)) "ConnectionStrings__JobHot_FILE is read"
 expect_refused "Both Security__HashKey and Security__HashKey_FILE are set" "${VALID[@]}" "Security__HashKey_FILE=$TMP/hashkey"
 expect_refused "Security__HashKey_FILE points to" "${VALID[@]}" Security__HashKey= "Security__HashKey_FILE=$TMP/does-not-exist"
 expect_refused "is not base64 text" "${VALID[@]}" Security__HashKey= "Security__HashKey_FILE=$TMP/placeholder"
+
+# ---- NEW-128: the operator commands (each run is a fresh in-memory store holding one administrator, admin@jobhot.test)
+echo
+expect_cli() { # expect_cli EXIT "text the output must contain" ARGS...
+  local want_rc=$1 want=$2; shift 2
+  local out rc=0
+  out=$(env ASPNETCORE_URLS="http://127.0.0.1:$((PORT + 92))" ASPNETCORE_ENVIRONMENT=Development timeout 30 dotnet "$DLL" "$@" 2>&1) || rc=$?
+  if [[ $rc -eq $want_rc && "$out" == *"$want"* ]]; then echo "ok   $* -> $want_rc"
+  else echo "FAIL $* should exit $want_rc with \"$want\" (got $rc)"; echo "$out" | grep -v "^Password (" | head -5; FAILS=$((FAILS + 1)); fi
+}
+expect_cli 0 "Password (shown once, stored nowhere else): " admin create new@jobhot.test
+expect_cli 1 "auth.email_taken" admin create --email admin@jobhot.test
+expect_cli 0 "Earlier sessions have ended" admin reset-password admin@jobhot.test
+expect_cli 1 "admin.last_active_admin" admin suspend admin@jobhot.test
+expect_cli 1 "admin.account_not_found" admin suspend nobody@jobhot.test
+expect_cli 1 "admin.not_an_admin" admin reset-password seeker@jobhot.test
+expect_cli 2 "Usage:" admin delete admin@jobhot.test
+expect_cli 2 "An e-mail address is required" admin suspend
+
+# ---- FEAT-20: billing with a fake Stripe (its own instance, so the main one keeps billing off)
+echo
+start billing $((PORT + 18)) Billing__WebhookSecret="whsec_$SECRET" RateLimiting__AuthPermitsPerMinute=100
+BASE="http://127.0.0.1:$((PORT + 18))" WEBHOOK_SECRET="whsec_$SECRET" python3 e2e/billing_e2e.py || FAILS=$((FAILS + 1))
+
+# FEAT-18: sign-in settings that must stop a Production start
+expect_refused "needs both ClientId and ClientSecret" "${VALID[@]}" Auth__External__Google__ClientId=abc.apps.googleusercontent.com
+expect_refused "endpoints cannot be overridden" "${VALID[@]}" Auth__External__Google__TokenEndpoint=http://127.0.0.1:1/token
+expect_refused "RequireAdminTwoFactor cannot be false" "${VALID[@]}" Auth__RequireAdminTwoFactor=false
+
+# ---- FEAT-18 / FEAT-13 / NEW-128 (its own instance: admin two-step sign-in on, Google pointed at the script's stand-in)
+echo
+start signin $((PORT + 21)) Auth__RequireAdminTwoFactor=true Email__Smtp__SiteUrl=https://jobhot.test/ RateLimiting__AuthPermitsPerMinute=10000 \
+  Auth__External__Google__ClientId=client-123.apps.example Auth__External__Google__ClientSecret=google-test-secret \
+  Auth__External__Google__TokenEndpoint="http://127.0.0.1:$((PORT + 22))/token" \
+  Auth__External__Facebook__ClientId=fb-1 Auth__External__Facebook__ClientSecret=fb-test-secret Auth__External__Zalo__ClientId=zl-1 Auth__External__Zalo__ClientSecret=zl-test-secret \
+  Auth__External__Facebook__TokenEndpoint="http://127.0.0.1:$((PORT + 22))/facebook/token" Auth__External__Facebook__ProfileEndpoint="http://127.0.0.1:$((PORT + 22))/facebook/me" \
+  Auth__External__Zalo__TokenEndpoint="http://127.0.0.1:$((PORT + 22))/zalo/token" Auth__External__Zalo__ProfileEndpoint="http://127.0.0.1:$((PORT + 22))/zalo/me"
+BASE="http://127.0.0.1:$((PORT + 21))" BASE_OFF="http://127.0.0.1:$PORT" GOOGLE_PORT=$((PORT + 22)) python3 e2e/signin_e2e.py || FAILS=$((FAILS + 1))
+
+# ---- BUG-37: error replies are Vietnamese (its own instance, with a sign-in limit low enough to reach)
+echo
+start errlang $((PORT + 27)) RateLimiting__AuthPermitsPerMinute=3 RateLimiting__ContactPermitsPerHour=100
+BASE="http://127.0.0.1:$((PORT + 27))" python3 e2e/error_language_e2e.py || FAILS=$((FAILS + 1))
+
+# ---- NEW-111: oversized and hostile names get the JSON envelope, never a 500 (its own instance, with room for many sign-ups)
+echo
+start names $((PORT + 94)) RateLimiting__AuthPermitsPerMinute=1000 RateLimiting__RegisterPermitsPerHour=1000 RateLimiting__ContactPermitsPerHour=1000
+BASE="http://127.0.0.1:$((PORT + 94))" python3 e2e/names_e2e.py || FAILS=$((FAILS + 1))
+
+# ---- NEW-132: the golden contract suite (its own harness instance)
+echo
+PORT=$((PORT + 17)) bash ../../scripts/golden-contract.sh || FAILS=$((FAILS + 1))
+
+# ---- 5. TS-08: the front end's response schemas against a fresh instance (needs `npm ci` in the repository root)
+echo
+if [[ -x ../../node_modules/.bin/vitest ]]; then
+  start contract $((PORT + 16)) RateLimiting__AuthPermitsPerMinute=1000
+  (cd ../.. && JOBHOT_CONTRACT_URL="http://127.0.0.1:$((PORT + 16))" node_modules/.bin/vitest run scripts/schema-contract.test.ts) || FAILS=$((FAILS + 1))
+elif [[ -n "${CI:-}" ]]; then
+  echo "FAIL response schema contract not run: npm ci first"; FAILS=$((FAILS + 1))
+else
+  echo "skip response schema contract (npm ci not run)"
+fi
 
 if [[ $FAILS -ne 0 ]]; then echo "$FAILS start-up check(s) failed"; exit 1; fi
 echo "all start-up checks passed"

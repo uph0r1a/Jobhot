@@ -19,7 +19,7 @@ const CompanyAvatar = ({ name = '', logo, size = 'md', className }: CompanyAvata
 
     return (
         <span className={cx('flex shrink-0 items-center justify-center overflow-hidden bg-ink font-bold text-cream', SIZES[size], className)} aria-hidden={showImage ? undefined : 'true'}>
-            {showImage ? <img src={logo} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} className="size-full bg-surface object-cover" /> : firstLetter(name)}
+            {showImage ? <img src={logo} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} className="size-full bg-logo-plate object-cover" /> : firstLetter(name)}
         </span>
     );
 };

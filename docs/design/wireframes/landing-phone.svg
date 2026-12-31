@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="1564" viewBox="0 0 710 1564" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Landing — Trang chủ (phone 390px)</title>
+<rect width="710" height="1564" fill="#e4e4e4"/>
+<rect width="390" height="1564" fill="#fafafa"/>
+<rect x="8" y="12" width="374" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="16" y="45" font-size="14" font-weight="700" fill="#222222">JobHot                                             ☰</text>
+<text x="16" y="112" font-size="24" font-weight="700" fill="#222222">Việc làm nóng hổi, đang</text>
+<text x="16" y="144.4" font-size="24" font-weight="700" fill="#222222">chờ bạn.</text>
+<text x="16" y="187" font-size="12" font-weight="700" fill="#222222">Từ khoá</text>
+<rect x="16" y="194" width="358" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="28" y="221" font-size="14" font-weight="400" fill="#6a6a6a">Vị trí, kỹ năng, công ty</text>
+<text x="16" y="263" font-size="12" font-weight="700" fill="#222222">Địa điểm</text>
+<rect x="16" y="270" width="358" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="28" y="297" font-size="14" font-weight="400" fill="#6a6a6a">Toàn quốc</text>
+<rect x="16" y="326" width="358" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="28" y="353" font-size="14" font-weight="700" fill="#ffffff">Tìm việc</text>
+<circle cx="374" cy="174" r="11" fill="#b3261e"/>
+<text x="370" y="178" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<rect x="16" y="382" width="84" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="28" y="401" font-size="12" font-weight="400" fill="#222222">Frontend</text>
+<rect x="108" y="382" width="76" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="120" y="401" font-size="12" font-weight="400" fill="#222222">Kế toán</text>
+<rect x="192" y="382" width="61" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="204" y="401" font-size="12" font-weight="400" fill="#222222">Từ xa</text>
+<rect x="16" y="422" width="358" height="431" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="455" font-size="17" font-weight="700" fill="#222222">Mới đăng gần đây</text>
+<rect x="32" y="479" width="326" height="173" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="512" font-size="17" font-weight="700" fill="#222222">Việc 1</text>
+<text x="48" y="550" font-size="14" font-weight="400" fill="#222222">Công ty · Địa điểm</text>
+<text x="48" y="586" font-size="14" font-weight="400" fill="#222222">15 – 25 triệu</text>
+<rect x="48" y="608" width="128" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="60" y="627" font-size="12" font-weight="400" fill="#222222">Toàn thời gian</text>
+<rect x="184" y="608" width="106" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="196" y="627" font-size="12" font-weight="400" fill="#222222">Còn 12 ngày</text>
+<rect x="32" y="664" width="326" height="173" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="697" font-size="17" font-weight="700" fill="#222222">Việc 2</text>
+<text x="48" y="735" font-size="14" font-weight="400" fill="#222222">Công ty · Địa điểm</text>
+<text x="48" y="771" font-size="14" font-weight="400" fill="#222222">15 – 25 triệu</text>
+<rect x="48" y="793" width="128" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="60" y="812" font-size="12" font-weight="400" fill="#222222">Toàn thời gian</text>
+<rect x="184" y="793" width="106" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="196" y="812" font-size="12" font-weight="400" fill="#222222">Còn 12 ngày</text>
+<text x="16" y="882" font-size="17" font-weight="700" fill="#222222">Ngành đang tuyển nhiều</text>
+<rect x="16" y="906" width="358" height="56" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="936" font-size="14" font-weight="400" fill="#222222">Ngành · 00 việc</text>
+<rect x="16" y="974" width="358" height="56" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="1004" font-size="14" font-weight="400" fill="#222222">Ngành · 00 việc</text>
+<rect x="16" y="1042" width="358" height="56" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="1072" font-size="14" font-weight="400" fill="#222222">Ngành · 00 việc</text>
+<text x="16" y="1127" font-size="17" font-weight="700" fill="#222222">Đang tuyển gần đây</text>
+<rect x="16" y="1151" width="358" height="56" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="1181" font-size="14" font-weight="400" fill="#222222">Công ty</text>
+<rect x="16" y="1219" width="358" height="56" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="1249" font-size="14" font-weight="400" fill="#222222">Công ty</text>
+<rect x="16" y="1287" width="358" height="56" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="1317" font-size="14" font-weight="400" fill="#222222">Công ty</text>
+<rect x="16" y="1355" width="358" height="117" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="1388" font-size="17" font-weight="700" fill="#222222">Bạn đang tuyển người?</text>
+<rect x="32" y="1412" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="1439" font-size="14" font-weight="700" fill="#222222">Đăng tin tuyển dụng</text>
+<rect x="0" y="1504" width="390" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="16" y="1540" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+<circle cx="420" cy="40" r="11" fill="#b3261e"/>
+<text x="416" y="44" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="440" y="45" font-size="13" fill="#222222">Search is the first action; no</text>
+<text x="440" y="63" font-size="13" fill="#222222">sign-in needed. [R1]</text>
+</svg>

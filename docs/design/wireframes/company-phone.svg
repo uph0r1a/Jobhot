@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="551" viewBox="0 0 710 551" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Job search / results — Trang công ty (phone 390px)</title>
+<rect width="710" height="551" fill="#e4e4e4"/>
+<rect width="390" height="551" fill="#fafafa"/>
+<rect x="8" y="12" width="374" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="16" y="45" font-size="14" font-weight="700" fill="#222222">JobHot                                             ☰</text>
+<text x="16" y="112" font-size="24" font-weight="700" fill="#222222">Công ty A</text>
+<text x="16" y="155" font-size="14" font-weight="400" fill="#222222">Lĩnh vực · quy mô · địa chỉ</text>
+<text x="16" y="190" font-size="12" font-weight="700" fill="#222222">Theo dõi</text>
+<rect x="16" y="197" width="358" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="16" y="253" width="358" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="286" font-size="17" font-weight="700" fill="#222222">Kế toán trưởng</text>
+<text x="32" y="324" font-size="14" font-weight="400" fill="#222222">Hà Nội · Toàn thời gian</text>
+<rect x="16" y="362" width="358" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="395" font-size="17" font-weight="700" fill="#222222">Lập trình viên</text>
+<text x="32" y="433" font-size="14" font-weight="400" fill="#222222">Đà Nẵng · Từ xa</text>
+<rect x="0" y="491" width="390" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="16" y="527" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+</svg>

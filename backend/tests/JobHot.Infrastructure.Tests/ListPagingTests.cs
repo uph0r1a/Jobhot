@@ -57,7 +57,7 @@ public sealed class ListPagingTests
         Assert.True(publicAll.Count > 5, "the seed has more categories than one page of five, so this walks several pages");
 
         var adminAll = await adminCategories.ListCategoriesAsync(ct);
-        var adminPaged = await WalkAsync(async (page, size) => { var r = await adminCategories.ListCategoriesPageAsync(page, size, ct); return (r.Items, r.Total); }, 5);
+        var adminPaged = await WalkAsync(async (page, size) => { var r = await adminCategories.ListCategoriesPageAsync(page, size, null, null, ct); return (r.Items, r.Total); }, 5);
         Assert.Equal(adminAll, adminPaged);
 
         var first = await publicCategories.ListPageAsync(1, 100, ct);

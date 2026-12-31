@@ -30,3 +30,16 @@ export function validLibrary(lib: Library) {
         )
     );
 }
+
+/** The CV drafts live in this browser only, one entry per account (FEAT-19). `null`: the stored value cannot be read. */
+export const libraryKey = (owner: string) => 'jobhot:cv:v1:' + owner.trim().toLowerCase();
+export function readLibrary(owner: string): Library | null {
+    try {
+        const raw = localStorage.getItem(libraryKey(owner));
+        if (!raw) return emptyLibrary;
+        const saved = JSON.parse(raw);
+        return validLibrary(saved) ? saved : null;
+    } catch {
+        return null;
+    }
+}

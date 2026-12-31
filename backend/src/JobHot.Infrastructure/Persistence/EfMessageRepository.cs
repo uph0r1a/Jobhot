@@ -6,8 +6,9 @@ namespace JobHot.Infrastructure.Persistence;
 
 internal sealed class EfMessageRepository(JobHotDbContext db) : IMessageRepository
 {
+    // NEW-236: a deleted posting stays visible (the history is the applicant's too); SendAsync refuses to add to it.
     private IQueryable<ApplicationEntity> Visible(int userId) => db.Applications.AsNoTracking().Where(a =>
-        a.Job.DeletedAt == null && a.Status != ApplicationStatus.Withdrawn && a.Job.Employer != null &&
+        a.Status != ApplicationStatus.Withdrawn && a.Job.Employer != null &&
         a.User.DeletedAt == null && a.User.Status == UserStatus.Active && a.User.Role == UserRole.User &&
         a.Job.Employer.User.DeletedAt == null && a.Job.Employer.User.Status == UserStatus.Active &&
         a.Job.Employer.User.Role == UserRole.Employer && (a.UserId == userId || a.Job.Employer.UserId == userId));
@@ -23,7 +24,8 @@ internal sealed class EfMessageRepository(JobHotDbContext db) : IMessageReposito
             db.Messages.Where(m => m.ApplicationId == a.Id && m.EmployerId == a.Job.Employer!.UserId)
                 .OrderByDescending(m => m.Id).Select(m => (DateTime?)m.SentAt).FirstOrDefault(),
             db.Messages.Where(m => m.ApplicationId == a.Id && m.EmployerId == a.Job.Employer!.UserId)
-                .Count(m => !m.Seen && m.SenderId != userId)));
+                .Count(m => !m.Seen && m.SenderId != userId),
+            a.Job.DeletedAt != null));
 
     public Task<List<Conversation>> ListAsync(int userId, CancellationToken ct) => Conversations(userId).ToListAsync(ct);
 
@@ -47,14 +49,15 @@ internal sealed class EfMessageRepository(JobHotDbContext db) : IMessageReposito
             .Select(m => new ChatMessage(m.Id, m.Body, m.SentAt, m.SenderId == userId, m.Seen)).ToListAsync(ct);
     }
 
-    public async Task<bool> SendAsync(int userId, int applicationId, string body, CancellationToken ct)
+    public async Task<SendOutcome> SendAsync(int userId, int applicationId, string body, CancellationToken ct)
     {
         var owner = await Owner(userId, applicationId, ct);
-        if (owner == null) return false;
+        if (owner == null) return SendOutcome.NotFound;
+        if (await Visible(userId).AnyAsync(a => a.Id == applicationId && a.Job.DeletedAt != null, ct)) return SendOutcome.Closed;
         db.Messages.Add(new MessageEntity { ApplicationId = applicationId, EmployerId = owner.Value,
             SenderId = userId, Body = body, SentAt = DateTime.UtcNow });
         await db.SaveChangesAsync(ct);
-        return true;
+        return SendOutcome.Sent;
     }
 
     public async Task<bool> ReadAsync(int userId, int applicationId, int through, CancellationToken ct)

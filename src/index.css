@@ -53,6 +53,15 @@
         cursor: not-allowed;
     }
 
+    /* NEW-140: the browser paints filled-in fields in its own pale colour; repaint them with the theme's. */
+    input:-webkit-autofill,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+        -webkit-text-fill-color: var(--color-ink);
+        caret-color: var(--color-ink);
+        box-shadow: 0 0 0 100px var(--color-surface) inset;
+    }
+
     ::selection {
         background-color: var(--color-ember-soft);
         color: var(--color-ink);
@@ -118,4 +127,53 @@
 /* Tabular figures for salaries, counts and dates. */
 @utility tnum {
     font-variant-numeric: tabular-nums;
+}
+
+/* MIG-12: printing from a billing receipt prints the receipt, not the dashboard behind it. */
+@media print {
+  body:has([data-receipt]) * {
+    visibility: hidden;
+  }
+  body:has([data-receipt]) :is([data-receipt], [data-receipt] *) {
+    visibility: visible;
+  }
+}
+
+/* FEAT-17: a printed job page is the posting and the company, without the site around it or anything to click. */
+@media print {
+  body:has([data-print-job]) :is(header, footer, nav, [data-no-print], [data-consent-banner]) {
+    display: none;
+  }
+  /* The page colour becomes paper white, for whichever element paints it. */
+  body:has([data-print-job]) {
+    --color-cream: var(--color-surface);
+    background: var(--color-surface);
+  }
+  [data-print-job] :is(h2, h3) {
+    break-after: avoid;
+  }
+  [data-print-job] li {
+    break-inside: avoid;
+  }
+}
+
+/* The WYSIWYG job editor (UI-12, components/employer/RichTextField.tsx). Tiptap would inject these as a <style> tag, which the CSP blocks. */
+.ProseMirror {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-variant-ligatures: none;
+}
+
+img.ProseMirror-separator {
+    display: inline;
+    border: none;
+    margin: 0;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--color-muted);
+    pointer-events: none;
 }

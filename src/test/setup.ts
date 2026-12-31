@@ -21,3 +21,6 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
 });
+
+// FEAT-29: lists keep their filters in the address; one test must not start from another's.
+afterEach(() => window.history.replaceState(null, '', '/'));

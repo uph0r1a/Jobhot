@@ -180,6 +180,17 @@ def main():
                         page.wait_for_timeout(300)
                         check(page, f"{width}px {route} with the filter sheet open", touch, failures, stats)
                 ctx.close()
+            # NEW-161: the comparison dialog. It scrolls on its own, so the page-level overflow check cannot see into it: its scroll box is measured too.
+            if not only or only in "/saved":
+                ctx, page = open_page(browser, width, "/saved", "seeker")
+                dark.open_compare(page)
+                check(page, f"{width}px comparison dialog", touch, failures, stats)
+                wide = page.evaluate("() => [...document.querySelectorAll('dialog *')].filter((e) => getComputedStyle(e).overflowY === 'auto' && e.scrollWidth > e.clientWidth + 1).length")
+                if wide:
+                    failures.append(f"{width}px comparison dialog: scrolls sideways")
+                shot(page, f"{width}-compare")
+                stats["pages"] += 1
+                ctx.close()
             # UI-14: the privacy banner on a first visit, the maintenance screen (the API answers 503) and the 500 page (a page's code cannot be downloaded)
             if not only:
                 for label, route, session, consent, setup in (

@@ -52,7 +52,7 @@ class Site(BaseHTTPRequestHandler):
         if path != "/" and target.is_file() and DIST in target.parents:
             kind = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".json": "application/json"}.get(target.suffix, "application/octet-stream")
             return self._send(200, kind, target.read_bytes())
-        self._send(200, "text/html", (DIST / "index.html").read_bytes())
+        self._send(200, "text/html", (DIST / "app-shell.html").read_bytes())
 
     do_POST = do_GET
 

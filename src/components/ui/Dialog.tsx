@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { useEffect, useRef, useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cx } from '../../lib/format';
@@ -15,11 +16,15 @@ interface DialogProps {
     title: string;
     description?: string;
     size?: DialogSize;
-    variant?: 'center' | 'sheet';
+    /** `drawer` is a panel on the right edge, full height. */
+    variant?: 'center' | 'sheet' | 'drawer';
     hideClose?: boolean;
     children: ReactNode;
     className?: string;
 }
+
+// Several dialogs can be open at once: the page scrolls again only when the last one has gone (NEW-170).
+let openCount = 0;
 
 const Dialog = ({ open = true, onClose, title, description, size = 'md', variant = 'center', hideClose = false, children, className }: DialogProps) => {
     const ref = useRef<HTMLDialogElement>(null);
@@ -32,12 +37,16 @@ const Dialog = ({ open = true, onClose, title, description, size = 'md', variant
 
         const previouslyFocused = document.activeElement;
         if (!dialog.open) dialog.showModal();
+        openCount += 1;
         document.body.classList.add('overflow-hidden');
 
         return () => {
-            document.body.classList.remove('overflow-hidden');
+            openCount -= 1;
+            if (openCount === 0) document.body.classList.remove('overflow-hidden');
             if (dialog.open) dialog.close();
-            if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+            // While another dialog is still open, only a trigger inside it may take the focus back.
+            const stillOpen = document.querySelector('dialog[open]');
+            if (previouslyFocused instanceof HTMLElement && (!stillOpen || previouslyFocused.closest('dialog[open]'))) previouslyFocused.focus();
         };
     }, [open]);
 
@@ -56,22 +65,25 @@ const Dialog = ({ open = true, onClose, title, description, size = 'md', variant
             onCancel={(event) => { event.preventDefault(); onClose?.(); }}
             onClick={(event) => event.target === ref.current && onClose?.()}
             className={cx(
-                'fixed max-h-[90vh] overflow-hidden border border-line bg-surface p-0 text-ink shadow-(--shadow-sheet) backdrop:bg-scrim',
-                variant === 'sheet'
+                'fixed overflow-hidden border border-line bg-surface p-0 text-ink shadow-(--shadow-sheet) backdrop:bg-scrim',
+                variant === 'drawer' && 'inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(24rem,calc(100%-3rem))] max-w-none rounded-l-[28px]',
+                variant !== 'drawer' && 'max-h-[90vh]',
+                variant !== 'drawer' && (variant === 'sheet'
                     ? 'animate-sheet inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-[32px] md:inset-0 md:m-auto md:h-fit md:w-[calc(100%-2rem)] md:rounded-[28px]'
-                    : 'animate-pop inset-0 m-auto h-fit w-[calc(100%-2rem)] rounded-[28px]',
-                variant === 'sheet' ? sheetWidths[size] : widths[size],
+                    : 'animate-pop inset-0 m-auto h-fit w-[calc(100%-2rem)] rounded-[28px]'
+                ),
+                variant !== 'drawer' && (variant === 'sheet' ? sheetWidths[size] : widths[size]),
                 className,
             )}
         >
-            <div className="flex max-h-[90vh] flex-col">
+            <div className={cx('flex flex-col', variant === 'drawer' ? 'h-full' : 'max-h-[90vh]')}>
                 <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-6">
                     <div>
                         <h2 id={titleId} className="text-2xl">{title}</h2>
                         {description && <p id={descriptionId} className="mt-1.5 text-[15px] leading-relaxed text-muted">{description}</p>}
                     </div>
                     {!hideClose && (
-                        <button type="button" onClick={onClose} aria-label="Đóng" className="-mr-2 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-control text-ink hover:bg-sunken focus-ring">
+                        <button type="button" onClick={onClose} aria-label={i18n.t('Đóng')} className="-mr-2 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-control text-ink hover:bg-sunken focus-ring">
                             <X className="size-5" aria-hidden="true" />
                         </button>
                     )}

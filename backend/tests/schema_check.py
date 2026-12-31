@@ -2,6 +2,7 @@
 """Checks `backend/db/*.sql` and the EF Core mapping against a REAL MariaDB (the local scratch `jobhot` database).
 
 What it proves (nothing here needs the .NET SDK or NuGet):
+  0. Patch 010 refuses unconverted base64 files, drops the legacy columns, and every patch can run again afterwards.
   1. The patches are idempotent: a second run of 004 leaves every table byte-for-byte the same (CHECKSUM TABLE).
   2. 004 migrates the seed: categories merged, employers + jobs.company_id backfilled, structured salary filled.
   3. 004 migrates DIRTY data: duplicate categories re-appear and are merged again (jobs + users.industry follow), a duplicate is NOT
@@ -13,6 +14,7 @@ What it proves (nothing here needs the .NET SDK or NuGet):
   6. The indexes are used (EXPLAIN on 20,000 jobs): the public list needs no filesort, the category filter and an employer's list use theirs.
   7. Every property of every EF entity in `Entities.cs` has a column of that name (snake_case rule + explicit HasColumnName) in the table
      the DbContext maps it to, and a non-nullable CLR property never sits on a nullable column.
+  8. Every index, foreign key and check constraint of a mapped table is declared in `SchemaConstraints.cs`, and nothing else is.
 
 LOCAL SCRATCH ONLY: it changes the `jobhot` database and ends with `bash scripts/reset-db.sh`.
 Usage:  bash scripts/reset-db.sh && python3 backend/tests/schema_check.py
@@ -66,6 +68,14 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 def checksum(*tables: str) -> dict[str, str]:
     return {t: sql(f"CHECKSUM TABLE `{t}`")[0][1] for t in tables}
 
+
+# Sections 1-6 test patch 004 on the schema it migrates FROM, so rebuild the database without the contract patch (010).
+CONTRACT = "010_contract_drop_legacy_columns.sql"
+PATCHES = sorted(p.name for p in (ROOT / "backend" / "db").glob("*.sql"))
+subprocess.run(["bash", str(ROOT / "scripts" / "check-seed.sh")], check=True, capture_output=True)
+for name in PATCHES:
+    if name != CONTRACT:
+        apply_patch(name)
 
 # ---- 1/2: idempotency and the seed ----------------------------------------------------------------------------------
 print("1. idempotency + seed")
@@ -181,6 +191,21 @@ check("an employer's list by status uses idx_jobs_company", key == "idx_jobs_com
 key, extra = explain("select id from users where role='employer' and status='active' and deleted_at is null")
 check("users by role uses idx_users_role", key == "idx_users_role", f"key={key} extra={extra}")
 
+# ---- MIG-08: the contract patch ---------------------------------------------------------------------------------------
+print("contract patch 010")
+legacy = ("select count(*) from information_schema.columns where table_schema=database() and ((table_name='users' and column_name in "
+          "('company','website','company_size','cv_data','cv_name','avatar')) or (table_name='jobs' and column_name='employer_id'))")
+sql("update users set cv_data='data:application/pdf;base64,AA==' where email='utc@x.vn'")
+refused = run(MDB + [DB], stdin=(ROOT / "backend" / "db" / CONTRACT).read_text(encoding="utf-8"))
+check("it refuses while a CV exists only as base64, and drops nothing", refused.returncode != 0 and "patch 010 refused" in refused.stderr and one(legacy) == "7", refused.stderr)
+sql("update users set cv_data=null where email='utc@x.vn'")
+apply_patch(CONTRACT)
+check("the seven legacy columns are gone", one(legacy) == "0")
+check("employer accounts keep no company text in users.address / users.bio", one("select count(*) from users where role='employer' and (address is not null or bio is not null)") == "0")
+for name in PATCHES:  # a later deploy runs every patch again
+    apply_patch(name)
+check("every patch still runs afterwards and none brings a column back", one(legacy) == "0")
+
 # ---- 7: entity <-> column mapping ---------------------------------------------------------------------------------------------------
 print("7. EF entities map to real columns")
 persistence = ROOT / "backend" / "src" / "JobHot.Infrastructure" / "Persistence"
@@ -225,7 +250,102 @@ check(f"{len(tables)} entities: every property has a column and nullability agre
 unmapped = sorted(t for (t, _c) in columns if t not in set(tables.values()) | {"otp_tokens", "talent_pool", "refresh_tokens", "email_verifications", "schema_migrations", "stored_files"})
 check("no mapped table is missing from the database", all(t in {tt for (tt, _c) in columns} for t in tables.values()))
 
+print("8. SchemaConstraints.cs declares what the database has (PRAC-22)")
+declared_src = (persistence / "SchemaConstraints.cs").read_text(encoding="utf-8")
+
+
+def property_columns(entity: str, expression: str) -> str:
+    return ",".join(explicit_columns.get((entity, p), "password" if p == "PasswordHash" else snake(p)) for p in re.findall(r"x\.(\w+)", expression))
+
+
+declared = set()
+for entity, body in re.findall(r"modelBuilder\.Entity<(\w+)>\(e =>\s*\{(.*?)\n        \}\);", declared_src, re.S):
+    table = tables.get(entity, entity)
+    # a statement may be wrapped over several lines
+    for statement in re.split(r";\s*\n", body):
+        text = " ".join(statement.split()).replace(" .", ".")
+        name = (re.findall(r'(?:HasDatabaseName|HasConstraintName|HasCheckConstraint)\("(\w+)"', text) or ["?"])[0]
+        if index := re.search(r"HasIndex\((.*?)\)(?=\.)", text):
+            declared.add(("index", table, name, property_columns(entity, index[1]), ".IsUnique()" in text))
+        elif key := re.search(r"HasForeignKey(?:<\w+>)?\((.*?)\)\.OnDelete\(DeleteBehavior\.(\w+)\)", text):
+            principal = re.search(r"HasOne<(\w+)>", text)
+            navigation = re.search(r"HasOne\(x => x\.(\w+)\)", text)
+            target = principal[1] if principal else {"CvFile": "StoredFileEntity", "AvatarFile": "StoredFileEntity"}.get(navigation[1], navigation[1] + "Entity")
+            declared.add(("foreign key", table, name, property_columns(entity, key[1]), tables[target], key[2].upper()))
+        elif "HasCheckConstraint" in text:
+            declared.add(("check", table, name))
+
+mapped = set(tables.values())
+actual = set()
+for table, name, non_unique, cols in sql(f"select table_name, index_name, non_unique, group_concat(column_name order by seq_in_index) from information_schema.statistics where table_schema='{DB}' and index_name<>'PRIMARY' group by 1,2,3"):
+    actual.add(("index", table, name, cols, non_unique == "0"))
+for table, name, cols, target, rule in sql(f"select k.table_name, k.constraint_name, group_concat(k.column_name order by k.ordinal_position), k.referenced_table_name, r.delete_rule from information_schema.key_column_usage k join information_schema.referential_constraints r on r.constraint_schema=k.table_schema and r.constraint_name=k.constraint_name and r.table_name=k.table_name where k.table_schema='{DB}' and k.referenced_table_name is not null group by 1,2,4,5"):
+    actual.add(("foreign key", table, name, cols, target, rule.replace(" ", "")))
+for table, name in sql(f"select table_name, constraint_name from information_schema.check_constraints where constraint_schema='{DB}'"):
+    actual.add(("check", table, name))
+actual = {item for item in actual if item[1] in mapped}
+check(f"{len(actual)} indexes, foreign keys and checks: all declared", not actual - declared, "; ".join(map(str, sorted(actual - declared))))
+check("nothing is declared that the database lacks", not declared - actual, "; ".join(map(str, sorted(declared - actual))))
+
+print("9. SchemaColumns.cs has every column of the mapped tables, with its type (PRAC-22)")
+columns_src = (persistence / "SchemaColumns.cs").read_text(encoding="utf-8")
+listed = set()
+for entity, body in re.findall(r"modelBuilder\.Entity<(\w+)>\(e =>\s*\{(.*?)\n        \}\);", columns_src, re.S):
+    for statement in re.split(r";\s*\n", body):
+        text = " ".join(statement.split()).replace(" .", ".")
+        ctype = re.search(r'HasColumnType\("((?:[^"\\]|\\.)*)"\)', text)
+        named = re.search(r'HasColumnName\("(\w+)"\)', text)
+        prop = re.search(r"e\.Property\(x => x\.(\w+)\)", text)
+        if ctype and (named or prop):
+            column = named[1] if named else explicit_columns.get((entity, prop[1]), {"PasswordHash": "password", "RowVersion": "row_version"}.get(prop[1], snake(prop[1])))
+            listed.add((tables.get(entity, entity), column, ctype[1]))
+real = {(t, c, ty) for t, c, ty in sql(f"select table_name, column_name, column_type from information_schema.columns where table_schema='{DB}'") if t in mapped}
+check(f"{len(real)} columns: all there with their type", not real - listed, "; ".join(map(str, sorted(real - listed))))
+check("no column is listed that the database lacks", not listed - real, "; ".join(map(str, sorted(listed - real))))
+declared_collations = set()
+for entity, body in re.findall(r"modelBuilder\.Entity<(\w+)>\(e =>\s*\{(.*?)\n        \}\);", columns_src, re.S):
+    for statement in re.split(r";\s*\n", body):
+        text = " ".join(statement.split()).replace(" .", ".")
+        collated = re.search(r'UseCollation\("(\w+)"\)', text)
+        named = re.search(r'HasColumnName\("(\w+)"\)', text)
+        prop = re.search(r"e\.Property\(x => x\.(\w+)\)", text)
+        if collated:
+            column = named[1] if named else explicit_columns.get((entity, prop[1]), {"PasswordHash": "password"}.get(prop[1], snake(prop[1])))
+            declared_collations.add((tables.get(entity, entity), column, collated[1]))
+live_collations = {(t, c, v) for t, c, v in sql(f"select table_name, column_name, collation_name from information_schema.columns where table_schema='{DB}' and collation_name is not null") if t in mapped}
+check(f"{len(live_collations)} text columns: each declares its collation (NEW-45)", live_collations == declared_collations, "; ".join(map(str, sorted(live_collations ^ declared_collations))))
+
+print("10. Vietnamese search: the collation the queries use finds words typed without diacritics, đ included (NEW-106)")
+collation = re.search(r'SearchCollation = "(\w+)"', (persistence / "EfHelpers.cs").read_text(encoding="utf-8"))[1]
+searched = {"jobs": ["title", "company", "location"], "employers": ["name"], "users": ["full_name", "email", "position", "skills", "address"], "categories": ["name"], "contact_messages": ["name", "email", "message"]}
+charsets = {(t, c): cs for t, c, cs in sql(f"select table_name, column_name, character_set_name from information_schema.columns where table_schema='{DB}' and character_set_name is not null")}
+check("every searched column is utf8mb4, as the collation needs", all(charsets.get((t, c)) == "utf8mb4" for t, cols in searched.items() for c in cols))
+job = sql(f"select id from {DB}.jobs order by id limit 1")[0][0]
+sql(f"update {DB}.jobs set title='Chuyên viên ĐÀO TẠO', company='Kỹ sư Đông Á', location='Đường Láng' where id={job}")
+
+
+def finds(column: str, word: str) -> bool:
+    return sql(f"select count(*) from {DB}.jobs where id={job} and {column} collate {collation} like '%{word}%' escape '!'")[0][0] == "1"
+
+
+for column, word in [("title", "dao tao"), ("title", "đào tạo"), ("title", "DAO"), ("company", "ky su dong a"), ("location", "duong lang"), ("location", "ĐƯỜNG"), ("title", "chuyen vien"), ("title", "Chuyên Viên"), ("company", "KỸ SƯ"), ("company", "kỳ sự")]:
+    check(f"{column}: '{word}' finds it", finds(column, word))
+check("a literal % is not a wildcard", not finds("title", "!%"))
+
+print("11. collation does not depend on the database's default (NEW-45)")
+subprocess.run(MDB + ["-e", f"drop database if exists {DB}; create database {DB} character set utf8mb4 collate utf8mb4_general_ci"], check=True, capture_output=True)
+for script in [ROOT / "backend" / "db" / "seed" / "jobhot.sql", *sorted((ROOT / "backend" / "db").glob("*.sql"))]:
+    loaded = subprocess.run(MDB + [DB], input=script.read_bytes(), capture_output=True)
+    if loaded.returncode != 0:
+        check(f"{script.name} loads into a general_ci database", False, loaded.stderr.decode(errors="replace").strip())
+status = sql(f"show table status from {DB}")
+other_tables = [row[0] for row in status if row[14] != "utf8mb4_unicode_ci"]
+check(f"SHOW TABLE STATUS: all {len(status)} tables are utf8mb4_unicode_ci", bool(status) and not other_tables, ", ".join(other_tables))
+other_columns = sql(f"select concat(table_name,'.',column_name) from information_schema.columns where table_schema='{DB}' and collation_name is not null and collation_name<>'utf8mb4_unicode_ci'")
+check("so is every text column", not other_columns, ", ".join(row[0] for row in other_columns))
+
 print("\nrestoring the scratch database ...")
+subprocess.run(MDB + ["-e", f"drop database if exists {DB}"], check=True, capture_output=True)
 subprocess.run(["bash", str(ROOT / "scripts" / "reset-db.sh")], check=True, capture_output=True)
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

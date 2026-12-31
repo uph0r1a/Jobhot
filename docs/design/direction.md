@@ -130,3 +130,7 @@ Reviewed by rendering the six frames (with the real fonts), recomputing contrast
 
 
 **DES-06 (2026-12-19):** the Home frames now say "Mới đăng gần đây" instead of "Mới đăng hôm nay" (the app lists the latest jobs, not only today's). The app's hero panel also has a "Xem tất cả" link to `/jobs`, which the frame does not draw. Employers and admins see a note instead of the apply panel on Job detail (NEW-60); the frames show the seeker view only. `scripts/frames-check.py` compares the three screens with the frames at 360 / 768 / 1024 / 1440 px.
+
+**NEW-75 (2026-12-24):** the desktop jobs frame gains the "Mức lương" and "Đăng trong" filters. The mobile frame is unchanged: they sit in the filter sheet, which it does not draw.
+
+**NEW-140 (2026-12-25):** the theme now has a switch (system / light / dark) in the footer and on the dashboards (`src/lib/theme.ts`; `src/theme-init.ts` applies it before the first paint). Uploaded company logos sit on the fixed `--color-logo-plate`, and autofilled fields are repainted with the theme's colours. Dark exports of the frames are `screenshots/*-dark.png`, made by `python3 scripts/frames-dark.py`.

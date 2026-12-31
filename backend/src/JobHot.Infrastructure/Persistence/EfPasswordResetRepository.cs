@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using JobHot.Application.Abstractions;
 using JobHot.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -6,14 +7,12 @@ namespace JobHot.Infrastructure.Persistence;
 
 internal sealed class EfPasswordResetRepository(JobHotDbContext db) : IPasswordResetRepository
 {
-    private static PasswordResetRecord ToRecord(PasswordResetEntity e) =>
-        new(e.Id, e.Email, e.OtpHash, e.OtpExpiresAt, e.Attempts, e.VerifiedAt, e.ResetTokenHash, e.ResetExpiresAt, e.UsedAt, e.CreatedAt);
+    // An expression, so EF selects exactly these columns (API-06) instead of materialising the entity.
+    private static readonly Expression<Func<PasswordResetEntity, PasswordResetRecord>> ToRecord = e =>
+        new PasswordResetRecord(e.Id, e.Email, e.OtpHash, e.OtpExpiresAt, e.Attempts, e.VerifiedAt, e.ResetTokenHash, e.ResetExpiresAt, e.UsedAt, e.CreatedAt);
 
-    public async Task<PasswordResetRecord?> FindLatestAsync(string email, CancellationToken ct)
-    {
-        var entity = await db.PasswordResets.AsNoTracking().Where(r => r.Email == email).OrderByDescending(r => r.Id).FirstOrDefaultAsync(ct);
-        return entity is null ? null : ToRecord(entity);
-    }
+    public Task<PasswordResetRecord?> FindLatestAsync(string email, CancellationToken ct) =>
+        db.PasswordResets.AsNoTracking().Where(r => r.Email == email).OrderByDescending(r => r.Id).Select(ToRecord).FirstOrDefaultAsync(ct);
 
     public Task<int> CountSinceAsync(string email, DateTime sinceUtc, CancellationToken ct) =>
         db.PasswordResets.CountAsync(r => r.Email == email && r.CreatedAt >= sinceUtc, ct);
@@ -33,14 +32,12 @@ internal sealed class EfPasswordResetRepository(JobHotDbContext db) : IPasswordR
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<PasswordResetRecord?> FindOpenOtpAsync(string email, DateTime nowUtc, CancellationToken ct)
-    {
-        var entity = await db.PasswordResets.AsNoTracking()
+    public Task<PasswordResetRecord?> FindOpenOtpAsync(string email, DateTime nowUtc, CancellationToken ct) =>
+        db.PasswordResets.AsNoTracking()
             .Where(r => r.Email == email && r.UsedAt == null && r.VerifiedAt == null && r.OtpExpiresAt > nowUtc)
             .OrderByDescending(r => r.Id)
+            .Select(ToRecord)
             .FirstOrDefaultAsync(ct);
-        return entity is null ? null : ToRecord(entity);
-    }
 
     public async Task<int> RecordFailedAttemptAsync(int id, CancellationToken ct)
     {
@@ -61,11 +58,8 @@ internal sealed class EfPasswordResetRepository(JobHotDbContext db) : IPasswordR
                 .SetProperty(r => r.ResetTokenHash, (string?)resetTokenHash)
                 .SetProperty(r => r.ResetExpiresAt, (DateTime?)resetExpiresAt), ct) > 0;
 
-    public async Task<PasswordResetRecord?> FindByResetTokenAsync(string resetTokenHash, CancellationToken ct)
-    {
-        var entity = await db.PasswordResets.AsNoTracking().Where(r => r.ResetTokenHash == resetTokenHash).FirstOrDefaultAsync(ct);
-        return entity is null ? null : ToRecord(entity);
-    }
+    public Task<PasswordResetRecord?> FindByResetTokenAsync(string resetTokenHash, CancellationToken ct) =>
+        db.PasswordResets.AsNoTracking().Where(r => r.ResetTokenHash == resetTokenHash).Select(ToRecord).FirstOrDefaultAsync(ct);
 
     public async Task<bool> TryConsumeAsync(int id, DateTime nowUtc, CancellationToken ct) =>
         await db.PasswordResets.Where(r => r.Id == id && r.UsedAt == null)

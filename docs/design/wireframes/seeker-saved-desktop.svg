@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="515" viewBox="0 0 1760 515" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Việc làm đã lưu (desktop 1440px)</title>
+<rect width="1760" height="515" fill="#e4e4e4"/>
+<rect width="1440" height="515" fill="#fafafa"/>
+<rect x="24" y="12" width="1392" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="45" font-size="14" font-weight="700" fill="#222222">JobHot     Việc làm     Công ty     Về JobHot                                                                          Đăng nhập  |  Đăng ký</text>
+<text x="48" y="122" font-size="34" font-weight="700" fill="#222222">Việc làm đã lưu</text>
+<text x="48" y="172" font-size="14" font-weight="400" fill="#222222">3 việc làm</text>
+<rect x="48" y="194" width="662" height="229" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="227" font-size="17" font-weight="700" fill="#222222">Việc 1</text>
+<text x="64" y="265" font-size="14" font-weight="400" fill="#222222">Công ty · Địa điểm</text>
+<text x="64" y="301" font-size="14" font-weight="400" fill="#222222">15 – 25 triệu</text>
+<rect x="64" y="323" width="128" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="76" y="342" font-size="12" font-weight="400" fill="#222222">Toàn thời gian</text>
+<rect x="200" y="323" width="106" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="212" y="342" font-size="12" font-weight="400" fill="#222222">Còn 12 ngày</text>
+<rect x="64" y="363" width="630" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="76" y="390" font-size="14" font-weight="700" fill="#ffffff">Ứng tuyển</text>
+<rect x="730" y="194" width="662" height="229" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="746" y="227" font-size="17" font-weight="700" fill="#222222">Việc 2</text>
+<text x="746" y="265" font-size="14" font-weight="400" fill="#222222">Công ty · Địa điểm</text>
+<text x="746" y="301" font-size="14" font-weight="400" fill="#222222">15 – 25 triệu</text>
+<rect x="746" y="323" width="128" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="758" y="342" font-size="12" font-weight="400" fill="#222222">Toàn thời gian</text>
+<rect x="882" y="323" width="106" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="894" y="342" font-size="12" font-weight="400" fill="#222222">Còn 12 ngày</text>
+<rect x="746" y="363" width="630" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="758" y="390" font-size="14" font-weight="700" fill="#ffffff">Ứng tuyển</text>
+<rect x="0" y="455" width="1440" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="48" y="491" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+</svg>

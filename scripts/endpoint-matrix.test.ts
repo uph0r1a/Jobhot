@@ -29,7 +29,30 @@ describe('the endpoint matrix reads the OpenAPI document (MIG-06)', () => {
             if (!secured) expect((op as any)['x-roles'], `${method} ${path}`).toBeUndefined();
         }
         const anyRole = operations.filter(({ op }) => (op as any).security?.length && ((op as any)['x-roles'] ?? []).length === 3);
-        expect(anyRole.map(({ path }) => path)).toEqual(['/api/v1/me']);
+        expect(anyRole.map(({ path }) => path).sort()).toEqual([
+            '/api/v1/auth/refresh',
+            '/api/v1/me',
+            '/api/v1/me/account/2fa/',
+            '/api/v1/me/account/2fa/disable',
+            '/api/v1/me/account/2fa/enable',
+            '/api/v1/me/account/2fa/setup',
+            '/api/v1/me/account/delete',
+            '/api/v1/me/account/email',
+            '/api/v1/me/account/email/confirm',
+            '/api/v1/me/account/export',
+            '/api/v1/me/account/external/',
+            '/api/v1/me/account/external/{provider}',
+            '/api/v1/me/account/language',
+            '/api/v1/me/account/password',
+            '/api/v1/me/account/sessions',
+            '/api/v1/me/account/sessions',
+            '/api/v1/me/account/sessions/{id}',
+            '/api/v1/me/avatar',
+            '/api/v1/me/notifications/',
+            '/api/v1/me/notifications/read',
+            '/api/v1/me/reminders/',
+            '/api/v1/me/reminders/',
+        ]);
     });
 
     it('the matrix checks each of the five things it promises', () => {

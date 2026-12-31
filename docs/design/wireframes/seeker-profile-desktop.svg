@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="860" viewBox="0 0 1760 860" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Hồ sơ và CV (desktop 1440px)</title>
+<rect width="1760" height="860" fill="#e4e4e4"/>
+<rect width="1440" height="860" fill="#fafafa"/>
+<rect x="24" y="12" width="1392" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="45" font-size="14" font-weight="700" fill="#222222">JobHot     Việc làm     Công ty     Về JobHot                                                                          Đăng nhập  |  Đăng ký</text>
+<text x="48" y="122" font-size="34" font-weight="700" fill="#222222">Hồ sơ của tôi</text>
+<rect x="44" y="84" width="1352" height="66" rx="8" fill="none" stroke="#b3261e" stroke-dasharray="6 4"/>
+<circle cx="1392" cy="88" r="11" fill="#b3261e"/>
+<text x="1388" y="92" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<rect x="48" y="158" width="61" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="60" y="177" font-size="12" font-weight="400" fill="#222222">Hồ sơ</text>
+<rect x="117" y="158" width="39" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="129" y="177" font-size="12" font-weight="400" fill="#222222">CV</text>
+<rect x="48" y="198" width="882" height="289" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="231" font-size="17" font-weight="700" fill="#222222">Thông tin cá nhân</text>
+<text x="64" y="268" font-size="12" font-weight="700" fill="#222222">Họ và tên</text>
+<rect x="64" y="275" width="850" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="344" font-size="12" font-weight="700" fill="#222222">Số điện thoại</text>
+<rect x="64" y="351" width="850" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="420" font-size="12" font-weight="700" fill="#222222">Địa chỉ</text>
+<rect x="64" y="427" width="850" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="48" y="499" width="882" height="213" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="532" font-size="17" font-weight="700" fill="#222222">Thông tin nghề nghiệp</text>
+<text x="64" y="569" font-size="12" font-weight="700" fill="#222222">Vị trí mong muốn</text>
+<rect x="64" y="576" width="850" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="645" font-size="12" font-weight="700" fill="#222222">Kỹ năng</text>
+<rect x="64" y="652" width="850" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="48" y="724" width="882" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="60" y="751" font-size="14" font-weight="700" fill="#ffffff">Lưu thay đổi</text>
+<rect x="950" y="198" width="441" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="966" y="231" font-size="17" font-weight="700" fill="#222222">CV gửi kèm đơn</text>
+<text x="966" y="269" font-size="14" font-weight="400" fill="#222222">cv.pdf</text>
+<rect x="966" y="291" width="409" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="978" y="318" font-size="14" font-weight="700" fill="#222222">Thay CV</text>
+<rect x="950" y="363" width="441" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="966" y="396" font-size="17" font-weight="700" fill="#222222">Độ hoàn thiện</text>
+<rect x="966" y="420" width="409" height="24" rx="8" fill="#f2f2f2" stroke="#9a9a9a" stroke-dasharray="6 4"/>
+<text x="978" y="440" font-size="12" font-weight="400" fill="#555555">thanh tiến độ</text>
+<rect x="0" y="800" width="1440" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="48" y="836" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+<circle cx="1470" cy="40" r="11" fill="#b3261e"/>
+<text x="1466" y="44" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="1490" y="45" font-size="13" fill="#222222">PROPOSED · One heading that matches</text>
+<text x="1490" y="63" font-size="13" fill="#222222">the menu, and two tabs instead of</text>
+<text x="1490" y="81" font-size="13" fill="#222222">one long page. [R10]</text>
+</svg>

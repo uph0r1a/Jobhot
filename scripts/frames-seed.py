@@ -4,8 +4,7 @@
 scripts/frames-check.py runs on the stub of dark-check.py (eight invented jobs whose deadlines are in 2099). This one serves the jobs and categories that
 `bash scripts/reset-db.sh` loads into the local MariaDB (backend/db/seed/jobhot.sql) through the same REST shapes, so the screens are photographed with the
 Vietnamese titles, salaries, levels and deadlines a visitor would see. Two clocks, because the seed's deadlines are in May-June 2026:
-  today      the real date: every seed job is past its deadline, so the public list is empty (what the site shows until fresh jobs are posted)
-  seed-era   the browser and the stub both think it is 2026-05-15: the ten seed jobs are public
+  today      the real date: the ten seed jobs are public
 Needs `bash scripts/reset-db.sh` first (localhost MariaDB, unix socket), `pip install pymysql playwright` with a Chromium, and `npm run build`.
   FRAMES_SEED_SHOTS=dir   where the pictures go (default test-results/frames-seed)
 Prints one line per problem (horizontal scroll, broken image, a card without its salary, an unreadable "Còn -N ngày") and exits 1 if there are any.
@@ -25,7 +24,7 @@ DIST = ROOT / "dist"
 PORT = 18102
 SHOTS = Path(os.environ.get("FRAMES_SEED_SHOTS", ROOT / "test-results" / "frames-seed"))
 WIDTHS = {"360": (360, 740, True), "768": (768, 1024, True), "1024": (1024, 768, False), "1440": (1440, 900, False)}
-CLOCKS = {"today": None, "seed-era": "2026-05-15T08:00:00"}
+CLOCKS = {"today": None}  # NEW-107: the seed's deadlines count from the day of the import, so today shows its postings
 CONSENT = "localStorage.setItem('jobhot.consent', JSON.stringify({v: 1, diagnostics: false, at: '2026-01-01T00:00:00.000Z'}));"
 TODAY = {"value": date.today()}
 
@@ -44,6 +43,11 @@ def job_dto(row):
         "companyInfo": {"website": row["company_website"], "size": row["company_size"], "field": row["company_field"], "address": row["company_address"], "description": row["company_description"]},
         "categoryName": row["category_name"], "deadline": row["deadline"].isoformat() if row["deadline"] else None, "status": row["status"],
         "createdAt": row["created_at"].isoformat() + "Z" if row["created_at"] else None,
+        "companyVerified": False, "requiresCv": False, "categoryId": None, "categoryIcon": None, "applicants": None, "salaryMin": row.get("salary_min"), "salaryMax": row.get("salary_max"),
+        "salaryCurrency": "VND", "salaryNegotiable": False, "workMode": None,
+        # NEW-107: the same rule as the API (`JobCalendar.IsOpen`).
+        "daysLeft": None if row["deadline"] is None else max(0, (row["deadline"] - TODAY["value"]).days + 1),
+        "isOpen": row["status"] == "active" and (row["deadline"] is None or row["deadline"] >= TODAY["value"]),
     }
 
 
@@ -67,19 +71,22 @@ class Site(BaseHTTPRequestHandler):
         if path != "/" and target.is_file() and DIST in target.parents:
             kind = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".json": "application/json"}.get(target.suffix, "application/octet-stream")
             return self._send(200, kind, target.read_bytes())
-        self._send(200, "text/html", (DIST / "index.html").read_bytes())
+        self._send(200, "text/html", (DIST / "app-shell.html").read_bytes())
 
     do_POST = do_GET
 
     def rest(self, route, query):
         jobs = public_jobs()
-        if route == "/jobs":
+        if route in ("/jobs", "/jobs/search"):
             kw = (query.get("keyword") or [""])[0].lower()
             loc = (query.get("location") or [""])[0].lower()
             jobs = [j for j in jobs if kw in (j["title"] + " " + j["company"]).lower() and loc in (j["location"] or "").lower()]
             size = int((query.get("pageSize") or ["12"])[0])
             page = int((query.get("page") or ["1"])[0])
-            return {"items": [job_dto(j) for j in jobs[(page - 1) * size: page * size]], "page": page, "pageSize": size, "total": len(jobs)}
+            body = {"items": [job_dto(j) for j in jobs[(page - 1) * size: page * size]], "page": page, "pageSize": size, "total": len(jobs)}
+            if route == "/jobs/search":  # FEAT-07: the list page reads this; facets are left empty, the pictures are of the cards
+                body.update(featuredIds=[], words=[], facets={key: [] for key in ("type", "level", "category", "mode", "experience", "company")})
+            return body
         if route.startswith("/jobs/") and route[6:].isdigit():
             found = [j for j in jobs if j["id"] == int(route[6:])]
             if not found:
@@ -161,6 +168,11 @@ def main():
                     page.screenshot(path=str(SHOTS / f"{clock}-{width}-{name}.png"), full_page=True)
                     ctx.close()
                     where = f"{clock} {width}px {name}"
+                    # A rejected stub answer shows the error card, which would otherwise pass every check below.
+                    if "error" not in name and "Phản hồi không hợp lệ" in f["text"]:
+                        problems.append(f"{where}: the app rejected a stub answer")
+                    if name == "jobs" and not f["cards"]:
+                        problems.append(f"{where}: no job cards")
                     if f["wide"]:
                         problems.append(f"{where}: horizontal scroll")
                     if f["broken"]:

@@ -25,6 +25,7 @@ public sealed class SmtpEmailTransport(IOptions<SmtpOptions> options) : IEmailTr
             BodyEncoding = System.Text.Encoding.UTF8,
             Body = message.TextBody,
         };
+        if (message.ReplyTo is not null) mail.ReplyToList.Add(new MailAddress(message.ReplyTo));
         mail.To.Add(message.ToName is null ? new MailAddress(message.To) : new MailAddress(message.To, message.ToName));
         mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.HtmlBody, System.Text.Encoding.UTF8, MediaTypeNames.Text.Html));
 

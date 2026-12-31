@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="786" viewBox="0 0 1760 786" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Tổng quan (desktop 1440px)</title>
+<rect width="1760" height="786" fill="#e4e4e4"/>
+<rect width="1440" height="786" fill="#fafafa"/>
+<rect x="24" y="12" width="1392" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="45" font-size="14" font-weight="700" fill="#222222">JobHot     Việc làm     Công ty     Về JobHot                                                                          Đăng nhập  |  Đăng ký</text>
+<text x="48" y="122" font-size="34" font-weight="700" fill="#222222">Tổng quan</text>
+<rect x="48" y="158" width="1344" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="191" font-size="17" font-weight="700" fill="#222222">Cần chú ý</text>
+<text x="64" y="229" font-size="14" font-weight="400" fill="#222222">2 tin nhắn chưa đọc · 1 việc đã lưu sắp hết hạn</text>
+<rect x="48" y="267" width="662" height="133" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="300" font-size="17" font-weight="700" fill="#222222">Đơn ứng tuyển</text>
+<text x="64" y="338" font-size="14" font-weight="400" fill="#222222">Việc 1 — Đang xét</text>
+<circle cx="694" cy="324" r="11" fill="#b3261e"/>
+<text x="690" y="328" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="64" y="374" font-size="14" font-weight="400" fill="#222222">Việc 2 — Phỏng vấn</text>
+<rect x="48" y="412" width="662" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="445" font-size="17" font-weight="700" fill="#222222">Hồ sơ</text>
+<text x="64" y="483" font-size="14" font-weight="400" fill="#222222">Hoàn thiện 60% — còn thiếu: Kỹ năng</text>
+<rect x="64" y="505" width="630" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="76" y="532" font-size="14" font-weight="700" fill="#222222">Cập nhật hồ sơ</text>
+<rect x="730" y="267" width="662" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="746" y="300" font-size="17" font-weight="700" fill="#222222">Việc làm đã lưu</text>
+<text x="746" y="338" font-size="14" font-weight="400" fill="#222222">Việc 3 · hạn 31/12</text>
+<rect x="730" y="376" width="662" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="746" y="409" font-size="17" font-weight="700" fill="#222222">Cảnh báo việc làm</text>
+<text x="746" y="447" font-size="14" font-weight="400" fill="#222222">2 tìm kiếm đã lưu</text>
+<rect x="746" y="469" width="630" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="758" y="496" font-size="14" font-weight="700" fill="#222222">Quản lý</text>
+<rect x="726" y="372" width="670" height="161" rx="8" fill="none" stroke="#b3261e" stroke-dasharray="6 4"/>
+<circle cx="1392" cy="376" r="11" fill="#b3261e"/>
+<text x="1388" y="380" font-size="12" font-weight="700" fill="#ffffff">2</text>
+<rect x="730" y="541" width="662" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="746" y="574" font-size="17" font-weight="700" fill="#222222">CV của bạn</text>
+<text x="746" y="612" font-size="14" font-weight="400" fill="#222222">cv.pdf</text>
+<rect x="746" y="634" width="630" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="758" y="661" font-size="14" font-weight="700" fill="#222222">Quản lý CV</text>
+<rect x="0" y="726" width="1440" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="48" y="762" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+<circle cx="1470" cy="40" r="11" fill="#b3261e"/>
+<text x="1466" y="44" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="1490" y="45" font-size="13" fill="#222222">Status per application, newest</text>
+<text x="1490" y="63" font-size="13" fill="#222222">first. [R7]</text>
+<circle cx="1470" cy="96" r="11" fill="#b3261e"/>
+<text x="1466" y="100" font-size="12" font-weight="700" fill="#ffffff">2</text>
+<text x="1490" y="101" font-size="13" fill="#222222">PROPOSED · Reach saved searches from</text>
+<text x="1490" y="119" font-size="13" fill="#222222">the dashboard. [R5]</text>
+</svg>

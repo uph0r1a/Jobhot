@@ -68,7 +68,20 @@ describe('the web image recipe (DEP-02)', () => {
 
     it('accepts only public build arguments (the API base, the operator details the legal pages print), so a secret cannot be baked into a layer', () => {
         const args = lines.filter((line) => /^ARG/i.test(line)).map((line) => /^ARG\s+(\w+)/i.exec(line)![1]);
-        expect(new Set(args)).toEqual(new Set(['NODE_VERSION', 'PROXY_IMAGE', 'VITE_API_BASE', 'DEPLOY_ENV', 'VITE_OPERATOR_NAME', 'VITE_OPERATOR_ADDRESS', 'VITE_PRIVACY_EMAIL']));
+        expect(new Set(args)).toEqual(
+            new Set([
+                'NODE_VERSION',
+                'PROXY_IMAGE',
+                'VITE_API_BASE',
+                'DEPLOY_ENV',
+                'VITE_OPERATOR_NAME',
+                'VITE_OPERATOR_ADDRESS',
+                'VITE_PRIVACY_EMAIL',
+                'VITE_BILLING',
+                'VITE_SITE_URL',
+                'VITE_SOCIAL_PROVIDERS',
+            ]),
+        );
         expect(lines.filter((line) => /^ENV/i.test(line)).join(' ')).not.toMatch(/SECRET|PASSWORD|TOKEN|KEY/i);
     });
 
@@ -181,7 +194,7 @@ describe('what the image serves is what DEP-02 asks for', () => {
     it('gives hashed assets a year-long immutable cache and index.html a revalidating one, with the shell for client routes', () => {
         expect(caddyfile).toContain('Cache-Control "public, max-age=31536000, immutable"');
         expect(caddyfile).toContain('Cache-Control "public, max-age=0, must-revalidate"');
-        expect(caddyfile).toContain('rewrite @client /index.html'); // UI-14: the shell for client routes only; any other address is a real 404 (see client-paths.test.ts)
+        expect(caddyfile).toContain('rewrite @client /app-shell.html'); // UI-14: the shell for client routes only; any other address is a real 404 (see client-paths.test.ts)
     });
 
     it('drops console and debugger statements in production builds (SEC-25)', () => {

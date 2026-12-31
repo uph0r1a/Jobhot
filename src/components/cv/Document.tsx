@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import type { Cv } from './model';
 export function Document({ cv: c, avatar }: { cv: Cv; avatar?: string }) {
+    const { t } = useTranslation();
     const portrait = c.photo && avatar && <img src={avatar} alt="" />;
     const contact = (
         <div className="cv-contact">
@@ -32,7 +34,7 @@ export function Document({ cv: c, avatar }: { cv: Cv; avatar?: string }) {
             </div>
         );
     const skills = section(
-        'Kỹ năng',
+        t('Kỹ năng'),
         c.skills
             .split(',')
             .map((s) => s.trim())
@@ -43,10 +45,10 @@ export function Document({ cv: c, avatar }: { cv: Cv; avatar?: string }) {
             {c.template === 0 && (
                 <div className="cv-side">
                     {portrait}
-                    <strong>Liên hệ</strong>
+                    <strong>{t('Liên hệ')}</strong>
                     {contact}
                     {skills}
-                    {section('Học vấn', c.education)}
+                    {section(t('Học vấn'), c.education)}
                 </div>
             )}
             <div className="cv-body">
@@ -58,10 +60,10 @@ export function Document({ cv: c, avatar }: { cv: Cv; avatar?: string }) {
                     </div>
                 </div>
                 {c.template !== 0 && contact}
-                {section('Giới thiệu', c.bio)}
+                {section(t('Giới thiệu'), c.bio)}
                 {c.work.trim() && (
                     <div className="cv-section">
-                        <strong>Kinh nghiệm làm việc</strong>
+                        <strong>{t('Kinh nghiệm làm việc')}</strong>
                         {c.work.split(/\n\s*\n/).map((job, i) => {
                             const [first, ...lines] = job.split('\n');
                             return (
@@ -75,7 +77,7 @@ export function Document({ cv: c, avatar }: { cv: Cv; avatar?: string }) {
                 )}
                 {c.template !== 0 && (
                     <>
-                        {section('Học vấn', c.education)}
+                        {section(t('Học vấn'), c.education)}
                         {skills}
                     </>
                 )}

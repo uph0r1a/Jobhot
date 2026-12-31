@@ -1,3 +1,4 @@
+using JobHot.Application.Files;
 using JobHot.Application.Abstractions;
 using JobHot.Application.Common;
 using JobHot.Application.Employer;
@@ -16,8 +17,23 @@ public sealed class EmployerServiceJobTests
         _service = new EmployerService(_employers, new FakeUsers(), new MemoryStorage(), new FakeClock(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero)));
     }
 
+    // NEW-31: applicants are told when the posting they applied to closes.
+    [Fact]
+    public async Task Closing_a_posting_tells_its_applicants_and_a_failed_close_does_not()
+    {
+        var notifier = new RecordingNotifier();
+        var service = new EmployerService(_employers, new FakeUsers(), new MemoryStorage(), new FakeClock(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero)), notifier: notifier);
+        await service.CloseJobAsync(5, 7, CancellationToken.None); // nothing owned yet
+        Assert.Empty(notifier.Closed);
+
+        await service.CreateJobAsync(5, Command(), CancellationToken.None);
+        Assert.True((await service.CloseJobAsync(5, 7, CancellationToken.None)).IsSuccess);
+
+        Assert.Equal([7], notifier.Closed);
+    }
+
     private static JobCommand Command(string? salary = null, long? min = null, long? max = null, string? currency = null, bool negotiable = false) =>
-        new("Dev", "Mô tả", null, null, null, salary, "Hà Nội", "Toàn thời gian", "Junior", null, null, null, null, "2026-12-31", min, max, currency, negotiable);
+        new("Dev", "Mô tả", null, null, null, salary, "Hà Nội", "Full-time", "Nhân viên", null, null, null, null, "2026-12-31", min, max, currency, negotiable);
 
     // SEC-11: the company website is shown as a link, so only http(s) addresses are stored.
     [Theory]
@@ -43,6 +59,18 @@ public sealed class EmployerServiceJobTests
         var result = await _service.UpdateCompanyAsync(5, new UpdateCompanyCommand("Công ty A", null, null, null, website, null, null, null), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Posting_needs_a_complete_company_profile() // FEAT-28
+    {
+        _employers.Address = null;
+
+        var result = await _service.CreateJobAsync(5, Command(salary: "10 triệu"), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("company.profile_incomplete", result.Error.Code);
+        Assert.Null(_employers.Created);
     }
 
     [Fact]
@@ -105,6 +133,72 @@ public sealed class EmployerServiceJobTests
         Assert.Null(_employers.Created);
     }
 
+    private static JobCommand Posting(string description) =>
+        new("Lập trình viên", description, null, null, null, null, "Hà Nội", "Full-time", "Nhân viên", null, 1, null, null, "2099-01-01");
+
+    [Theory]
+    [InlineData(false, "Phát triển API.", JobStatus.Pending)]
+    [InlineData(true, "Phát triển API.", JobStatus.Active)]
+    [InlineData(true, "Ứng viên đặt cọc 500k khi nhận việc.", JobStatus.Pending)]
+    public async Task Only_a_verified_employers_clean_posting_skips_moderation(bool verified, string description, JobStatus expected)
+    {
+        _employers.Verified = verified;
+
+        await _service.CreateJobAsync(5, Posting(description), CancellationToken.None);
+
+        Assert.Equal(expected, _employers.Created!.Status);
+    }
+
+    [Theory]
+    [InlineData(false, "Phát triển API.", false)]
+    [InlineData(false, "Nội dung mới.", true)]
+    [InlineData(true, "Nội dung mới.", false)]
+    [InlineData(true, "Nộp phí hồ sơ trước khi phỏng vấn.", true)]
+    public async Task An_edit_returns_to_the_queue_when_it_needs_review(bool verified, string description, bool review)
+    {
+        await _service.CreateJobAsync(5, Posting("Phát triển API."), CancellationToken.None);
+        _employers.Verified = verified;
+        _employers.Status = JobStatus.Active;
+
+        await _service.UpdateJobAsync(5, 1, Posting(description), CancellationToken.None);
+
+        Assert.Equal(review, _employers.Updated!.NeedsReview);
+    }
+
+    [Theory]
+    [InlineData(false, JobStatus.Closed, JobStatus.Pending)]
+    [InlineData(true, JobStatus.Closed, JobStatus.Active)]
+    [InlineData(true, JobStatus.Rejected, JobStatus.Pending)]
+    public async Task Reopening_skips_moderation_only_for_a_verified_employers_closed_posting(bool verified, JobStatus from, JobStatus expected)
+    {
+        await _service.CreateJobAsync(5, Posting("Phát triển API."), CancellationToken.None);
+        _employers.Verified = verified;
+        _employers.Status = from;
+
+        await _service.ReopenJobAsync(5, 1, CancellationToken.None);
+
+        Assert.Equal(expected, _employers.Moved!.Value.Status);
+    }
+
+    [Fact]
+    public async Task A_company_logo_is_an_image_and_is_discarded_when_there_is_no_company()
+    {
+        var storage = new MemoryStorage();
+        var logos = new CompanyLogoService(_employers, null!, storage, new FileStore(storage));
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0];
+
+        Assert.Equal("company.logo_invalid", (await logos.SetAsync(5, "<svg/>"u8.ToArray(), CancellationToken.None)).Error.Code);
+        Assert.Empty(storage.Files);
+
+        Assert.True((await logos.SetAsync(5, png, CancellationToken.None)).IsSuccess);
+        Assert.Equal("company_logo", _employers.Logo!.Kind);
+        Assert.Single(storage.Files);
+
+        _employers.HasCompany = false;
+        Assert.Equal("company.not_found", (await logos.SetAsync(5, png, CancellationToken.None)).Error.Code);
+        Assert.Single(storage.Files);
+    }
+
     [Theory]
     [InlineData("reviewing")]
     [InlineData("shortlisted")]
@@ -143,12 +237,29 @@ public sealed class EmployerServiceJobTests
 
     private sealed class CapturingEmployers : IEmployerRepository
     {
+    public Task<bool> SetApplicationNoteAsync(int employerId, int applicationId, string? note, DateTime now, CancellationToken ct) => Task.FromResult(false);
+    public Task<ApplicantContact?> FindApplicantContactAsync(int employerId, int applicationId, CancellationToken ct) => Task.FromResult<ApplicantContact?>(null);
+    public Task<bool> SetLogoAsync(int employerId, NewStoredFile? file, CancellationToken ct)
+        {
+            Logo = file;
+            return Task.FromResult(HasCompany);
+        }
+
+        public bool HasCompany { get; set; } = true;
+        public NewStoredFile? Logo { get; private set; }
+
         public NewJob? Created { get; private set; }
+
+        public bool Verified { get; set; }
+        public string? Address { get; set; } = "Huế";
+        public JobStatus Status { get; set; } = JobStatus.Pending;
+        public JobFields? Updated { get; private set; }
+        public (JobStatus Status, string? Flags)? Moved { get; private set; }
 
         public ApplicationStatus? LastStatus { get; private set; }
 
         public Task<EmployerCompany?> GetCompanyAsync(int employerId, CancellationToken ct) =>
-            Task.FromResult<EmployerCompany?>(new EmployerCompany("Nguyễn Văn A", "a@x.vn", "Công ty A", "IT", null, null, null, null, null));
+            Task.FromResult<EmployerCompany?>(new EmployerCompany("Nguyễn Văn A", "a@x.vn", "Công ty A", "IT", null, Address, "Mô tả", null, null, Verified: Verified));
 
         public Task<bool> UpdateCompanyAsync(int employerId, CompanyUpdate update, CancellationToken ct) => Task.FromResult(true);
 
@@ -159,7 +270,7 @@ public sealed class EmployerServiceJobTests
             Task.FromResult<Job?>(Created is null ? null : new Job(
                 jobId, employerId, null, Created.Fields.Title, Created.Company, null, Created.Fields.Location, Created.Fields.WorkType, Created.Fields.Level,
                 Created.Fields.Salary, Created.Fields.Description, null, null, null, null, null, null, null, null, null, null, null, 0, Created.Fields.Deadline,
-                JobStatus.Pending, null, null, null, Created.Fields.SalaryMin, Created.Fields.SalaryMax, Created.Fields.SalaryCurrency, Created.Fields.SalaryNegotiable));
+                Status, null, null, null, Created.Fields.SalaryMin, Created.Fields.SalaryMax, Created.Fields.SalaryCurrency, Created.Fields.SalaryNegotiable));
 
         public Task<int> CreateJobAsync(int employerId, NewJob job, CancellationToken ct)
         {
@@ -167,21 +278,29 @@ public sealed class EmployerServiceJobTests
             return Task.FromResult(1);
         }
 
-        public Task<bool> UpdateJobAsync(int employerId, int jobId, JobFields fields, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> UpdateJobAsync(int employerId, int jobId, JobFields fields, CancellationToken ct)
+        {
+            Updated = fields;
+            return Task.FromResult(true);
+        }
 
-        public Task<bool> SetJobStatusAsync(int employerId, int jobId, JobStatus status, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> SetJobStatusAsync(int employerId, int jobId, JobStatus status, CancellationToken ct, string? screeningFlags = null)
+        {
+            Moved = (status, screeningFlags);
+            return Task.FromResult(true);
+        }
 
         public Task<DeleteJobOutcome> DeleteJobWithoutApplicationsAsync(int employerId, int jobId, CancellationToken ct) => Task.FromResult(DeleteJobOutcome.Deleted);
 
         public Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct) => Task.FromResult(true);
 
-        public Task<PagedResult<Applicant>> ListApplicantsAsync(int employerId, int? jobId, ApplicationStatus? status, int page, int pageSize, CancellationToken ct) =>
+        public Task<PagedResult<Applicant>> ListApplicantsAsync(int employerId, int? jobId, ApplicationStatus? status, int page, int pageSize, CancellationToken ct, string? search = null, ApplicantSort sort = ApplicantSort.Newest) =>
             Task.FromResult(new PagedResult<Applicant>([], 0));
 
-        public Task<bool> UpdateApplicationStatusAsync(int employerId, int applicationId, ApplicationStatus status, CancellationToken ct)
+        public Task<StatusUpdate> UpdateApplicationStatusAsync(int employerId, int applicationId, ApplicationStatus status, CancellationToken ct)
         {
             LastStatus = status;
-            return Task.FromResult(true);
+            return Task.FromResult(new StatusUpdate(StatusChange.Changed));
         }
 
         public Task<ApplicationCv?> FindApplicantCvAsync(int employerId, int applicationId, CancellationToken ct) => Task.FromResult<ApplicationCv?>(null);

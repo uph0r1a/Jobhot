@@ -51,10 +51,21 @@ bad=$(one "select (select count(*) from jobhot.categories where hex(name) like '
 [[ "$bad" == "0" ]] || fail "$bad rows contain double-encoded text"
 
 # Columns must not have shifted: the short seed rows once pushed `applicants`, `deadline` and `status` into each other's place.
-[[ "$(one "select concat(status,'|',applicants,'|',deadline) from jobhot.jobs where id = 9")" == "closed|22|2026-06-25" ]] || fail "job 9 is not closed|22|2026-06-25 (columns shifted?)"
-[[ "$(one "select concat(status,'|',applicants,'|',deadline) from jobhot.jobs where id = 7")" == "active|14|2026-06-15" ]] || fail "job 7 is not active|14|2026-06-15 (columns shifted?)"
+[[ "$(one "select concat(status,'|',applicants,'|',datediff(deadline, curdate())) from jobhot.jobs where id = 9")" == "closed|22|55" ]] || fail "job 9 is not closed|22|closing in 55 days (columns shifted?)"
+[[ "$(one "select concat(status,'|',applicants,'|',datediff(deadline, curdate())) from jobhot.jobs where id = 7")" == "active|14|45" ]] || fail "job 7 is not active|14|closing in 45 days (columns shifted?)"
+# NEW-107: the deadlines count from the day of the import, so a fresh clone always shows open postings.
+[[ "$(one "select count(*) from jobhot.jobs where status = 'active' and deadline >= curdate() + interval 14 day")" == "9" ]] || fail "not every active seed posting is open for at least two weeks"
 [[ "$(one "select count(*) from jobhot.jobs where deadline is null or created_at is null")" == "0" ]] || fail "a job has no deadline or created_at"
 # A job inserted without a status must wait for moderation (NEW-44, GO-08): the column default is 'pending', never 'active'.
 [[ "$(one "select column_default from information_schema.columns where table_schema = 'jobhot' and table_name = 'jobs' and column_name = 'status'" | tr -d "'\"")" == "pending" ]] || fail "jobs.status does not default to pending (a job inserted without a status would skip moderation)"
+
+# NEW-100: a second import changes nothing and brings nothing back; the teardown script then allows a fresh one.
+one "set foreign_key_checks=0; delete from jobhot.users where id = 14"
+"${STOCK[@]}" <backend/db/seed/jobhot.sql >/dev/null || fail "a second import of the seed failed"
+expect_count users 13
+expect_count jobs 10
+"${UTF8[@]}" <backend/db/seed/reset-db.sql || fail "reset-db.sql failed"
+"${STOCK[@]}" <backend/db/seed/jobhot.sql >/dev/null || fail "the import after reset-db.sql failed"
+expect_count users 14
 
 echo ">> seed ok: users=14 categories=16 jobs=10 applications=6 saved_jobs=4 talent_pool=6 site_ratings=4; Vietnamese stored as UTF-8 (imported with a latin1 client)"

@@ -47,5 +47,4 @@ internal static class Samples
 
     public static readonly byte[] Html = Encoding.ASCII.GetBytes("<script>alert(1)</script>");
 
-    public static string DataUrl(string mime, byte[] bytes) => $"data:{mime};base64,{Convert.ToBase64String(bytes)}";
 }

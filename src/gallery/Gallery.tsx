@@ -3,16 +3,30 @@ import { Briefcase, Inbox, Users } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import Button, { type ButtonSize, type ButtonVariant } from '../components/ui/Button';
 import Chip, { type ChipTone } from '../components/ui/Chip';
+import Breadcrumb from '../components/ui/Breadcrumb';
+import Card from '../components/ui/Card';
+import Combobox from '../components/ui/Combobox';
+import DropdownMenu from '../components/ui/DropdownMenu';
+import FileDropzone from '../components/ui/FileDropzone';
+import Pagination from '../components/ui/Pagination';
+import RadioGroup from '../components/ui/RadioGroup';
+import Stepper from '../components/ui/Stepper';
+import Switch from '../components/ui/Switch';
+import Tabs from '../components/ui/Tabs';
+import Tooltip from '../components/ui/Tooltip';
+import { SortTh, TableWrap as LibraryTable, Td as LibraryTd } from '../components/ui/Table';
 import CompanyAvatar from '../components/ui/CompanyAvatar';
 import Dialog from '../components/ui/Dialog';
 import { Checkbox, DenseInput, DenseSelect, SelectField, TextArea, TextField } from '../components/ui/Field';
 import Logo from '../components/ui/Logo';
 import { AuthResult } from '../components/layout/AuthLayout';
 import OtpInput from '../components/ui/OtpInput';
+import RichText from '../components/ui/RichText';
 import { PasswordField, PasswordStrength } from '../components/ui/PasswordField';
 import SocialSignIn from '../components/ui/SocialSignIn';
 import SkipLink from '../components/ui/SkipLink';
 import SystemPage from '../components/ui/SystemPage';
+import { ToastProvider, useToast } from '../components/ui/Toast';
 import Skeleton, { JobCardSkeleton, JobListSkeleton } from '../components/ui/Skeleton';
 import { EmptyState, ErrorState, Notice } from '../components/ui/States';
 import { BarRow, ConfirmDialog, FilterPills, LinkButton, PageHead, Panel, StatCard, TableWrap, Td, Th } from '../components/dashboard/kit';
@@ -25,9 +39,21 @@ import type { Job } from '../types/api';
 // FROZEN_NOW (2026-12-17 08:00), so "Còn n ngày" and "Mới" are stable. Dialogs are modal (top layer), so they are shown alone with `?modal=<id>` and photographed as themselves.
 // Add a component: add a case here and run `python3 scripts/visual-check.py --update`; scripts/visual.test.ts fails when a component file of the library has no case.
 
-export const MODALS = ['dialog-center', 'dialog-sheet', 'confirm-dialog'] as const;
+export const MODALS = ['dialog-center', 'dialog-sheet', 'dialog-drawer', 'confirm-dialog'] as const;
 
 const noop = () => undefined;
+
+const ToastDemo = () => {
+    const toast = useToast();
+    return (
+        <Row>
+            <Button onClick={() => toast('Đã lưu thay đổi.')}>Hiện thông báo thành công</Button>
+            <Button variant="secondary" onClick={() => toast('Không lưu được. Thử lại sau.', 'error')}>
+                Hiện thông báo lỗi
+            </Button>
+        </Row>
+    );
+};
 
 // A 2-colour image as a data URI: the image paths of the avatars render without a network.
 const PICTURE =
@@ -81,7 +107,7 @@ const OtpDemo = ({ initial, error }: { initial: string; error?: string }) => {
 
 const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3">{children}</div>;
 
-const VARIANTS: ButtonVariant[] = ['primary', 'outline', 'soft', 'ghost', 'danger', 'dangerSoft'];
+const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'soft', 'ghost', 'danger', 'dangerSoft'];
 const SIZES: ButtonSize[] = ['sm', 'md', 'lg'];
 const TONES: ChipTone[] = ['neutral', 'sunken', 'ember', 'warn', 'success', 'danger', 'info'];
 
@@ -101,14 +127,14 @@ const Cases = () => (
                         {size}
                     </Button>
                 ))}
-                <Button size="icon" variant="outline" aria-label="Thêm">
+                <Button size="icon" variant="secondary" aria-label="Thêm">
                     <Briefcase className="size-6" aria-hidden="true" />
                 </Button>
             </Row>
             <Row>
                 <Button disabled>disabled</Button>
                 <Button loading>loading</Button>
-                <Button variant="outline" disabled>
+                <Button variant="secondary" disabled>
                     disabled
                 </Button>
             </Row>
@@ -164,7 +190,7 @@ const Cases = () => (
         </Case>
 
         <Case id="states" title="EmptyState, ErrorState, Notice">
-            <EmptyState icon={Inbox} title="Chưa có việc làm nào" action={<Button variant="outline">Xem tất cả việc làm</Button>}>
+            <EmptyState icon={Inbox} title="Chưa có việc làm nào" action={<Button variant="secondary">Xem tất cả việc làm</Button>}>
                 Hãy thử bỏ bớt bộ lọc hoặc tìm với từ khoá khác.
             </EmptyState>
             <ErrorState message="Không tải được danh sách việc làm. Kiểm tra kết nối rồi thử lại." onRetry={noop} />
@@ -188,12 +214,20 @@ const Cases = () => (
                 <Checkbox label="Ghi nhớ tôi" defaultChecked />
                 <Checkbox label="Nhận thông báo" />
             </Row>
+            <Checkbox label="Đồng ý với điều khoản" error="Vui lòng đồng ý để tạo tài khoản." />
             <Row>
                 <DenseInput placeholder="Tìm kiếm" className="max-w-48" />
                 <DenseSelect className="w-40">
                     <option>Tất cả</option>
                 </DenseSelect>
             </Row>
+        </Case>
+
+        {/* The messages float in a fixed corner of the screen, so the photo holds the trigger; press it to see one. */}
+        <Case id="toast" title="Toast">
+            <ToastProvider>
+                <ToastDemo />
+            </ToastProvider>
         </Case>
 
         <Case id="password" title="PasswordField and PasswordStrength">
@@ -249,6 +283,102 @@ const Cases = () => (
             </TableWrap>
         </Case>
 
+        <Case id="card" title="Card">
+            <Card
+                title="Hồ sơ của bạn"
+                action={
+                    <Button size="sm" variant="soft">
+                        Sửa
+                    </Button>
+                }
+            >
+                <p className="text-sm text-muted">Nội dung của thẻ.</p>
+            </Card>
+        </Case>
+
+        <Case id="table" title="Table: sortable header">
+            <LibraryTable>
+                <thead>
+                    <tr>
+                        <SortTh column="title" sort="title" onSort={noop}>
+                            Tiêu đề
+                        </SortTh>
+                        <SortTh column="created" sort="title" onSort={noop}>
+                            Ngày đăng
+                        </SortTh>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <LibraryTd>Kế toán trưởng</LibraryTd>
+                        <LibraryTd>1/12/2026</LibraryTd>
+                    </tr>
+                </tbody>
+            </LibraryTable>
+        </Case>
+
+        <Case id="pagination" title="Pagination">
+            <Pagination page={2} pageSize={10} total={45} onPage={noop} />
+        </Case>
+
+        <Case id="breadcrumb" title="Breadcrumb">
+            <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Việc làm', to: '/jobs' }, { label: 'Kế toán trưởng' }]} />
+        </Case>
+
+        <Case id="tabs" title="Tabs">
+            <Tabs
+                label="Hồ sơ"
+                tabs={[
+                    { value: 'info', label: 'Thông tin', content: 'Thông tin cá nhân' },
+                    { value: 'cv', label: 'CV', content: 'CV của bạn' },
+                ]}
+            />
+        </Case>
+
+        <Case id="stepper" title="Stepper">
+            <Stepper label="Đăng tin" steps={['Thông tin', 'Mô tả', 'Xem lại']} current={1} />
+        </Case>
+
+        <Case id="choices" title="Switch and RadioGroup">
+            <Switch label="Gửi e-mail" checked onCheckedChange={noop} />
+            <Switch label="Đang tắt" checked={false} onCheckedChange={noop} disabled />
+            <RadioGroup
+                legend="Hình thức"
+                defaultValue="full"
+                options={[
+                    { value: 'full', label: 'Toàn thời gian' },
+                    { value: 'part', label: 'Bán thời gian' },
+                ]}
+            />
+        </Case>
+
+        <Case id="combobox" title="Combobox">
+            <Combobox label="Tỉnh thành" options={['Hà Nội', 'Đà Nẵng', 'TP. Hồ Chí Minh']} value="Đà Nẵng" onChange={noop} />
+        </Case>
+
+        <Case id="overlays" title="DropdownMenu and Tooltip">
+            <Row>
+                <DropdownMenu
+                    trigger={<Button variant="secondary">Thao tác</Button>}
+                    items={[
+                        { label: 'Sửa', onSelect: noop },
+                        { label: 'Xoá', onSelect: noop, danger: true },
+                    ]}
+                />
+                <Tooltip content="Lưu việc làm này">
+                    <Button variant="soft">Lưu</Button>
+                </Tooltip>
+            </Row>
+        </Case>
+
+        <Case id="dropzone" title="FileDropzone">
+            <FileDropzone label="Kéo CV vào đây hoặc bấm để chọn" hint="PDF, DOC, DOCX tối đa 5 MB" accept=".pdf,.doc,.docx" maxBytes={5_000_000} onFile={noop} />
+        </Case>
+
+        <Case id="rich-text" title="RichText: the formatting of a job post">
+            <RichText className="reading" text={'Mô tả với **chữ đậm** và _chữ nghiêng_.\nDòng thứ hai.\n\n- Một gạch đầu dòng\n- **Gạch** thứ hai\n\n1. Bước một\n2. Bước hai'} />
+        </Case>
+
         <Case id="system-page" title="SystemPage: 404 (the 403, 500 and 503 pages use the same frame)">
             <SystemPage
                 code="404"
@@ -257,7 +387,7 @@ const Cases = () => (
                 actions={
                     <>
                         <Button size="lg">Về trang chủ</Button>
-                        <Button size="lg" variant="outline">
+                        <Button size="lg" variant="secondary">
                             Xem việc làm
                         </Button>
                     </>
@@ -323,7 +453,7 @@ const Modal = ({ id }: { id: string }) => {
                 <Dialog title="Cập nhật hồ sơ" description="Thông tin này hiển thị với nhà tuyển dụng." onClose={noop}>
                     <TextField label="Họ và tên" defaultValue="Nguyễn Văn An" />
                     <div className="mt-6 flex justify-end gap-3">
-                        <Button variant="outline">Hủy</Button>
+                        <Button variant="secondary">Hủy</Button>
                         <Button>Lưu</Button>
                     </div>
                 </Dialog>
@@ -337,6 +467,12 @@ const Modal = ({ id }: { id: string }) => {
                     <Button block className="mt-6">
                         Áp dụng
                     </Button>
+                </Dialog>
+            );
+        case 'dialog-drawer':
+            return (
+                <Dialog variant="drawer" title="Bộ lọc" onClose={noop}>
+                    <p className="text-sm text-muted">Nội dung của ngăn bên.</p>
                 </Dialog>
             );
         case 'confirm-dialog':

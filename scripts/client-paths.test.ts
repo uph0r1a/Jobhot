@@ -22,6 +22,8 @@ describe('client paths (UI-14)', () => {
         const expected = CLIENT_PATHS.filter((path) => path !== '/' && !path.includes(':')).map((path) => path.slice(1));
         expect([...names].sort()).toEqual([...expected].sort());
         expect(line).toContain('/jobs/[^/]+/?');
+        expect(line).toContain('/viec-lam/[^/]+/?');
+        expect(line).toContain('/companies/[^/]+/?');
     });
 
     it('the Caddyfile serves the shell as 404 for page addresses only, never for the API or assets', () => {

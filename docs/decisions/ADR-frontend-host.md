@@ -13,7 +13,7 @@ Status: **accepted (2026-12-14, by the owner, in answer to the five questions at
 - Facts about the code that shape the routing (re-checked in the repository on 2026-12-14):
   1. `src/lib/api.ts` sends the public, seeker and contact pages to the **legacy** endpoint (`API = VITE_API_URL || '/server/index.php'`), while the employer and admin screens and `rest()` use `/api/v1/…`. The proxy must forward `/server/index.php` to the API's `/index.php` until the front end is moved to REST (`NEW-134`, still open).
   2. The API only honours `X-Forwarded-For` / `-Proto` when `ForwardedHeaders:Enabled=true`. Trusted networks and proxies are read from `ForwardedHeaders:KnownNetworks` / `KnownProxies` (`NEW-133`, done: a list replaces ASP.NET's loopback-only default, so Caddy's network must be listed). Without it every per-IP rate limit keys on Caddy's address.
-  3. Request bodies: Kestrel allows 1 MB everywhere except the profile routes, which carry an inline CV or avatar (16 MB). `deploy/Caddyfile` repeats those limits per route (16 MB for `/api/v1/me/profile` and the legacy `update-profile` call, 1 MB for everything else), so the proxy refuses an oversized body before the API reads it.
+  3. Request bodies: Kestrel allows 1 MB everywhere except the multipart upload routes (API-06): the CV up to 6 MiB, the avatar and sign-up up to 3 MiB. `deploy/Caddyfile` repeats those limits per route, so the proxy refuses an oversized body before the API reads it.
   4. `Cors:AllowedOrigins` is an empty list unless configured, so a same-origin deployment needs no CORS setting at all.
   5. The API keeps uploaded files (CVs, avatars) in a directory, `Storage__Path`; the database holds only their metadata. On one VPS that directory is part of what must be backed up and survive a redeploy.
 
@@ -43,7 +43,7 @@ Status: **accepted (2026-12-14, by the owner, in answer to the five questions at
 | **Proxy image** | Stock `caddy:2.10.0` runs `deploy/Caddyfile` as is. The image in `deploy/caddy/` adds the pinned `caddy-ratelimit` module for a proxy-level limit on the sign-in routes; it is written and its recipe is checked statically, but it has not been built yet (`DEP-18`). Until it is, the API's own limit (SEC-06) is the only one. |
 | **Front-end config** | `VITE_API_URL` unset (relative paths), `Cors:AllowedOrigins` unset, `ForwardedHeaders:Enabled=true` **with Caddy's network in `ForwardedHeaders:KnownNetworks`**, `DataProtection:KeysPath` and `Storage:Path` on persistent volumes. |
 | **Caching** | Fingerprinted assets `Cache-Control: public, max-age=31536000, immutable`; `index.html` `no-cache`; API responses keep their own `no-store`. |
-| **Body size** | As in fact 3: Caddy's limits match the API's per route, 16 MB only where a CV or avatar travels. |
+| **Body size** | As in fact 3: Caddy's limits match the API's per route; only the three upload routes allow more than 1 MB. |
 | **Previews / staging** | No per-PR previews. A staging stack (`DEP-15`) with its own database, secrets and fake mail covers pre-release checks. `scripts/preview-guard.ts` stays in `prebuild`; it only acts on a host that marks a build as a preview, so it costs nothing here. |
 
 ## Domain

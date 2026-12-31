@@ -1,90 +1,63 @@
 using JobHot.Application.Abstractions;
 using JobHot.Application.Common;
 using JobHot.Application.Files;
-using JobHot.Application.Seeker;
 using JobHot.Domain;
 
 namespace JobHot.Application.Tests;
 
-/// <summary>MIG-03 part 2: the profile update writes bytes to file storage and metadata to the repository, in that order, and cleans up after a failure.</summary>
+/// <summary>MIG-03 part 2 / API-06: an upload writes bytes to file storage and metadata to the repository, in that order, and cleans up after a failure.</summary>
 public sealed class ProfileFilesTests
 {
     private readonly MemoryStorage _storage = new();
     private readonly ProfileUsers _users = new();
-    private readonly SeekerService _service;
+    private readonly AccountFileService _service;
 
     public ProfileFilesTests()
     {
-        _service = new SeekerService(new SeekerServiceApplyTests.ActiveJobs(7), new SeekerServiceApplyTests.NoSavedJobs(), new SeekerServiceApplyTests.FakeApplications(), _users, new FileStore(_storage));
+        _service = new AccountFileService(_users, new FileStore(_storage));
     }
 
-    private static UpdateProfileCommand Command(string? avatar = null, string? cv = null, string? cvName = null, string? email = null) =>
-        new("Nguyễn Văn A", email, null, null, null, null, null, null, null, null, null, avatar, cv, cvName);
-
     [Fact]
-    public async Task A_valid_cv_and_avatar_are_stored_and_their_metadata_reaches_the_repository()
+    public async Task A_valid_cv_is_stored_and_its_metadata_reaches_the_repository()
     {
-        var result = await _service.UpdateProfileAsync(3, Command(Samples.DataUrl("image/png", Samples.Png), Samples.DataUrl("application/pdf", Samples.Pdf), "CV.pdf"), CancellationToken.None);
+        var result = await _service.SetCvAsync(3, Samples.Pdf, "CV.pdf", CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        var update = Assert.Single(_users.Updates);
-        Assert.Equal("CV.pdf", update.CvFile!.OriginalName);
-        Assert.Equal("application/pdf", update.CvFile.ContentType);
-        Assert.Equal(Samples.Pdf, _storage.Files[update.CvFile.StorageKey]);
-        Assert.Equal(Samples.Png, _storage.Files[update.AvatarFile!.StorageKey]);
-        Assert.Equal(2, _storage.Files.Count);
+        var file = Assert.Single(_users.Attached);
+        Assert.Equal(FileKinds.Cv, file.Kind);
+        Assert.Equal("CV.pdf", file.OriginalName);
+        Assert.Equal("application/pdf", file.ContentType);
+        Assert.Equal(Samples.Pdf, _storage.Files[file.StorageKey]);
     }
 
     [Fact]
-    public async Task Without_files_nothing_is_written_and_the_update_leaves_the_files_alone()
+    public async Task A_valid_avatar_is_stored_as_an_avatar()
     {
-        var result = await _service.UpdateProfileAsync(3, Command(), CancellationToken.None);
+        var result = await _service.SetAvatarAsync(3, Samples.Png, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(_storage.Files);
-        Assert.Null(Assert.Single(_users.Updates).CvFile);
-        Assert.Null(_users.Updates[0].AvatarFile);
-    }
-
-    [Fact]
-    public async Task An_invalid_cv_fails_the_whole_request_and_writes_nothing()
-    {
-        var result = await _service.UpdateProfileAsync(3, Command(Samples.DataUrl("image/png", Samples.Png), Samples.DataUrl("application/pdf", Samples.Png), "x.pdf"), CancellationToken.None);
-
-        Assert.False(result.IsSuccess);
-        Assert.Equal("profile.cv_invalid", result.Error.Code);
-        Assert.Empty(_storage.Files);
-        Assert.Empty(_users.Updates);
-    }
-
-    [Fact]
-    public async Task An_unusable_avatar_is_ignored_and_the_cv_is_still_saved()
-    {
-        var result = await _service.UpdateProfileAsync(3, Command(Samples.DataUrl("image/png", Samples.Html), Samples.DataUrl("application/pdf", Samples.Pdf), "x.pdf"), CancellationToken.None);
-
-        Assert.True(result.IsSuccess);
-        Assert.Null(Assert.Single(_users.Updates).AvatarFile);
+        Assert.Equal(FileKinds.Avatar, Assert.Single(_users.Attached).Kind);
         Assert.Single(_storage.Files);
     }
 
     [Fact]
-    public async Task An_email_conflict_writes_no_file()
+    public async Task An_invalid_file_writes_nothing()
     {
-        _users.TakenEmails.Add("taken@x.vn");
+        var cv = await _service.SetCvAsync(3, Samples.Png, "x.pdf", CancellationToken.None);
+        var avatar = await _service.SetAvatarAsync(3, Samples.Html, CancellationToken.None);
 
-        var result = await _service.UpdateProfileAsync(3, Command(cv: Samples.DataUrl("application/pdf", Samples.Pdf), email: "taken@x.vn"), CancellationToken.None);
-
-        Assert.False(result.IsSuccess);
-        Assert.Equal("profile.email_taken", result.Error.Code);
+        Assert.Equal("profile.cv_invalid", cv.Error.Code);
+        Assert.Equal("profile.avatar_invalid", avatar.Error.Code);
         Assert.Empty(_storage.Files);
+        Assert.Empty(_users.Attached);
     }
 
     [Fact]
     public async Task When_the_user_does_not_exist_the_bytes_are_taken_back()
     {
-        _users.UpdateResult = false;
+        _users.AttachResult = false;
 
-        var result = await _service.UpdateProfileAsync(3, Command(cv: Samples.DataUrl("application/pdf", Samples.Pdf)), CancellationToken.None);
+        var result = await _service.SetCvAsync(3, Samples.Pdf, "x.pdf", CancellationToken.None);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
@@ -94,34 +67,34 @@ public sealed class ProfileFilesTests
     [Fact]
     public async Task When_the_database_write_throws_the_bytes_are_taken_back_and_the_error_is_not_hidden()
     {
-        _users.ThrowOnUpdate = true;
+        _users.ThrowOnAttach = true;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdateProfileAsync(3, Command(cv: Samples.DataUrl("application/pdf", Samples.Pdf)), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.SetCvAsync(3, Samples.Pdf, "x.pdf", CancellationToken.None));
 
         Assert.Empty(_storage.Files);
     }
 
     private sealed class ProfileUsers : IUserRepository
     {
-        public List<SeekerProfileUpdate> Updates { get; } = [];
+    public Task<bool> SetLanguageAsync(int id, string language, CancellationToken ct) => Task.FromResult(id > 0);
+        public List<NewStoredFile> Attached { get; } = [];
 
-        public HashSet<string> TakenEmails { get; } = [];
+        public bool AttachResult { get; set; } = true;
 
-        public bool UpdateResult { get; set; } = true;
+        public bool ThrowOnAttach { get; set; }
 
-        public bool ThrowOnUpdate { get; set; }
-
-        public Task<bool> UpdateSeekerProfileAsync(int id, SeekerProfileUpdate update, CancellationToken ct)
+        public Task<bool> AttachFileAsync(int userId, NewStoredFile file, CancellationToken ct)
         {
-            if (ThrowOnUpdate) throw new InvalidOperationException("database down");
-            Updates.Add(update);
-            return Task.FromResult(UpdateResult);
+            if (ThrowOnAttach) throw new InvalidOperationException("database down");
+            Attached.Add(file);
+            return Task.FromResult(AttachResult);
         }
 
-        public Task<SeekerProfile?> GetSeekerProfileAsync(int id, CancellationToken ct) =>
-            Task.FromResult<SeekerProfile?>(new SeekerProfile(id, "Nguyễn Văn A", "a@x.vn", null, null, null, null, null, null, null, null, null, null, null, null));
+        public Task<bool> UpdateSeekerProfileAsync(int id, SeekerProfileUpdate update, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<bool> EmailUsedByOtherAsync(string email, int exceptUserId, CancellationToken ct) => Task.FromResult(TakenEmails.Contains(email));
+        public Task<SeekerProfile?> GetSeekerProfileAsync(int id, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<bool> EmailUsedByOtherAsync(string email, int exceptUserId, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<User?> FindByEmailAsync(string email, CancellationToken ct) => throw new NotSupportedException();
 
@@ -132,6 +105,8 @@ public sealed class ProfileFilesTests
         public Task<int?> CreateAsync(NewUser user, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<AccountState?> GetAccountStateAsync(int id, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<SuspendAdminOutcome> SuspendAdminAsync(int id, DateTime nowUtc, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<bool> SetPasswordAsync(string email, string passwordHash, DateTime changedAtUtc, CancellationToken ct) => throw new NotSupportedException();
 

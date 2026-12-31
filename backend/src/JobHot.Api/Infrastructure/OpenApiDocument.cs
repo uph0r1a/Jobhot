@@ -13,6 +13,9 @@ using Microsoft.AspNetCore.Routing.Patterns;
 
 namespace JobHot.Api.Infrastructure;
 
+/// <summary>Documents a second, multipart shape of a body that is also accepted as JSON (registration with a picture).</summary>
+public sealed record FormContract(Type FormType);
+
 /// <summary>
 /// The OpenAPI 3.0 description of <c>/api/v1</c> (MIG-02), read from the endpoints themselves: routes, methods, typed path and query parameters, request
 /// bodies, the responses a handler declares, who may call each one (authorisation and role metadata) and the DTO schemas. It uses only the ASP.NET Core
@@ -54,6 +57,8 @@ public static class OpenApiDocument
         {
             var raw = endpoint.RoutePattern.RawText ?? "";
             if (!raw.StartsWith(ApiPrefix + "/", StringComparison.Ordinal)) continue;
+            // Browser navigations (the Google redirect and callback) are not part of the JSON API.
+            if (endpoint.Metadata.GetMetadata<IExcludeFromDescriptionMetadata>() is { ExcludeFromDescription: true }) continue;
             var methods = endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [];
             var path = ToOpenApiPath(raw);
             if (!paths.TryGetValue(path, out var item)) paths[path] = item = new JsonObject();
@@ -122,11 +127,9 @@ public static class OpenApiDocument
 
         if (accepts?.RequestType is { } bodyType)
         {
-            operation["requestBody"] = new JsonObject
-            {
-                ["required"] = !accepts.IsOptional,
-                ["content"] = new JsonObject { [accepts.ContentTypes.FirstOrDefault() ?? "application/json"] = new JsonObject { ["schema"] = schemas.Schema(bodyType) } },
-            };
+            var content = new JsonObject { [accepts.ContentTypes.FirstOrDefault() ?? "application/json"] = new JsonObject { ["schema"] = schemas.Schema(bodyType) } };
+            if (endpoint.Metadata.GetMetadata<FormContract>() is { } form) content["multipart/form-data"] = new JsonObject { ["schema"] = schemas.Schema(form.FormType) };
+            operation["requestBody"] = new JsonObject { ["required"] = !accepts.IsOptional, ["content"] = content };
         }
 
         var responses = new JsonObject();
@@ -136,7 +139,9 @@ public static class OpenApiDocument
             var response = new JsonObject { ["description"] = Describe(produced.StatusCode) };
             if (produced.Type is { } type && type != typeof(void))
             {
-                response["content"] = new JsonObject { [produced.ContentTypes.FirstOrDefault() ?? "application/json"] = new JsonObject { ["schema"] = schemas.Schema(type) } };
+                var content = new JsonObject();
+                foreach (var contentType in produced.ContentTypes.DefaultIfEmpty("application/json")) content[contentType] = new JsonObject { ["schema"] = schemas.Schema(type) };
+                response["content"] = content;
             }
             responses[code] = response;
         }
@@ -253,6 +258,9 @@ public static class OpenApiDocument
             if (type == typeof(DateTime) || type == typeof(DateTimeOffset)) return new JsonObject { ["type"] = "string", ["format"] = "date-time" };
             if (type == typeof(DateOnly)) return new JsonObject { ["type"] = "string", ["format"] = "date" };
             if (type == typeof(Guid)) return new JsonObject { ["type"] = "string", ["format"] = "uuid" };
+            if (type == typeof(IFormFile)) return new JsonObject { ["type"] = "string", ["format"] = "binary" }; // an uploaded file
+            if (type == typeof(Stream)) return new JsonObject { ["type"] = "string", ["format"] = "binary" }; // a file: an avatar or a CV
+            if (type == typeof(ProblemDetails)) return new JsonObject { ["$ref"] = "#/components/schemas/ProblemDetails" }; // described once, by AddProblemDetails
             if (type.IsEnum) return new JsonObject { ["type"] = "string", ["enum"] = new JsonArray(Enum.GetNames(type).Select(n => (JsonNode?)JsonValue.Create(n)).ToArray()) };
             if (type == typeof(object) || type == typeof(JsonElement) || type == typeof(JsonNode)) return new JsonObject();
             if (type.IsArray) return new JsonObject { ["type"] = "array", ["items"] = Schema(type.GetElementType()!) };
@@ -304,11 +312,16 @@ public static class OpenApiDocument
         {
             var properties = new JsonObject();
             var required = new JsonArray();
+            var optional = type.GetConstructors().SelectMany(c => c.GetParameters()).Where(p => p.HasDefaultValue).Select(p => p.Name).ToHashSet();
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetMethod is { IsPublic: true } && p.GetIndexParameters().Length == 0))
             {
                 if (property.GetCustomAttribute<JsonIgnoreAttribute>() is { Condition: JsonIgnoreCondition.Always }) continue;
                 var name = property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name);
                 var schema = Schema(property.PropertyType);
+                if (property.GetCustomAttribute<WireValuesAttribute>() is { } wire && schema is JsonObject text)
+                {
+                    text["enum"] = new JsonArray(wire.Values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+                }
                 var isNullable = Nullable.GetUnderlyingType(property.PropertyType) is not null
                     || (!property.PropertyType.IsValueType && nullability.Create(property).ReadState == NullabilityState.Nullable);
                 if (isNullable && schema is JsonObject s && s["nullable"] is null)
@@ -316,7 +329,8 @@ public static class OpenApiDocument
                     schema = WithNullable(schema);
                 }
                 properties[name] = schema;
-                if (!isNullable) required.Add(name);
+                // A record parameter with a default may be left out of a request body.
+                if (!isNullable && !optional.Contains(property.Name)) required.Add(name);
             }
             var result = new JsonObject { ["type"] = "object", ["properties"] = properties };
             if (required.Count > 0) result["required"] = required;

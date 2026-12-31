@@ -1,24 +1,36 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import PrivacyEn from './PrivacyEn';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { LEGAL_DATE, operator } from '../lib/legal';
 
 // SEC-20. This text describes only what the system really does (data inventory taken from the database schema and the browser storage keys).
 // Draft for legal review: it must be read by a Vietnamese lawyer before launch (TODO GO-07). When the system changes, change the text and LEGAL_VERSION.
 const PRIVACY_DATA = [
-    { title: 'Tài khoản', body: 'Họ tên, email, mật khẩu (chỉ lưu dạng băm, không lưu mật khẩu gốc), loại tài khoản, ảnh đại diện.' },
+    { title: 'Tài khoản', body: 'Họ tên, email, mật khẩu (chỉ lưu dạng băm, không lưu mật khẩu gốc), loại tài khoản, ảnh đại diện, ngôn ngữ bạn dùng.' },
     {
         title: 'Hồ sơ người tìm việc',
         body: 'Ngành nghề, số điện thoại, ngày sinh, giới tính, địa chỉ, vị trí, kinh nghiệm, kỹ năng, giới thiệu bản thân, học vấn, website và tệp CV, nếu bạn tự điền hoặc tải lên.',
     },
     { title: 'Hồ sơ nhà tuyển dụng', body: 'Tên công ty, quy mô, ngành và website, cùng các tin tuyển dụng bạn đăng.' },
-    { title: 'Ứng tuyển và việc đã lưu', body: 'Các đơn bạn đã nộp (kèm trạng thái) và danh sách việc làm bạn đã lưu.' },
+    {
+        title: 'Ứng tuyển và việc đã lưu',
+        body: 'Các đơn bạn đã nộp (kèm trạng thái) và danh sách việc làm bạn đã lưu và các công ty bạn theo dõi (chỉ bạn thấy; nhà tuyển dụng không biết ai theo dõi, và không có email nào được gửi).',
+    },
     { title: 'Tin nhắn ứng tuyển', body: 'Nội dung, người gửi, thời gian gửi và trạng thái đã đọc được lưu theo đơn ứng tuyển để ứng viên và nhà tuyển dụng trao đổi với nhau.' },
-    { title: 'Liên hệ và đánh giá', body: 'Nội dung bạn gửi qua biểu mẫu liên hệ (tên, email, tin nhắn) hoặc đánh giá trang (điểm, nhận xét), kèm địa chỉ IP lúc gửi để chống lạm dụng.' },
+    {
+        title: 'Thông báo đẩy (tuỳ chọn)',
+        body: 'Chỉ khi bạn bật trên một thiết bị: địa chỉ nhận thông báo và khoá mã hoá do trình duyệt cấp. Nội dung (tên việc, trạng thái đơn) được mã hoá và gửi qua dịch vụ thông báo của trình duyệt (Google, Mozilla, Apple hoặc Microsoft), và có thể hiện trên màn hình khoá. Bị xoá khi bạn tắt, đăng xuất hoặc xoá tài khoản.',
+    },
+    {
+        title: 'Liên hệ và đánh giá',
+        body: 'Nội dung bạn gửi qua biểu mẫu liên hệ (tên, email, tin nhắn) kèm phần mạng của địa chỉ IP lúc gửi (phần chỉ ra thiết bị cụ thể được bỏ trước khi lưu) để chống lạm dụng. Đánh giá trang chỉ lưu điểm, nhận xét, thời điểm và một mã ngẫu nhiên để bạn sửa trong 24 giờ, không lưu địa chỉ IP.',
+    },
     { title: 'Đặt lại mật khẩu', body: 'Email, mã xác nhận (chỉ lưu dạng băm) và số lần thử.' },
     { title: 'Nhật ký quản trị', body: 'Các thao tác quản trị trên tài khoản và tin đăng, để kiểm soát và truy vết.' },
     {
         title: 'Bộ nhớ trình duyệt',
-        body: 'Phiên đăng nhập nằm trong một cookie HttpOnly do máy chủ JobHot đặt; trang web không đọc được cookie này, và nó chỉ dùng để đăng nhập, không phải cookie quảng cáo. Trong localStorage trình duyệt chỉ giữ hai dấu hiệu không nhạy cảm: lựa chọn "ghi nhớ đăng nhập" và việc bạn đã đăng nhập. Tên, email, vai trò và ảnh chỉ nằm trong bộ nhớ của trang và được lấy lại từ máy chủ mỗi khi bạn mở trang. JobHot không dùng cookie quảng cáo và không có công cụ phân tích bên thứ ba.',
+        body: 'Phiên đăng nhập nằm trong một cookie HttpOnly do máy chủ JobHot đặt; trang web không đọc được cookie này, và nó chỉ dùng để đăng nhập, không phải cookie quảng cáo. Trong localStorage trình duyệt chỉ giữ hai dấu hiệu không nhạy cảm: lựa chọn "ghi nhớ đăng nhập" và việc bạn đã đăng nhập. Nếu bạn bấm "Lưu tìm kiếm", từ khoá và bộ lọc đó cũng được giữ trong localStorage của trình duyệt này (tối đa 10 mục, không gửi lên máy chủ) cho đến khi bạn xóa; sáu tin bạn xem gần nhất cũng được giữ như vậy. Nếu bạn chọn giao diện sáng hoặc tối, lựa chọn đó cũng được giữ ở đây (khoá jobhot:theme); lựa chọn ngôn ngữ cũng vậy (khoá jobhot.language). Nếu bạn chấm điểm trang, một mã ngẫu nhiên và số sao được giữ ở đây (khoá jobhot:rating) để gửi lại trong 24 giờ sẽ thay đánh giá cũ thay vì tính thêm; mã này được gửi kèm đánh giá và lưu cùng đánh giá trên máy chủ. Nếu bạn là ứng viên đã đăng nhập, tìm kiếm đã lưu nằm trong tài khoản trên máy chủ, và khi bạn bật "email việc mới", JobHot gửi email đến địa chỉ của tài khoản cho đến khi bạn tắt (trên trang việc làm hoặc bằng liên kết trong email). Tên, email, vai trò và ảnh chỉ nằm trong bộ nhớ của trang và được lấy lại từ máy chủ mỗi khi bạn mở trang. JobHot không dùng cookie quảng cáo và không có công cụ phân tích bên thứ ba.',
     },
     {
         title: 'Báo cáo lỗi trình duyệt (tuỳ chọn)',
@@ -34,7 +46,10 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 const Privacy = () => {
-    useDocumentTitle('Chính sách quyền riêng tư');
+    const { i18n } = useTranslation();
+    const english = i18n.language === 'en';
+    useDocumentTitle(english ? 'Privacy policy' : 'Chính sách quyền riêng tư');
+    if (english) return <PrivacyEn />;
 
     return (
         <article className="mx-auto max-w-reading px-4 pb-20 pt-10 md:pt-14">
@@ -85,9 +100,9 @@ const Privacy = () => {
             <Section title="5. Thời gian lưu trữ">
                 <p>Tin nhắn ứng tuyển được lưu cùng đơn và bị xóa khi đơn hoặc tài khoản của một trong hai bên bị xóa vĩnh viễn. Rút đơn sẽ ẩn cuộc trò chuyện nhưng không xóa tin nhắn.</p>
                 <p>
-                    Dữ liệu tài khoản và hồ sơ được lưu đến khi bạn yêu cầu xóa. Địa chỉ IP gắn với tin nhắn liên hệ và đánh giá được xóa sau 12 tháng (nội dung tin nhắn hoặc đánh giá vẫn giữ). Yêu
-                    cầu đặt lại mật khẩu được xóa sau 30 ngày. Bằng chứng bạn đã đồng ý (phiên bản văn bản và thời điểm) được giữ cùng tài khoản. Bản sao lưu cơ sở dữ liệu có thể còn chứa dữ liệu đã
-                    xóa cho đến khi bản sao lưu đó hết hạn luân phiên.
+                    Dữ liệu tài khoản và hồ sơ được lưu đến khi bạn yêu cầu xóa. Địa chỉ IP gắn với tin nhắn liên hệ được xóa sau 12 tháng (nội dung tin nhắn vẫn giữ). Yêu cầu đặt lại mật khẩu được
+                    xóa sau 30 ngày. Bằng chứng bạn đã đồng ý (phiên bản văn bản và thời điểm) được giữ cùng tài khoản. Bản sao lưu cơ sở dữ liệu có thể còn chứa dữ liệu đã xóa cho đến khi bản sao lưu
+                    đó hết hạn luân phiên.
                 </p>
             </Section>
 
@@ -101,8 +116,10 @@ const Privacy = () => {
                     .
                 </p>
                 <p>
-                    Để xem bản sao, xóa tài khoản hoặc rút lại sự đồng ý, hãy gửi email tới địa chỉ ở mục 1 từ chính email đăng ký. Hiện các yêu cầu này được người quản trị xử lý thủ công; chúng tôi
-                    phản hồi trong thời hạn luật định. Rút lại sự đồng ý không ảnh hưởng đến việc xử lý đã thực hiện trước đó, nhưng chúng tôi sẽ không thể tiếp tục cung cấp tài khoản.
+                    Bạn tự tải bản sao dữ liệu và xóa tài khoản ở trang Cài đặt tài khoản. Để rút lại sự đồng ý theo cách khác, hãy gửi email tới địa chỉ ở mục 1 từ chính email đăng ký; chúng tôi phản
+                    hồi trong thời hạn luật định. JobHot lưu thời điểm và trình duyệt của mỗi phiên đăng nhập để bạn xem và đăng xuất được. Với tài khoản chưa có ghi nhận đồng ý, chúng tôi hỏi khi bạn
+                    đăng nhập. Khi xóa tài khoản, hồ sơ, tệp, việc đã lưu, thông báo, lịch phỏng vấn và trạng thái sẵn sàng nhận việc bị xóa; đơn ứng tuyển và hóa đơn được giữ lại, không còn thông tin
+                    cá nhân trong hồ sơ. Rút lại sự đồng ý không ảnh hưởng đến việc xử lý đã thực hiện trước đó, nhưng chúng tôi sẽ không thể tiếp tục cung cấp tài khoản.
                 </p>
             </Section>
 

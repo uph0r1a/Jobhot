@@ -11,21 +11,38 @@ import { renderApp } from '../test/render';
 const saved = (id: number) => ({
     jobId: id,
     savedAt: null,
+    daysLeft: null,
+    listId: null,
     title: `Việc ${id}`,
     company: 'Công ty',
     location: 'Hà Nội',
     salary: null,
     workType: 'Toàn thời gian',
-    level: null,
+    level: 'Nhân viên',
     logo: null,
     deadline: null,
 });
-const applied = (id: number) => ({ id, jobId: id, status: 'new', appliedAt: null, title: `Đơn ${id}`, company: 'Công ty', location: 'Hà Nội', salary: null, logo: null });
+const applied = (id: number) => ({
+    id,
+    jobId: id,
+    status: 'new',
+    appliedAt: null,
+    closed: false,
+    title: `Đơn ${id}`,
+    company: 'Công ty',
+    location: 'Hà Nội',
+    salary: null,
+    logo: null,
+    history: [],
+    unread: false,
+    canMessage: true,
+});
 
 describe('Saved jobs page', () => {
     it('asks for page 1 of 20, shows the total, and Sau loads page 2', async () => {
         saveSession({ role: 'user' });
         const calls = mockFetch({
+            'GET /api/v1/me/saved-lists': { body: { lists: [], unsorted: 0 } },
             'GET /api/v1/me/saved-jobs': (request) =>
                 request.query.get('page') === '2' ? paged([saved(21)], { total: 21, page: 2, pageSize: 20 }) : paged([saved(1), saved(2)], { total: 21, pageSize: 20 }),
         });

@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Briefcase } from 'lucide-react';
@@ -19,7 +20,7 @@ import { cleanQuery, isPublicJob } from '../lib/format';
 import { fetchRecommendedJobs } from '../lib/recommended';
 import type { Category, Job } from '../types/api';
 import { fetchLatestJobs } from '../lib/jobs';
-import type { CategoryDto } from '../types/rest';
+import * as schemas from '../lib/apiSchemas';
 
 const POPULAR = ['Frontend', 'Kế toán', 'Marketing', 'Từ xa'];
 
@@ -44,7 +45,7 @@ const Landing = () => {
         setEmployers([]);
         const [jobsResult, categoriesResult, recommended] = await Promise.all([
             fetchLatestJobs(6),
-            restAll<CategoryDto>('/categories', { auth: false }),
+            restAll('/categories', schemas.category, { auth: false }),
             isSeeker ? fetchRecommendedJobs(3) : Promise.resolve(null),
         ]);
 
@@ -57,7 +58,7 @@ const Landing = () => {
         else if (jobsResult.ok) setJobs(jobsResult.jobs.filter(isPublicJob).slice(0, 3));
         else {
             setJobs([]);
-            setError(jobsResult.message || 'Không tải được việc làm.');
+            setError(jobsResult.message || i18n.t('Không tải được việc làm.'));
         }
 
         const list: Category[] = (categoriesResult.data ?? []).map((c) => ({ label: c.name, icon: c.icon ?? undefined, count: c.jobCount }));
@@ -87,15 +88,17 @@ const Landing = () => {
             <section className="mx-auto grid max-w-wide items-center gap-6 px-5 pb-10 pt-9 md:px-12 md:py-12 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
                 <div>
                     <h1 className="mb-5 text-[40px] leading-[1.15] sm:text-5xl lg:text-[56px] xl:text-[68px]">
-                        Việc làm nóng hổi, <br />
-                        <span className="text-ember-deep">đang chờ bạn.</span>
+                        {i18n.t('Việc làm nóng hổi,')} <br />
+                        <span className="text-ember-deep">{i18n.t('đang chờ bạn.')}</span>
                     </h1>
-                    <p className="mb-7 max-w-[32rem] text-base leading-relaxed text-muted md:text-lg">Tìm công việc phù hợp với kỹ năng của bạn. Ứng tuyển và theo dõi hồ sơ ngay trên JobHot.</p>
+                    <p className="mb-7 max-w-[32rem] text-base leading-relaxed text-muted md:text-lg">
+                        {i18n.t('Tìm công việc phù hợp với kỹ năng của bạn. Ứng tuyển và theo dõi hồ sơ ngay trên JobHot.')}
+                    </p>
 
                     <SearchBar keyword={keyword} location={location} onKeywordChange={setKeyword} onLocationChange={setLocation} onSubmit={search} />
 
                     <div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted">
-                        <span>Phổ biến:</span>
+                        <span>{i18n.t('Phổ biến:')}</span>
                         {POPULAR.map((term) => (
                             <Link key={term} to={`/jobs?keyword=${encodeURIComponent(term)}`} className="inline-flex min-h-11 items-center rounded-pill focus-ring">
                                 <Chip tone="ember" className="hover:brightness-95">
@@ -111,14 +114,14 @@ const Landing = () => {
                     <div className="[--color-focus:var(--color-on-ember)]">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                             <h2 id="latest-jobs" className="font-sans text-sm font-bold tracking-normal">
-                                {picked ? 'Gợi ý cho bạn' : 'Mới đăng gần đây'}
+                                {picked ? i18n.t('Gợi ý cho bạn') : i18n.t('Mới đăng gần đây')}
                             </h2>
                             <Link to="/jobs" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-bold underline-offset-4 focus-ring hover:underline">
-                                Xem tất cả <ArrowRight className="size-4" aria-hidden="true" />
+                                {i18n.t('Xem tất cả')} <ArrowRight className="size-4" aria-hidden="true" />
                             </Link>
                         </div>
                         {jobs === null ? (
-                            <div className="grid gap-3" role="status" aria-label="Đang tải việc làm mới">
+                            <div className="grid gap-3" role="status" aria-label={i18n.t('Đang tải việc làm mới')}>
                                 {[0, 1, 2].map((key) => (
                                     <JobCardSkeleton key={key} />
                                 ))}
@@ -129,8 +132,8 @@ const Landing = () => {
                             </div>
                         ) : jobs.length === 0 ? (
                             <div className="rounded-card bg-surface text-ink">
-                                <EmptyState icon={Briefcase} title="Chưa có tin tuyển dụng">
-                                    Quay lại sau nhé — việc làm mới sẽ xuất hiện ở đây.
+                                <EmptyState icon={Briefcase} title={i18n.t('Chưa có tin tuyển dụng')}>
+                                    {i18n.t('Quay lại sau nhé — việc làm mới sẽ xuất hiện ở đây.')}
                                 </EmptyState>
                             </div>
                         ) : (
@@ -150,11 +153,11 @@ const Landing = () => {
             {(categories === null || categories.length > 0) && (
                 <section aria-labelledby="top-industries" className="mx-auto max-w-wide px-5 pb-16 md:px-12 md:pb-[72px]">
                     <h2 id="top-industries" className="mb-2 text-[32px] md:text-4xl">
-                        Ngành đang tuyển nhiều
+                        {i18n.t('Ngành đang tuyển nhiều')}
                     </h2>
 
                     {categories === null ? (
-                        <div className="mt-4 space-y-4" role="status" aria-label="Đang tải ngành nghề">
+                        <div className="mt-4 space-y-4" role="status" aria-label={i18n.t('Đang tải ngành nghề')}>
                             {[0, 1, 2, 3, 4].map((key) => (
                                 <Skeleton key={key} className="h-12" />
                             ))}
@@ -168,7 +171,7 @@ const Landing = () => {
                                             {category.label}
                                         </span>
                                         <span className="tnum flex shrink-0 items-center gap-1.5 text-sm text-muted">
-                                            {category.count} việc <ArrowRight className="size-4" aria-hidden="true" />
+                                            {category.count} {i18n.t('việc')} <ArrowRight className="size-4" aria-hidden="true" />
                                         </span>
                                     </Link>
                                 </li>

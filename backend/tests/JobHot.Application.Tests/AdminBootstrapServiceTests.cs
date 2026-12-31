@@ -9,9 +9,10 @@ namespace JobHot.Application.Tests;
 public sealed class AdminBootstrapServiceTests
 {
     private readonly FakeUsers _users = new();
+    private readonly FakeAudit _audit = new();
     private readonly AdminBootstrapService _service;
 
-    public AdminBootstrapServiceTests() => _service = new AdminBootstrapService(_users, new FakePasswords());
+    public AdminBootstrapServiceTests() => _service = new AdminBootstrapService(_users, new FakePasswords(), _audit, TimeProvider.System);
 
     [Fact]
     public async Task Creates_an_active_administrator_whose_password_is_stored_hashed()
@@ -27,6 +28,9 @@ public sealed class AdminBootstrapServiceTests
         Assert.Equal(result.Value.Id, user.Id);
         Assert.Equal("hash:" + result.Value.Password, user.PasswordHash);
         Assert.NotEqual(result.Value.Password, user.PasswordHash);
+        var entry = Assert.Single(_audit.Entries);
+        Assert.Equal(("admin.create", AdminAccountService.CommandLineActor, "Owner@Example.com"), (entry.Action, entry.AdminId, entry.TargetLabel));
+        Assert.True(result.Value.Audited);
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+import i18n from '../../i18n';
+import type { ReactNode } from 'react';
 import { Search, MapPin } from 'lucide-react';
 import { cx } from '../../lib/format';
 
@@ -17,10 +19,20 @@ interface SearchBarProps {
     onLocationChange: (value: string) => void;
     onSubmit: () => void;
     hideLocationOnMobile?: boolean;
+    /** Replaces the plain keyword box (the job search adds suggestions; the landing page stays small). */
+    /** `field` wraps the input in the labelled box, so a tap anywhere in the box reaches it; anything else (the suggestion list) stays outside that label. */
+    keywordInput?: (className: string, field: (input: ReactNode) => ReactNode) => ReactNode;
     className?: string;
 }
 
-const SearchBar = ({ keyword, location, onKeywordChange, onLocationChange, onSubmit, hideLocationOnMobile = false, className }: SearchBarProps) => (
+const keywordField = (input: ReactNode, className?: string) => (
+    <label className={cx(fieldLabel, className)}>
+        <Search aria-hidden="true" className="absolute left-3 top-4 size-5 text-muted" /> <span aria-hidden="true">{i18n.t('Từ khoá')}</span>
+        {input}
+    </label>
+);
+
+const SearchBar = ({ keyword, location, onKeywordChange, onLocationChange, onSubmit, hideLocationOnMobile = false, keywordInput, className }: SearchBarProps) => (
     <form
         role="search"
         onSubmit={(event) => {
@@ -32,24 +44,37 @@ const SearchBar = ({ keyword, location, onKeywordChange, onLocationChange, onSub
             className,
         )}
     >
-        <label className={cx(fieldLabel, 'md:flex-[3]')}>
-            <Search aria-hidden="true" className="absolute left-3 top-4 size-5 text-muted" /> Từ khoá
-            <input
-                type="search"
-                value={keyword}
-                onChange={(event) => onKeywordChange(event.target.value)}
-                placeholder="Vị trí, kỹ năng, công ty"
-                className={fieldInput}
-                autoComplete="off"
-                enterKeyHint="search"
-            />
-        </label>
+        {keywordInput ? (
+            <div className="relative min-w-0 md:flex-[3]">{keywordInput(fieldInput, keywordField)}</div>
+        ) : (
+            keywordField(
+                <input
+                    type="search"
+                    aria-label={i18n.t('Từ khoá')}
+                    value={keyword}
+                    onChange={(event) => onKeywordChange(event.target.value)}
+                    placeholder={i18n.t('Vị trí, kỹ năng, công ty')}
+                    className={fieldInput}
+                    autoComplete="off"
+                    enterKeyHint="search"
+                />,
+                'md:flex-[3]',
+            )
+        )}
 
         <span aria-hidden="true" className={cx('mx-3 h-px bg-line md:mx-0 md:h-9 md:w-px', hideLocationOnMobile && 'hidden md:block')} />
 
         <label className={cx(fieldLabel, 'md:flex-[2]', hideLocationOnMobile && 'hidden md:flex')}>
-            <MapPin aria-hidden="true" className="absolute left-3 top-4 size-5 text-muted" /> Địa điểm
-            <input type="text" list="job-locations" value={location} onChange={(event) => onLocationChange(event.target.value)} placeholder="Toàn quốc" className={fieldInput} autoComplete="off" />
+            <MapPin aria-hidden="true" className="absolute left-3 top-4 size-5 text-muted" /> {i18n.t('Địa điểm')}
+            <input
+                type="text"
+                list="job-locations"
+                value={location}
+                onChange={(event) => onLocationChange(event.target.value)}
+                placeholder={i18n.t('Toàn quốc')}
+                className={fieldInput}
+                autoComplete="off"
+            />
         </label>
 
         <datalist id="job-locations">
@@ -65,7 +90,7 @@ const SearchBar = ({ keyword, location, onKeywordChange, onLocationChange, onSub
                 hideLocationOnMobile && 'hidden md:block',
             )}
         >
-            Tìm việc
+            {i18n.t('Tìm việc')}
         </button>
     </form>
 );

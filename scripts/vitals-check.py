@@ -106,7 +106,10 @@ class Site(BaseHTTPRequestHandler):
         if path != "/" and target.is_file() and DIST in target.parents:
             headers = {"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("/assets/") else {}
             return self._send(200, TYPES.get(target.suffix, "application/octet-stream"), target.read_bytes(), headers, compress=target.suffix in COMPRESSIBLE)
-        self._send(200, "text/html", (DIST / "index.html").read_bytes(), {"Cache-Control": "public, max-age=0, must-revalidate"}, compress=True)
+        # FEAT-33: as in production, a prerendered page is served as its own file; every other route gets the empty shell.
+        page = DIST / path.strip("/") / "index.html"
+        page = page if page.is_file() and DIST in page.resolve().parents else DIST / "app-shell.html"
+        self._send(200, "text/html", page.read_bytes(), {"Cache-Control": "public, max-age=0, must-revalidate"}, compress=True)
 
     do_POST = do_GET
 

@@ -124,10 +124,17 @@ CREATE TABLE IF NOT EXISTS `employers` (
   CONSTRAINT `fk_employers_logo` FOREIGN KEY (`logo_file_id`) REFERENCES `stored_files` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `employers` (`user_id`, `name`, `industry`, `website`, `company_size`, `address`, `phone`, `description`, `created_at`)
-  SELECT u.`id`, u.`company`, u.`industry`, u.`website`, u.`company_size`, u.`address`, u.`phone`, u.`bio`, COALESCE(u.`created_at`, utc_timestamp())
-  FROM `users` u
-  WHERE u.`role` = 'employer' AND NOT EXISTS (SELECT 1 FROM `employers` e WHERE e.`user_id` = u.`id`);
+-- Guarded: patch 010 drops users.company, and every deploy runs every patch again.
+DELIMITER $$
+BEGIN NOT ATOMIC
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'company') THEN
+    INSERT INTO `employers` (`user_id`, `name`, `industry`, `website`, `company_size`, `address`, `phone`, `description`, `created_at`)
+      SELECT u.`id`, u.`company`, u.`industry`, u.`website`, u.`company_size`, u.`address`, u.`phone`, u.`bio`, COALESCE(u.`created_at`, utc_timestamp())
+      FROM `users` u
+      WHERE u.`role` = 'employer' AND NOT EXISTS (SELECT 1 FROM `employers` e WHERE e.`user_id` = u.`id`);
+  END IF;
+END$$
+DELIMITER ;
 
 -- 6. Jobs ---------------------------------------------------------------------------------------------------------------------------
 --   company_id          ownership of a posting moves from the user (`employer_id`) to the company row
@@ -136,18 +143,25 @@ INSERT INTO `employers` (`user_id`, `name`, `industry`, `website`, `company_size
 --   deleted_at          soft delete: applications and saved rows of a deleted posting are kept (NEW-31)
 --   status default      `pending`: a posting inserted without a status must not skip moderation (NEW-44)
 ALTER TABLE `jobs`
-  ADD COLUMN IF NOT EXISTS `company_id` int(11) DEFAULT NULL AFTER `employer_id`,
+  ADD COLUMN IF NOT EXISTS `company_id` int(11) DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS `salary_min` bigint(20) unsigned DEFAULT NULL AFTER `salary`,
   ADD COLUMN IF NOT EXISTS `salary_max` bigint(20) unsigned DEFAULT NULL AFTER `salary_min`,
   ADD COLUMN IF NOT EXISTS `salary_currency` char(3) NOT NULL DEFAULT 'VND' AFTER `salary_max`,
   ADD COLUMN IF NOT EXISTS `salary_negotiable` tinyint(1) NOT NULL DEFAULT 0 AFTER `salary_currency`,
   ADD COLUMN IF NOT EXISTS `deleted_at` datetime DEFAULT NULL,
-  MODIFY COLUMN `status` enum('pending','active','closed') NOT NULL DEFAULT 'pending',
+  MODIFY COLUMN `status` enum('pending','active','closed','rejected') NOT NULL DEFAULT 'pending',
   ADD CONSTRAINT `fk_jobs_company` FOREIGN KEY IF NOT EXISTS (`company_id`) REFERENCES `employers` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT IF NOT EXISTS `chk_jobs_salary_range` CHECK (`salary_min` IS NULL OR `salary_max` IS NULL OR `salary_min` <= `salary_max`),
   ADD CONSTRAINT IF NOT EXISTS `chk_jobs_salary_currency` CHECK (`salary_currency` IN ('VND', 'USD'));
 
-UPDATE `jobs` j JOIN `employers` e ON e.`user_id` = j.`employer_id` SET j.`company_id` = e.`id` WHERE j.`company_id` IS NULL;
+-- Guarded: patch 010 drops jobs.employer_id, and every deploy runs every patch again.
+DELIMITER $$
+BEGIN NOT ATOMIC
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'jobs' AND column_name = 'employer_id') THEN
+    UPDATE `jobs` j JOIN `employers` e ON e.`user_id` = j.`employer_id` SET j.`company_id` = e.`id` WHERE j.`company_id` IS NULL;
+  END IF;
+END$$
+DELIMITER ;
 
 -- Salary backfill. Only rows that have no structured value yet are touched, so a second run changes nothing. Understood shapes
 -- (case-insensitive, with or without Vietnamese diacritics):

@@ -1,0 +1,12 @@
+# Job alert e-mails (FEAT-15). Install: see docs/job-alerts.md. The command runs inside the running API container, so it uses the API's own database and mail settings.
+# A failed run shows in `systemctl status jobhot-job-alerts` and `journalctl -u jobhot-job-alerts`; unsent jobs are offered again by the next run.
+[Unit]
+Description=JobHot job alert e-mails
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jobhot
+ExecStart=/usr/bin/bash -c 'JOBHOT_TAG=$$(awk "NF {t = $$3} END {print t}" deploy/.state/prod.releases) exec docker compose -p jobhot-prod --env-file deploy/prod.env -f deploy/docker-compose.yml exec -T api dotnet JobHot.Api.dll job-alerts send'
+TimeoutStartSec=1h

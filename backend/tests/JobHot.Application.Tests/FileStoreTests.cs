@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using JobHot.Application.Common;
 using JobHot.Application.Files;
 
 namespace JobHot.Application.Tests;
@@ -9,14 +10,14 @@ public sealed class FileStoreTests
     private readonly FileStore _store = new(new MemoryStorage());
 
     [Theory]
-    [InlineData("application/pdf", "application/pdf", "pdf")]
-    [InlineData("application/msword", "application/msword", "doc")]
-    [InlineData("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx")]
-    public void A_cv_is_typed_from_its_bytes(string declared, string expected, string extension)
+    [InlineData("application/pdf", "pdf")]
+    [InlineData("application/msword", "doc")]
+    [InlineData("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx")]
+    public void A_cv_is_typed_from_its_bytes(string expected, string extension)
     {
         byte[] bytes = extension switch { "pdf" => Samples.Pdf, "doc" => Samples.Doc, _ => Samples.Docx };
 
-        var result = _store.Prepare(FileKinds.Cv, Samples.DataUrl(declared, bytes), null);
+        var result = _store.Prepare(FileKinds.Cv, bytes, null);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(expected, result.Value.Metadata.ContentType);
@@ -26,10 +27,10 @@ public sealed class FileStoreTests
     }
 
     [Fact]
-    public void The_declared_type_cannot_relabel_the_bytes()
+    public void The_file_name_cannot_relabel_the_bytes()
     {
-        // declared as a PDF, but the bytes say Word: stored and served as what the bytes are
-        var result = _store.Prepare(FileKinds.Cv, Samples.DataUrl("application/pdf", Samples.Doc), "cv.pdf");
+        // named as a PDF, but the bytes say Word: stored and served as what the bytes are
+        var result = _store.Prepare(FileKinds.Cv, Samples.Doc, "cv.pdf");
 
         Assert.True(result.IsSuccess);
         Assert.Equal("application/msword", result.Value.Metadata.ContentType);
@@ -43,53 +44,48 @@ public sealed class FileStoreTests
     {
         var bytes = what switch { "png" => Samples.Png, "html" => Samples.Html, _ => Samples.PlainZip };
 
-        var result = _store.Prepare(FileKinds.Cv, Samples.DataUrl("application/pdf", bytes), "cv.pdf");
-
-        Assert.False(result.IsSuccess);
-        Assert.Equal("profile.cv_invalid", result.Error.Code);
-    }
-
-    [Theory]
-    [InlineData("data:application/pdf;base64,@@@")]
-    [InlineData("data:text/html;base64,PHNjcmlwdD4=")]
-    [InlineData("application/pdf;base64,JVBERi0=")]
-    [InlineData("data:application/pdf,%PDF-1.4")]
-    public void A_cv_with_a_bad_header_or_bad_base64_is_refused(string dataUrl)
-    {
-        var result = _store.Prepare(FileKinds.Cv, dataUrl, null);
+        var result = _store.Prepare(FileKinds.Cv, bytes, "cv.pdf");
 
         Assert.False(result.IsSuccess);
         Assert.Equal("profile.cv_invalid", result.Error.Code);
     }
 
     [Fact]
-    public void An_oversized_cv_is_refused_before_it_is_decoded()
+    public void A_cv_over_the_cap_is_refused_and_one_at_the_cap_is_not()
     {
-        var huge = "data:application/pdf;base64," + new string('A', 14_000_001);
+        var atCap = new byte[Input.MaxCvBytes];
+        Samples.Pdf.CopyTo(atCap, 0);
+        var over = new byte[Input.MaxCvBytes + 1];
+        Samples.Pdf.CopyTo(over, 0);
 
-        var result = _store.Prepare(FileKinds.Cv, huge, null);
+        Assert.True(_store.Prepare(FileKinds.Cv, atCap, null).IsSuccess);
+        Assert.Equal("profile.cv_too_large", _store.Prepare(FileKinds.Cv, over, null).Error.Code);
+    }
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal("profile.cv_too_large", result.Error.Code);
+    [Fact]
+    public void Only_the_last_segment_of_the_client_file_name_is_kept()
+    {
+        Assert.Equal("cv.pdf", _store.Prepare(FileKinds.Cv, Samples.Pdf, "C:\\Users\\an\\cv.pdf").Value.Metadata.OriginalName);
+        Assert.Equal("passwd", _store.Prepare(FileKinds.Cv, Samples.Pdf, "../../etc/passwd").Value.Metadata.OriginalName);
     }
 
     [Fact]
     public void A_cv_file_name_over_255_characters_is_refused_and_the_client_name_is_kept_otherwise()
     {
-        Assert.Equal("profile.cv_name_too_long", _store.Prepare(FileKinds.Cv, Samples.DataUrl("application/pdf", Samples.Pdf), new string('a', 256)).Error.Code);
-        Assert.Equal("Nguyễn Văn A.pdf", _store.Prepare(FileKinds.Cv, Samples.DataUrl("application/pdf", Samples.Pdf), "  Nguyễn Văn A.pdf ").Value.Metadata.OriginalName);
+        Assert.Equal("profile.cv_name_too_long", _store.Prepare(FileKinds.Cv, Samples.Pdf, new string('a', 256)).Error.Code);
+        Assert.Equal("Nguyễn Văn A.pdf", _store.Prepare(FileKinds.Cv, Samples.Pdf, "  Nguyễn Văn A.pdf ").Value.Metadata.OriginalName);
     }
 
     [Theory]
-    [InlineData("image/png", "image/png", "png")]
-    [InlineData("image/jpeg", "image/jpeg", "jpg")]
-    [InlineData("image/gif", "image/gif", "gif")]
-    [InlineData("image/webp", "image/webp", "webp")]
-    public void An_avatar_is_typed_from_its_bytes_and_named_by_the_server(string declared, string expected, string extension)
+    [InlineData("image/png", "png")]
+    [InlineData("image/jpeg", "jpg")]
+    [InlineData("image/gif", "gif")]
+    [InlineData("image/webp", "webp")]
+    public void An_avatar_is_typed_from_its_bytes_and_named_by_the_server(string expected, string extension)
     {
         byte[] bytes = extension switch { "png" => Samples.Png, "jpg" => Samples.Jpeg, "gif" => Samples.Gif, _ => Samples.Webp };
 
-        var result = _store.Prepare(FileKinds.Avatar, Samples.DataUrl(declared, bytes), "../../etc/passwd");
+        var result = _store.Prepare(FileKinds.Avatar, bytes, "../../etc/passwd");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(expected, result.Value.Metadata.ContentType);
@@ -97,12 +93,11 @@ public sealed class FileStoreTests
     }
 
     [Theory]
-    [InlineData("image/png", "html")]
-    [InlineData("image/svg+xml", "html")]
-    [InlineData("image/png", "pdf")]
-    public void An_avatar_that_is_not_a_raster_image_is_refused(string declared, string what)
+    [InlineData("html")]
+    [InlineData("pdf")]
+    public void An_avatar_that_is_not_a_raster_image_is_refused(string what)
     {
-        var result = _store.Prepare(FileKinds.Avatar, Samples.DataUrl(declared, what == "pdf" ? Samples.Pdf : Samples.Html), null);
+        var result = _store.Prepare(FileKinds.Avatar, what == "pdf" ? Samples.Pdf : Samples.Html, null);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("profile.avatar_invalid", result.Error.Code);
@@ -112,7 +107,7 @@ public sealed class FileStoreTests
     public void Storage_keys_are_32_random_hex_characters_and_never_repeat()
     {
         var keys = Enumerable.Range(0, 50)
-            .Select(_ => _store.Prepare(FileKinds.Avatar, Samples.DataUrl("image/png", Samples.Png), null).Value.Metadata.StorageKey)
+            .Select(_ => _store.Prepare(FileKinds.Avatar, Samples.Png, null).Value.Metadata.StorageKey)
             .ToList();
 
         Assert.True(keys.All(AvatarService.IsStorageKey));
@@ -124,7 +119,7 @@ public sealed class FileStoreTests
     {
         var storage = new MemoryStorage();
         var store = new FileStore(storage);
-        var upload = store.Prepare(FileKinds.Cv, Samples.DataUrl("application/pdf", Samples.Pdf), null).Value;
+        var upload = store.Prepare(FileKinds.Cv, Samples.Pdf, null).Value;
         Assert.Empty(storage.Files);
 
         await store.SaveAsync(upload, CancellationToken.None);

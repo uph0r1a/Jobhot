@@ -137,7 +137,7 @@ describe('the dark blocks', () => {
     });
 
     // These keep their light value on purpose: what sits on them does not change with the theme.
-    const FIXED = ['on-ember', 'on-band', 'danger-solid', 'ember-solid', 'on-solid', 'ember'];
+    const FIXED = ['on-ember', 'on-band', 'danger-solid', 'ember-solid', 'on-solid', 'ember', 'logo-plate'];
     it('leave the fixed colours alone', () => {
         for (const name of FIXED) expect(`color-${name}` in forcedDark, name).toBe(false);
     });

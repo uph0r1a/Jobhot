@@ -2,4 +2,8 @@
   <ItemGroup>
     <ProjectReference Include="..\JobHot.Domain\JobHot.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- BUG-24: passwords seen in breaches; checked without any network call, so no password or hash of one leaves the server. -->
+    <EmbeddedResource Include="Auth/breached-passwords.txt" LogicalName="breached-passwords.txt" />
+  </ItemGroup>
 </Project>

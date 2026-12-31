@@ -20,6 +20,7 @@ type Route = {
     src?: string;
     dest?: string;
     handle?: 'filesystem';
+    has?: { type: 'header'; key: string; value: string }[];
     status?: number;
     continue?: boolean;
     headers?: Record<string, string>;
@@ -46,15 +47,22 @@ export const CLIENT_PATHS = [
     '/',
     '/jobs',
     '/jobs/:id',
+    '/viec-lam/:slug',
     '/companies',
+    '/companies/:id',
+    '/alerts/unsubscribe',
     '/contact',
     '/about',
     '/privacy',
+    '/verify-email',
     '/terms',
+    '/overview',
     '/saved',
     '/applications',
+    '/notifications',
     '/messages',
     '/account',
+    '/settings',
     '/login',
     '/register',
     '/forgot-password',
@@ -67,6 +75,12 @@ const clientRoutePattern = `^(?:${CLIENT_PATHS.filter((path) => path !== '/')
     .map((path) => path.replace(/:[a-z]+/g, '[^/]+'))
     .join('|')}|/)/?$`;
 
+/** FEAT-35: crawlers and link-preview bots that get the API's job page. The same list is in deploy/Caddyfile (scripts/seo-routing.test.ts). */
+export const BOT_AGENTS = ['Googlebot', 'bingbot', 'facebookexternalhit', 'Facebot', 'ZaloBot', 'Twitterbot', 'LinkedInBot', 'Slackbot', 'TelegramBot', '^WhatsApp/', 'Applebot'];
+// Vercel matches the whole header value and is case sensitive, so each name is listed as the bot writes it.
+const botAgent = `(${BOT_AGENTS.map((name) => (name.startsWith('^') ? name.slice(1) : `.*${name}`)).join('|')}).*`;
+const toBot = (route: Route): Route => ({ ...route, has: [{ type: 'header', key: 'user-agent', value: botAgent }] });
+
 export const config = {
     framework: 'vite',
     buildCommand: 'npm run build',
@@ -74,12 +88,16 @@ export const config = {
     routes: [
         // API first: these paths are never answered with the HTML shell (and no static file lives at them).
         proxy('^/api/(.*)$', '$API_ORIGIN/api/$1'),
+        toBot(proxy('^/(?:jobs/|viec-lam/(?:[^/]*-)?)([0-9]+)/?$', '$API_ORIGIN/seo/jobs/$1')),
+        proxy('^/(sitemap(?:-pages|-jobs)?\\.xml)$', '$API_ORIGIN/$1'),
         // Hashed build output: cache for a year.
         { src: '^/assets/(.*)$', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
         // Real files (index.html, manifest.json, favicon.ico, robots.txt) are served as they are; everything below only runs when no file matched.
         { handle: 'filesystem' },
         // VER-01: a client route is answered with the shell, so a refresh on /jobs/12 works. The shell revalidates, so a new deploy is picked up at once.
-        { src: clientRoutePattern, headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' }, dest: '/index.html' },
+        // FEAT-33: prerendered pages have their own file ("/" is index.html, served above).
+        { src: '^/(jobs|companies|about|contact)/?$', headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' }, dest: '/$1/index.html' },
+        { src: clientRoutePattern, headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' }, dest: '/app-shell.html' },
         // UI-14: anything else is a real 404: the same shell (dist/404.html, written by the build), which draws the 404 page, with status 404 and noindex.
         { src: '^/.*$', status: 404, headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' }, dest: '/404.html' },
     ] satisfies Route[],

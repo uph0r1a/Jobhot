@@ -1,7 +1,7 @@
 namespace JobHot.Infrastructure.Email;
 
 /// <summary>A ready-to-send message. <paramref name="TextBody"/> is the plain-text alternative of <paramref name="HtmlBody"/>.</summary>
-public sealed record EmailMessage(string To, string? ToName, string Subject, string HtmlBody, string TextBody);
+public sealed record EmailMessage(string To, string? ToName, string Subject, string HtmlBody, string TextBody, string? ReplyTo = null);
 
 public sealed class SmtpOptions
 {

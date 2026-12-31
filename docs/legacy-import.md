@@ -18,7 +18,7 @@ One-off. It moves the data of the PHP-era MariaDB into the schema the .NET API r
 - **Time zone.** Legacy `DATETIME`s are the local time of the machine that wrote them. Only you know that machine, so `--source-utc-offset` is required and has no default. Vietnam is `+07:00` (no daylight saving); the import subtracts the offset. Zero dates (`0000-00-00`) are left alone and counted in the report. `jobs.deadline` is a `DATE`, not an instant, and is not shifted.
 - **Passwords.** `--passwords keep` (default) leaves the `$2y$` bcrypt hashes. The API already verifies `$2a/$2b/$2x/$2y` and rewrites a cost below 12 after a successful login (`BCryptPasswordService`, NEW-09), so no custom hasher is needed. A value that is not bcrypt becomes `!password-reset-required`, which can never verify. `--passwords reset` does that for **every** account: use it if the old database may have leaked (SEC-02/03 say the PHP credentials were exposed). Either way users can use "forgot password".
 - **Files.** `users.cv_data` and `users.avatar` data URLs go through the same rules as an upload (`FileStore.Prepare`): the header, the size cap, base64, and the magic bytes, not the declared type. A good one becomes `<files-dir>/<first 2 of key>/<32-hex key>` (mode 0640) plus a `stored_files` row and `users.cv_file_id` / `avatar_file_id`. Each application gets the candidate's CV as its snapshot, as a new application would. A blob that fails is **skipped and listed** (user id and reason only); nothing about it is changed.
-- **Legacy columns stay.** `cv_data`, `avatar` and the company columns remain until the contract patch of MIG-08 (rollback needs them). `--clear-legacy-blobs` empties `cv_data` / `avatar` for the rows that were converted, if the database is too big.
+- **Legacy columns are dropped** by `backend/db/010_contract_drop_legacy_columns.sql` (MIG-08), which the import applies last, after the files are written. If any blob was skipped, the patch is left out (see below). The old database and its dump are not touched: they are the way back.
 - **One-time codes** (`otp_tokens`) are deleted: they expire in minutes and a sign-in at cutover needs a fresh one.
 
 ## Running it
@@ -39,6 +39,17 @@ Exit codes: 0 done and verified; 1 refused before changing anything, or a step f
 cleared by dropping the target database and the files directory it was given, then starting again. Read the report: skipped blobs, shared hashes
 (one group means several accounts share one password hash: the demo seed does; a real database should not), zero dates, how many values changed to NFC.
 The report holds counts only, no e-mail, hash or file content.
+
+## Blobs that could not be converted
+
+The report lists them (user id and reason). Patch 010 refuses to run while they exist, so the next deploy stops at the migrate step. For each one, either get a good file from the old database and have the person upload it again later, or decide to lose it. Then, on the **new** database only:
+
+```sql
+UPDATE users SET cv_data = NULL WHERE cv_file_id IS NULL;      -- discards the unconverted CVs
+UPDATE users SET avatar = NULL WHERE avatar_file_id IS NULL;   -- discards the unconverted pictures
+```
+
+The next deploy (or `mariadb jobhot < backend/db/010_contract_drop_legacy_columns.sql`) then drops the columns.
 
 ## What is not covered here
 

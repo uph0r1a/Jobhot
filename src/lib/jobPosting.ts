@@ -1,5 +1,6 @@
 import type { Job } from '../types/api';
-import { nfc, toLines } from './format';
+import { nfc } from './format';
+import { inlineHtml, listItems, richTextHtml } from './richText';
 
 /** schema.org `JobPosting` for the job-detail page (UI-09), so search engines can show the job in their job listings. */
 
@@ -38,8 +39,8 @@ const EMPLOYMENT_TYPE: Array<[RegExp, string]> = [
 export const employmentType = (workType: string | undefined): string | undefined => EMPLOYMENT_TYPE.find(([pattern]) => pattern.test(workType ?? ''))?.[1];
 
 const section = (title: string, text: string | undefined): string => {
-    const lines = toLines(text);
-    return lines.length ? `<h3>${title}</h3><ul>${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
+    const lines = listItems(text);
+    return lines.length ? `<h3>${title}</h3><ul>${lines.map((line) => `<li>${inlineHtml(line)}</li>`).join('')}</ul>` : '';
 };
 
 const escapeHtml = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -47,7 +48,7 @@ const escapeHtml = (value: string): string => value.replace(/&/g, '&amp;').repla
 /** Builds the structured data, leaving out every field the job does not have (Google rejects empty values). `url` is the page's own address. */
 export const buildJobPostingLd = (job: Job, url: string): Record<string, unknown> => {
     const description = [
-        job.description ? `<p>${escapeHtml(nfc(job.description)).replace(/\n+/g, '</p><p>')}</p>` : '',
+        job.description ? richTextHtml(nfc(job.description)) : '',
         section('Trách nhiệm công việc', job.responsibilities),
         section('Yêu cầu', job.requirements),
         section('Quyền lợi', job.benefits),
@@ -82,7 +83,9 @@ export const buildJobPostingLd = (job: Job, url: string): Record<string, unknown
             value: { '@type': 'QuantitativeValue', minValue: salary.min, maxValue: salary.max, unitText: 'MONTH' },
         };
     }
-    if (job.logo && /^https?:\/\//i.test(job.logo)) (ld.hiringOrganization as Record<string, unknown>).logo = job.logo;
+    // an uploaded logo (FEAT-09) is a path on our own site: search engines need the full address
+    const logo = job.logo && new URL(job.logo, url).href;
+    if (logo && /^https?:\/\//i.test(logo)) (ld.hiringOrganization as Record<string, unknown>).logo = logo;
 
     return ld;
 };

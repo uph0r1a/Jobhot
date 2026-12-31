@@ -7,7 +7,7 @@
    Revision 3 (2026-12-05, UI-02): dark values. Token names are ROLES, not shades: cream = page background, surface = card, ink = text, ember-deep = orange text,
    and so on. A dark theme redefines the same names, so every utility (bg-cream, text-ink, border-line ...) follows without a `dark:` prefix anywhere.
    Colours that must NOT change with the theme are separate tokens, listed in the FIXED block below (text on the orange fill, the footer band, solid fills with white text, the dialog scrim).
-   Theme is chosen by the system (prefers-color-scheme) and can be forced with <html data-theme="light|dark"> (no switch is built yet). Every pair is measured in scripts/theme-tokens.test.ts. */
+   Theme is chosen by the system (prefers-color-scheme) and can be forced with <html data-theme="light|dark"> (the switch: src/lib/theme.ts). Every pair is measured in scripts/theme-tokens.test.ts. */
 @theme {
   --color-cream: #FFF8F0;        /* page background */
   --color-surface: #FFFFFF;      /* cards, inputs */
@@ -39,6 +39,7 @@
   --color-ember-solid: #B83B08;  /* checked-checkbox fill, with --color-on-solid: 5.4:1 */
   --color-on-solid: #FFFFFF;
   --color-scrim: rgb(26 20 16 / 0.45); /* dialog backdrop; stronger in the dark theme */
+  --color-logo-plate: #FFFFFF;   /* behind uploaded company logos: a transparent logo with dark lettering would vanish on a dark surface (NEW-140) */
 
   /* Motion (UI-02). Everything that animates reads these; prefers-reduced-motion shortens them to nothing at the end of this file. */
   --duration-pop: 180ms;         /* toast, popover */

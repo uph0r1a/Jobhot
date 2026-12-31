@@ -8,6 +8,10 @@
     <InternalsVisibleTo Include="JobHot.Api.Harness" />
   </ItemGroup>
   <ItemGroup>
+    <!-- PRAC-22: for dotnet ef only; not part of the published output. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\JobHot.Application\JobHot.Application.csproj" />
     <ProjectReference Include="..\JobHot.Infrastructure\JobHot.Infrastructure.csproj" />
   </ItemGroup>

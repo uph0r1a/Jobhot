@@ -1,5 +1,10 @@
+import { TIME_ZONE, vietnamToday } from '../../lib/format';
+import i18n from '../../i18n';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Check, CheckCheck, Ellipsis, Search, Send, Smile, SquarePen, X } from 'lucide-react';
+import type { z } from '../../lib/zod';
+import * as schemas from '../../lib/apiSchemas';
+import type { Compose } from '../../lib/api.generated';
 import './inbox.css';
 
 export interface Thread {
@@ -13,6 +18,8 @@ export interface Thread {
     unread: number;
     photo?: string;
     subtitle?: string;
+    /** NEW-236: the posting was deleted; the history is shown, nothing can be added. */
+    readOnly?: boolean;
 }
 export interface Message {
     id: number;
@@ -21,7 +28,7 @@ export interface Message {
     sentAt: string;
     body: string;
 }
-export type RequestInbox = <T>(path: string, body?: object) => Promise<T>;
+export type RequestInbox = <T>(path: string, body?: object, schema?: z.ZodMiniType<T>) => Promise<T>;
 interface Options {
     request: RequestInbox;
     initial?: number;
@@ -30,15 +37,14 @@ interface Options {
     header?: (threads: Thread[], open: (id: number) => void) => ReactNode;
 }
 const parse = (date: string) => new Date(/[Z+]|-\d\d:\d\d$/.test(date) ? date : date + 'Z');
-const time = (date: string, en: boolean) => parse(date).toLocaleTimeString(en ? 'en-US' : 'vi-VN', { hour: 'numeric', minute: '2-digit' });
+const time = (date: string, en: boolean) => parse(date).toLocaleTimeString(en ? 'en-US' : 'vi-VN', { hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE });
 function day(date: string, en: boolean, short = false) {
+    // NEW-32: "today" and "yesterday" are Vietnam's calendar days, like the dates shown.
     const d = parse(date),
-        today = new Date(),
-        yesterday = new Date();
-    yesterday.setDate(today.getDate() - 1);
-    if (d.toDateString() === today.toDateString()) return short ? time(date, en) : en ? 'Today' : 'Hôm nay';
-    if (d.toDateString() === yesterday.toDateString()) return en ? 'Yesterday' : 'Hôm qua';
-    return d.toLocaleDateString(en ? 'en-US' : 'vi-VN', { day: 'numeric', month: 'short', year: d.getFullYear() !== today.getFullYear() ? 'numeric' : undefined });
+        on = vietnamToday(d.getTime());
+    if (on === vietnamToday()) return short ? time(date, en) : en ? 'Today' : i18n.t('Hôm nay');
+    if (on === vietnamToday(Date.now() - 86_400_000)) return en ? 'Yesterday' : i18n.t('Hôm qua');
+    return d.toLocaleDateString(en ? 'en-US' : 'vi-VN', { day: 'numeric', month: 'short', timeZone: TIME_ZONE, year: on.slice(0, 4) !== vietnamToday().slice(0, 4) ? 'numeric' : undefined });
 }
 function Face({ thread: t }: { thread: Thread }) {
     return (
@@ -62,12 +68,12 @@ function Picker({ threads, open, close, en }: { threads: Thread[]; open: (id: nu
     useEffect(() => {
         dialog.current?.showModal();
     }, []);
-    const results = threads.filter((t) => matches(t, q));
+    const results = threads.filter((t) => !t.readOnly && matches(t, q));
     return (
         <dialog ref={dialog} className="jh-picker" onClose={close}>
             <div className="jh-row">
-                <strong>{en ? 'New message' : 'Tin nhắn mới'}</strong>
-                <button type="button" aria-label={en ? 'Close' : 'Đóng'} onClick={close}>
+                <strong>{en ? 'New message' : i18n.t('Tin nhắn mới')}</strong>
+                <button type="button" aria-label={en ? 'Close' : i18n.t('Đóng')} onClick={close}>
                     <X />
                 </button>
             </div>
@@ -83,19 +89,19 @@ function Picker({ threads, open, close, en }: { threads: Thread[]; open: (id: nu
                     </span>
                 </button>
             ))}
-            {!results.length && <p>{en ? 'No matching applications' : 'Không có đơn ứng tuyển phù hợp'}</p>}
+            {!results.length && <p>{en ? 'No matching applications' : i18n.t('Không có đơn ứng tuyển phù hợp')}</p>}
         </dialog>
     );
 }
 const matches = (t: Thread, q: string) => [t.name, t.company, t.title, t.preview].join(' ').toLowerCase().includes(q.trim().toLowerCase());
 function SearchBox({ q, change, en }: { q: string; change: (s: string) => void; en: boolean }) {
-    const label = en ? 'Search conversations' : 'Tìm cuộc trò chuyện';
+    const label = en ? 'Search conversations' : i18n.t('Tìm cuộc trò chuyện');
     return (
         <label className="jh-search">
             <Search size={18} />
             <input aria-label={label} placeholder={label} value={q} onChange={(e) => change(e.target.value)} />
             {q && (
-                <button type="button" aria-label={en ? 'Clear' : 'Xóa'} onClick={() => change('')}>
+                <button type="button" aria-label={en ? 'Clear' : i18n.t('Xóa')} onClick={() => change('')}>
                     <X size={16} />
                 </button>
             )}
@@ -123,7 +129,7 @@ export default function Inbox({ request, initial, english: en = false, viewJob, 
             const rows: Thread[] = [];
             let count = 0;
             for (let page = 1; page <= INBOX_MAX_PAGES; page += 1) {
-                const data = await request<{ items: Thread[]; total: number }>(`?page=${page}&pageSize=${INBOX_PAGE_SIZE}`);
+                const data = await request(`?page=${page}&pageSize=${INBOX_PAGE_SIZE}`, undefined, schemas.paged(schemas.thread));
                 rows.push(...data.items);
                 count = data.total;
                 const everything = data.items.length === 0 || rows.length >= data.total;
@@ -181,17 +187,17 @@ export default function Inbox({ request, initial, english: en = false, viewJob, 
             {header?.(all, open)}
             <div className="jh-inbox">
                 <div className="jh-heading">
-                    <h1>{en ? 'Messages' : 'Tin nhắn'}</h1>
+                    <h1>{en ? 'Messages' : i18n.t('Tin nhắn')}</h1>
                     <button type="button" className="jh-primary" onClick={() => setPicker(true)}>
                         <SquarePen size={17} />
-                        {en ? 'New message' : 'Tin nhắn mới'}
+                        {en ? 'New message' : i18n.t('Tin nhắn mới')}
                     </button>
                 </div>
                 {error && (
                     <p role="alert">
-                        {en ? 'Could not refresh inbox.' : 'Không thể tải hộp thư.'}{' '}
+                        {en ? 'Could not refresh inbox.' : i18n.t('Không thể tải hộp thư.')}{' '}
                         <button type="button" onClick={load}>
-                            {en ? 'Retry' : 'Thử lại'}
+                            {en ? 'Retry' : i18n.t('Thử lại')}
                         </button>
                     </p>
                 )}
@@ -201,10 +207,10 @@ export default function Inbox({ request, initial, english: en = false, viewJob, 
                             <SearchBox q={q} change={setQ} en={en} />
                             <div className="jh-tabs">
                                 <button type="button" aria-pressed={!unread} onClick={() => setUnread(false)}>
-                                    {en ? 'All messages' : 'Tất cả'}
+                                    {en ? 'All messages' : i18n.t('Tất cả')}
                                 </button>
                                 <button type="button" aria-pressed={unread} onClick={() => setUnread(true)}>
-                                    {en ? 'Unread' : 'Chưa đọc'} {!!count && <span>{count}</span>}
+                                    {en ? 'Unread' : i18n.t('Chưa đọc')} {!!count && <span>{count}</span>}
                                 </button>
                             </div>
                         </div>
@@ -220,23 +226,23 @@ export default function Inbox({ request, initial, english: en = false, viewJob, 
                                         <span>{t.company}</span>
                                         <span className="jh-row">
                                             <span>{t.preview || t.title}</span>
-                                            {!!t.unread && <i aria-label={en ? 'Unread' : 'Chưa đọc'} />}
+                                            {!!t.unread && <i aria-label={en ? 'Unread' : i18n.t('Chưa đọc')} />}
                                         </span>
                                     </span>
                                 </button>
                             ))}
                             {!!threads && threads.length < total && (
                                 <button type="button" className="jh-more-threads" onClick={more}>
-                                    {en ? 'Load more conversations' : 'Tải thêm cuộc trò chuyện'} ({threads.length}/{total})
+                                    {en ? 'Load more conversations' : i18n.t('Tải thêm cuộc trò chuyện')} ({threads.length}/{total})
                                 </button>
                             )}
-                            {!filtered.length && <p className="jh-empty">{threads ? (en ? 'No conversations found' : 'Không có cuộc trò chuyện') : en ? 'Loading…' : 'Đang tải…'}</p>}
+                            {!filtered.length && <p className="jh-empty">{threads ? (en ? 'No conversations found' : i18n.t('Không có cuộc trò chuyện')) : en ? 'Loading…' : i18n.t('Đang tải…')}</p>}
                         </div>
                     </aside>
                     {active && (wide || mobile) ? (
                         <Chat key={active.id} thread={active} request={request} en={en} back={() => setMobile(false)} refresh={load} viewJob={viewJob} />
                     ) : (
-                        <p className="jh-empty">{threads && (en ? 'Choose a conversation or start a new message.' : 'Chọn cuộc trò chuyện hoặc gửi tin nhắn mới.')}</p>
+                        <p className="jh-empty">{threads && (en ? 'Choose a conversation or start a new message.' : i18n.t('Chọn cuộc trò chuyện hoặc gửi tin nhắn mới.'))}</p>
                     )}
                 </div>
                 {picker && <Picker threads={all} open={open} close={() => setPicker(false)} en={en} />}
@@ -263,7 +269,7 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
         async (before?: number) => {
             const n = ++version.current;
             try {
-                const data = await request<Message[]>(`/${t.id}${before ? '?before=' + before : ''}`);
+                const data = await request(`/${t.id}${before ? '?before=' + before : ''}`, undefined, schemas.chatMessages);
                 if (version.current !== n) return;
                 setFailed(false);
                 const list = [...data].reverse();
@@ -310,7 +316,7 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
         setEmoji(false);
         setSendError(false);
         try {
-            await request(`/${t.id}`, { body });
+            await request(`/${t.id}`, { body } satisfies Compose);
             setDraft('');
             setTerm('');
             setSearch(false);
@@ -328,7 +334,7 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
     return (
         <section className="jh-chat" aria-label={t.name}>
             <div className="jh-top">
-                <button type="button" className="jh-back" aria-label={en ? 'Back' : 'Trở về'} onClick={back}>
+                <button type="button" className="jh-back" aria-label={en ? 'Back' : i18n.t('Trở về')} onClick={back}>
                     <ArrowLeft />
                 </button>
                 <Face thread={t} />
@@ -336,11 +342,13 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
                     <strong>{t.name}</strong>
                     <small>{t.subtitle || t.company}</small>
                 </div>
-                <button type="button" className="jh-view" onClick={() => (viewJob ? viewJob(t) : window.location.assign(`/jobs/${t.jobId}`))}>
-                    {en ? 'View job' : 'Xem tin'}
-                    <ArrowUpRight size={16} />
-                </button>
-                <button type="button" aria-expanded={menu} aria-label={en ? 'More options' : 'Tùy chọn'} onClick={() => setMenu(!menu)}>
+                {!t.readOnly && (
+                    <button type="button" className="jh-view" onClick={() => (viewJob ? viewJob(t) : window.location.assign(`/jobs/${t.jobId}`))}>
+                        {en ? 'View job' : 'Xem tin'}
+                        <ArrowUpRight size={16} />
+                    </button>
+                )}
+                <button type="button" aria-expanded={menu} aria-label={en ? 'More options' : i18n.t('Tùy chọn')} onClick={() => setMenu(!menu)}>
                     <Ellipsis />
                 </button>
                 {menu && (
@@ -353,7 +361,7 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
                                 setMenu(false);
                             }}
                         >
-                            {search ? (en ? 'Close search' : 'Đóng') : en ? 'Search in conversation' : 'Tìm trong hội thoại'}
+                            {search ? (en ? 'Close search' : i18n.t('Đóng')) : en ? 'Search in conversation' : i18n.t('Tìm trong hội thoại')}
                         </button>
                     </div>
                 )}
@@ -379,15 +387,29 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
             >
                 {more && (
                     <button type="button" className="jh-more" onClick={() => load(items?.[0]?.id)}>
-                        {en ? 'Earlier messages' : 'Tin nhắn trước'}
+                        {en ? 'Earlier messages' : i18n.t('Tin nhắn trước')}
                     </button>
                 )}
                 {failed && (
                     <button type="button" onClick={() => load()}>
-                        {en ? 'Unable to load. Retry' : 'Không tải được. Thử lại'}
+                        {en ? 'Unable to load. Retry' : i18n.t('Không tải được. Thử lại')}
                     </button>
                 )}
-                {visible?.length === 0 && <p className="jh-empty">{term ? (en ? 'No matches' : 'Không tìm thấy') : en ? 'Send the first message' : 'Gửi tin nhắn đầu tiên'}</p>}
+                {visible?.length === 0 && (
+                    <p className="jh-empty">
+                        {term
+                            ? en
+                                ? 'No matches'
+                                : i18n.t('Không tìm thấy')
+                            : t.readOnly
+                              ? en
+                                  ? 'No messages'
+                                  : i18n.t('Chưa có tin nhắn')
+                              : en
+                                ? 'Send the first message'
+                                : i18n.t('Gửi tin nhắn đầu tiên')}
+                    </p>
+                )}
                 {visible?.map((m, i) => {
                     const date = day(m.sentAt, en);
                     const prev = visible[i - 1];
@@ -400,7 +422,7 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
                                     <p>{m.body}</p>
                                     <time>
                                         {time(m.sentAt, en)}
-                                        {m.mine && (m.seen ? <CheckCheck size={15} aria-label={en ? 'Read' : 'Đã đọc'} /> : <Check size={14} aria-label={en ? 'Sent' : 'Đã gửi'} />)}
+                                        {m.mine && (m.seen ? <CheckCheck size={15} aria-label={en ? 'Read' : i18n.t('Đã đọc')} /> : <Check size={14} aria-label={en ? 'Sent' : i18n.t('Đã gửi')} />)}
                                     </time>
                                 </div>
                             </div>
@@ -408,54 +430,60 @@ function Chat({ thread: t, request, en, back, refresh, viewJob }: { thread: Thre
                     );
                 })}
             </div>
-            {sendError && <p role="alert">{en ? 'Message not sent. Please try again.' : 'Chưa gửi được. Vui lòng thử lại.'}</p>}
-            <form
-                className="jh-composer"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    void send();
-                }}
-            >
-                <textarea
-                    ref={text}
-                    rows={1}
-                    maxLength={2000}
-                    readOnly={busy}
-                    aria-label={en ? 'Message' : 'Tin nhắn'}
-                    placeholder={en ? 'Type a message...' : 'Nhập tin nhắn…'}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                            e.preventDefault();
-                            void send();
-                        }
+            {sendError && <p role="alert">{en ? 'Message not sent. Please try again.' : i18n.t('Chưa gửi được. Vui lòng thử lại.')}</p>}
+            {t.readOnly ? (
+                <p role="status" className="jh-closed">
+                    {en ? 'This job post was removed, so no more messages can be sent.' : i18n.t('Tin tuyển dụng đã bị gỡ nên không thể gửi thêm tin nhắn.')}
+                </p>
+            ) : (
+                <form
+                    className="jh-composer"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void send();
                     }}
-                />
-                <button type="button" aria-label="Emoji" aria-expanded={emoji} onClick={() => setEmoji(!emoji)}>
-                    <Smile size={21} />
-                </button>
-                {emoji && (
-                    <div className="jh-pop">
-                        {['😊', '👍', '🎉', '👋', '❤️', '🙏'].map((s) => (
-                            <button
-                                key={s}
-                                type="button"
-                                onClick={() => {
-                                    if (draft.length + s.length <= 2000) setDraft(draft + s);
-                                    setEmoji(false);
-                                    text.current?.focus();
-                                }}
-                            >
-                                {s}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                <button type="submit" className="jh-primary" disabled={busy || !draft.trim()} aria-label={en ? 'Send' : 'Gửi'}>
-                    <Send size={18} />
-                </button>
-            </form>
+                >
+                    <textarea
+                        ref={text}
+                        rows={1}
+                        maxLength={2000}
+                        readOnly={busy}
+                        aria-label={en ? 'Message' : i18n.t('Tin nhắn')}
+                        placeholder={en ? 'Type a message...' : i18n.t('Nhập tin nhắn…')}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                void send();
+                            }
+                        }}
+                    />
+                    <button type="button" aria-label="Emoji" aria-expanded={emoji} onClick={() => setEmoji(!emoji)}>
+                        <Smile size={21} />
+                    </button>
+                    {emoji && (
+                        <div className="jh-pop">
+                            {['😊', '👍', '🎉', '👋', '❤️', '🙏'].map((s) => (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    onClick={() => {
+                                        if (draft.length + s.length <= 2000) setDraft(draft + s);
+                                        setEmoji(false);
+                                        text.current?.focus();
+                                    }}
+                                >
+                                    {s}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <button type="submit" className="jh-primary" disabled={busy || !draft.trim()} aria-label={en ? 'Send' : i18n.t('Gửi')}>
+                        <Send size={18} />
+                    </button>
+                </form>
+            )}
         </section>
     );
 }

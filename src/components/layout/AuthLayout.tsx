@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { CheckCircle2, XCircle } from 'lucide-react';
@@ -60,20 +61,20 @@ const POINTS = ['Việc làm được duyệt trước khi hiển thị', 'Ứng
 const AuthLayout = () => (
     <div className="min-h-dvh bg-cream lg:grid lg:grid-cols-[5fr_6fr]">
         <SkipLink />
-        <aside aria-label="Giới thiệu JobHot" className="hidden flex-col justify-between bg-band p-12 text-on-band lg:flex xl:p-16">
+        <aside aria-label={i18n.t('Giới thiệu JobHot')} className="hidden flex-col justify-between bg-band p-12 text-on-band lg:flex xl:p-16">
             <Logo onDark />
             <div>
-                <p className="font-display text-[40px] font-bold leading-[1.15] tracking-[-0.02em]">Việc làm phù hợp, bắt đầu từ một lần đăng nhập.</p>
+                <p className="font-display text-[40px] font-bold leading-[1.15] tracking-[-0.02em]">{i18n.t('Việc làm phù hợp, bắt đầu từ một lần đăng nhập.')}</p>
                 <ul className="mt-8 flex flex-col gap-3 text-[16px]">
                     {POINTS.map((point) => (
                         <li key={point} className="flex items-start gap-3">
                             <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-ember" />
-                            {point}
+                            {i18n.t(point)}
                         </li>
                     ))}
                 </ul>
             </div>
-            <p className="text-sm">JobHot · Nền tảng việc làm Việt Nam</p>
+            <p className="text-sm">{i18n.t('JobHot · Nền tảng việc làm Việt Nam')}</p>
         </aside>
         <div className="flex min-h-dvh flex-col">
             <header className="px-page pt-6 lg:hidden">

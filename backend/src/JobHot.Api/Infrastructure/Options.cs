@@ -9,6 +9,9 @@ public sealed class AuthOptions
     /// SEC-09 asks for. Shorten it when refresh tokens land.
     /// </summary>
     public int AccessTokenMinutes { get; init; } = 480;
+
+    /// <summary>FEAT-18: administrators must use two-step sign-in. Cannot be switched off in Production.</summary>
+    public bool RequireAdminTwoFactor { get; init; } = true;
 }
 
 public sealed class RateLimitOptions
@@ -23,6 +26,9 @@ public sealed class RateLimitOptions
     public int ContactPermitsPerHour { get; init; } = 5;
 
     public int RatingPermitsPerHour { get; init; } = 10;
+
+    /// <summary>E-mails to candidates, per IP (FEAT-02).</summary>
+    public int CandidateMailPermitsPerHour { get; init; } = 30;
 
     /// <summary>Job search / listing requests per IP per minute (the one anonymous endpoint that runs a LIKE query over the whole table).</summary>
     public int SearchPermitsPerMinute { get; init; } = 120;

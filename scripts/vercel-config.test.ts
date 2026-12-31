@@ -6,10 +6,24 @@ import { config } from '../vercel';
 // VER-01 (deep links survive a refresh, hashed assets cached a year) and VER-03 (same-origin API proxy), checked on the config
 // Vercel receives. It is vercel.ts, not vercel.json, and a `routes`-only config: Vercel refuses `routes` mixed with
 // `rewrites`/`headers`, and the proxy's request-header transform exists only on a route.
-const FILES = new Set(['/index.html', '/manifest.json', '/favicon.ico', '/robots.txt', '/404.html', '/assets/index-abc123.js', '/assets/be-vietnam-pro-latin-400-normal-xyz.woff2']);
+const FILES = new Set([
+    '/index.html',
+    '/app-shell.html',
+    '/jobs/index.html',
+    '/companies/index.html',
+    '/about/index.html',
+    '/contact/index.html',
+    '/manifest.json',
+    '/favicon.ico',
+    '/robots.txt',
+    '/404.html',
+    '/assets/index-abc123.js',
+    '/assets/be-vietnam-pro-latin-400-normal-xyz.woff2',
+]);
 
 /** A small model of Vercel's route phases: routes before `handle: filesystem` run first, then a real file wins, then the rest. */
-function resolveRequest(path: string) {
+const BROWSER = 'Mozilla/5.0 (Linux; Android 13) Chrome/127.0 Mobile Safari/537.36 Zalo android/12100752';
+function resolveRequest(path: string, agent = BROWSER) {
     const headers = {};
     let afterFilesystem = false;
     for (const route of config.routes) {
@@ -19,6 +33,7 @@ function resolveRequest(path: string) {
             continue;
         }
         if (!new RegExp(route.src as string).test(path)) continue;
+        if (route.has && !new RegExp(`^${route.has[0]!.value}$`).test(agent)) continue;
         Object.assign(headers, route.headers);
         if (route.continue) continue;
         if (route.status === 404) return { kind: 'not-found', page: route.dest, headers };
@@ -45,8 +60,8 @@ describe('vercel config shape', () => {
 
 describe('SPA fallback and caching (VER-01)', () => {
     it('serves every client route as index.html so a refresh on a deep link is not a 404', () => {
-        for (const path of ['/', '/jobs', '/jobs/12', '/employer', '/admin', '/forgot-password', '/saved']) {
-            expect(resolveRequest(path), path).toMatchObject({ kind: 'spa', dest: '/index.html' });
+        for (const path of ['/jobs/12', '/employer', '/admin', '/forgot-password', '/saved']) {
+            expect(resolveRequest(path), path).toMatchObject({ kind: 'spa', dest: '/app-shell.html' });
         }
     });
 
@@ -69,7 +84,7 @@ describe('SPA fallback and caching (VER-01)', () => {
     });
 
     it('keeps the HTML shell revalidating, so a new deploy is picked up at once', () => {
-        for (const path of ['/', '/jobs/12']) expect((resolveRequest(path).headers as any)['Cache-Control'], path).toBe('public, max-age=0, must-revalidate');
+        for (const path of ['/jobs', '/jobs/12']) expect((resolveRequest(path).headers as any)['Cache-Control'], path).toBe('public, max-age=0, must-revalidate');
     });
 
     it("sets no shell or asset cache header on API paths, so the API's own no-store is not overwritten", () => {
@@ -85,18 +100,15 @@ describe('real 404 status (UI-14)', () => {
     });
     it('still answers every client route, with or without a trailing slash, with the shell', () => {
         for (const path of [
-            '/',
-            '/jobs',
             '/jobs/12',
             '/jobs/12/',
-            '/companies',
-            '/contact',
-            '/about',
+            '/viec-lam/frontend-developer-12',
             '/privacy',
             '/terms',
             '/saved',
             '/applications',
             '/account',
+            '/overview',
             '/login',
             '/register',
             '/forgot-password',
@@ -106,14 +118,14 @@ describe('real 404 status (UI-14)', () => {
             '/home',
             '/privacy/',
         ]) {
-            expect(resolveRequest(path), path).toMatchObject({ kind: 'spa', dest: '/index.html' });
+            expect(resolveRequest(path), path).toMatchObject({ kind: 'spa', dest: '/app-shell.html' });
         }
     });
 });
 
 describe('API proxy (VER-03)', () => {
     it('forwards /api/* to an origin taken from the environment, never hard-coded', () => {
-        expect(proxied.map((route) => route.dest)).toEqual(['$API_ORIGIN/api/$1']);
+        expect(proxied.map((route) => route.dest)).toEqual(['$API_ORIGIN/api/$1', '$API_ORIGIN/seo/jobs/$1', '$API_ORIGIN/$1']);
         for (const route of proxied) expect(route.env).toEqual(['API_ORIGIN']);
         expect(JSON.stringify(config)).not.toMatch(/https?:\/\//);
     });
@@ -127,7 +139,7 @@ describe('API proxy (VER-03)', () => {
     });
 
     it('sets the secret header from ORIGIN_SECRET on every proxied request, replacing anything the visitor sent', () => {
-        expect(proxied).toHaveLength(1);
+        expect(proxied).toHaveLength(3); // the API, the bot job page and the sitemaps
         for (const route of proxied) {
             expect(route.transforms).toEqual([{ type: 'request.headers', op: 'set', target: { key: 'x-origin-secret' }, args: '$ORIGIN_SECRET', env: ['ORIGIN_SECRET'] }]);
         }

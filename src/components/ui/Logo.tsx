@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { Link } from 'react-router-dom';
 import { cx } from '../../lib/format';
 
@@ -15,7 +16,7 @@ interface LogoProps {
 }
 
 const Logo = ({ to = '/', className, textClassName = 'text-2xl', onDark = false }: LogoProps) => (
-    <Link to={to} aria-label="JobHot — trang chủ" className={cx('inline-flex min-h-11 items-center gap-1.5 rounded-md font-display font-bold tracking-[-0.02em] focus-ring', onDark ? 'text-on-band' : 'text-ink', textClassName, className)}>
+    <Link to={to} aria-label={i18n.t('JobHot — trang chủ')} className={cx('inline-flex min-h-11 items-center gap-1.5 rounded-md font-display font-bold tracking-[-0.02em] focus-ring', onDark ? 'text-on-band' : 'text-ink', textClassName, className)}>
         <FlameMark />
         JobHot
     </Link>

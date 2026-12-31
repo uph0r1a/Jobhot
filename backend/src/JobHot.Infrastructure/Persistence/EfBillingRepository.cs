@@ -1,4 +1,5 @@
 using System.Data;
+using System.Linq.Expressions;
 using JobHot.Application.Billing;
 using JobHot.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +14,12 @@ internal sealed class EfBillingRepository(JobHotDbContext db) : IBillingReposito
 
     private static DateTime? Utc(DateTime? value) => value is { } v ? Utc(v) : null;
 
-    private static BillingOrder ToModel(BillingOrderEntity o) => new(o.Id, o.UserId, o.Plan, o.Months, o.Amount, o.SessionId, Utc(o.PaidAt), Utc(o.ExpiresAt), Utc(o.CreatedAt));
+    // An expression, so EF selects exactly these columns (API-06); Utc() runs on the client, on the selected values.
+    private static readonly Expression<Func<BillingOrderEntity, BillingOrder>> ToOrder = o =>
+        new BillingOrder(o.Id, o.UserId, o.Plan, o.Months, o.Amount, o.SessionId, Utc(o.PaidAt), Utc(o.ExpiresAt), Utc(o.CreatedAt));
 
     // A listing's closing date is a calendar date in Vietnam (UTC+7), the same rule the public job search uses.
-    private static DateOnly Today(DateTime now) => DateOnly.FromDateTime(now.AddHours(7));
+    private static DateOnly Today(DateTime now) => JobCalendar.DateOf(now);
 
     private IQueryable<JobEntity> FeaturableJobs(int userId, DateTime now)
     {
@@ -28,14 +31,14 @@ internal sealed class EfBillingRepository(JobHotDbContext db) : IBillingReposito
     {
         var user = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId && u.Role == UserRole.Employer && u.Status == UserStatus.Active && u.DeletedAt == null)
-            .Select(u => new { u.FullName, u.Company })
+            .Select(u => new { u.FullName })
             .SingleOrDefaultAsync(ct);
         if (user is null) return null;
 
         var companyName = await db.Employers.AsNoTracking().Where(e => e.UserId == userId).Select(e => e.Name).FirstOrDefaultAsync(ct);
 
-        var paid = await db.BillingOrders.AsNoTracking().Where(o => o.UserId == userId && o.PaidAt != null).OrderByDescending(o => o.PaidAt).ToListAsync(ct);
-        var history = paid.Select(o => new BillingReceipt(o.Id, o.Plan, o.Amount, o.Months, Utc(o.PaidAt!.Value), Utc(o.ExpiresAt ?? o.PaidAt.Value))).ToList();
+        var paid = await db.BillingOrders.AsNoTracking().Where(o => o.UserId == userId && o.PaidAt != null).OrderByDescending(o => o.PaidAt).Select(ToOrder).ToListAsync(ct);
+        var history = paid.Select(o => new BillingReceipt(o.Id, o.Plan, o.Amount, o.Months, o.PaidAt!.Value, o.ExpiresAt ?? o.PaidAt.Value)).ToList();
         var active = paid.FirstOrDefault(o => o.ExpiresAt > now);
 
         var placements = active is null
@@ -47,22 +50,18 @@ internal sealed class EfBillingRepository(JobHotDbContext db) : IBillingReposito
             .OrderByDescending(j => j.Until.HasValue)
             .ToList();
 
-        return new BillingAccount(user.FullName, string.IsNullOrWhiteSpace(companyName) ? user.Company ?? "" : companyName, jobs, history, active is null ? null : ToModel(active), placements.Count);
+        return new BillingAccount(user.FullName, companyName ?? "", jobs, history, active, placements.Count);
     }
 
-    public async Task<BillingOrder?> FindActiveOrderAsync(int userId, DateTime now, CancellationToken ct)
-    {
-        var order = await db.BillingOrders.AsNoTracking().Where(o => o.UserId == userId && o.PaidAt != null && o.ExpiresAt > now).OrderByDescending(o => o.PaidAt).FirstOrDefaultAsync(ct);
-        return order is null ? null : ToModel(order);
-    }
+    public Task<BillingOrder?> FindActiveOrderAsync(int userId, DateTime now, CancellationToken ct) =>
+        db.BillingOrders.AsNoTracking().Where(o => o.UserId == userId && o.PaidAt != null && o.ExpiresAt > now).OrderByDescending(o => o.PaidAt).Select(ToOrder).FirstOrDefaultAsync(ct);
 
-    public async Task<BillingOrder?> FindPendingOrderAsync(int userId, DateTime now, CancellationToken ct)
+    public Task<BillingOrder?> FindPendingOrderAsync(int userId, DateTime now, CancellationToken ct)
     {
         var since = now.AddDays(-1);
-        var order = await db.BillingOrders.AsNoTracking()
+        return db.BillingOrders.AsNoTracking()
             .Where(o => o.UserId == userId && o.PaidAt == null && o.SessionId != null && o.CreatedAt > since)
-            .OrderByDescending(o => o.CreatedAt).FirstOrDefaultAsync(ct);
-        return order is null ? null : ToModel(order);
+            .OrderByDescending(o => o.CreatedAt).Select(ToOrder).FirstOrDefaultAsync(ct);
     }
 
     public async Task CreateOrderAsync(BillingOrder order, CancellationToken ct)
@@ -76,7 +75,7 @@ internal sealed class EfBillingRepository(JobHotDbContext db) : IBillingReposito
 
     public async Task<PaymentOutcome> MarkPaidAsync(CheckoutPayment payment, DateTime now, CancellationToken ct)
     {
-        var order = await db.BillingOrders.AsNoTracking().SingleOrDefaultAsync(o => o.SessionId == payment.SessionId, ct);
+        var order = await db.BillingOrders.AsNoTracking().Where(o => o.SessionId == payment.SessionId).Select(o => new { o.Id, o.Amount, o.Months }).SingleOrDefaultAsync(ct);
         if (order is null || payment.OrderId != order.Id || order.Amount != payment.AmountTotal || !string.Equals(payment.Currency, "vnd", StringComparison.OrdinalIgnoreCase)) return PaymentOutcome.Mismatch;
 
         var expires = BillingCatalog.Expiry(now, order.Months);
@@ -94,7 +93,8 @@ internal sealed class EfBillingRepository(JobHotDbContext db) : IBillingReposito
                 db.ChangeTracker.Clear();
                 await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
-                var order = await db.BillingOrders.Where(o => o.UserId == userId && o.PaidAt != null && o.ExpiresAt > now).OrderByDescending(o => o.PaidAt).FirstOrDefaultAsync(ct);
+                var order = await db.BillingOrders.Where(o => o.UserId == userId && o.PaidAt != null && o.ExpiresAt > now).OrderByDescending(o => o.PaidAt)
+                    .Select(o => new { o.Id, o.Plan, o.Months, o.ExpiresAt }).FirstOrDefaultAsync(ct);
                 if (order is null) return FeatureOutcome.NoPlan;
                 if (!await FeaturableJobs(userId, now).AnyAsync(j => j.Id == jobId, ct)) return FeatureOutcome.NotYourJob;
 

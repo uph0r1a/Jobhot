@@ -34,6 +34,21 @@ describe('docs/api/v1.openapi.json (MIG-02)', () => {
         expect(secured.filter((o) => !(o.op as any)['x-roles']?.length).map((o) => `${o.method} ${o.path}`)).toEqual([]);
     });
 
+    it('gives every 2xx that returns a body a schema (API-07)', () => {
+        const noBody = ['post /api/v1/ratings 201', 'post /api/v1/jobs/{id}/applications 201', 'post /api/v1/contact 202', 'post /api/v1/auth/password-reset 202'];
+        const wrong = operations.flatMap(({ path, method, op }) => {
+            const success = Object.entries((op as any).responses).filter(([code]) => code.startsWith('2'));
+            if (!success.length) return [`${method} ${path} has no success response`];
+            return success.flatMap(([code, response]) => {
+                const content = Object.values((response as any).content ?? {});
+                const empty = code === '204' || noBody.includes(`${method} ${path} ${code}`);
+                const ok = empty ? content.length === 0 : content.length > 0 && content.every((type: any) => Object.keys(type.schema ?? {}).length > 0);
+                return ok ? [] : [`${method} ${path} ${code}`];
+            });
+        });
+        expect(wrong).toEqual([]);
+    });
+
     it('describes only /api/v1', () => {
         expect(Object.keys(doc.paths).filter((p) => !p.startsWith('/api/v1/'))).toEqual([]);
     });

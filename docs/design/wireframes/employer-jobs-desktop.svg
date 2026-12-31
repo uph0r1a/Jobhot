@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="900" viewBox="0 0 1760 900" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Employer dashboard — Quản lý tin đăng (desktop 1440px)</title>
+<rect width="1760" height="900" fill="#e4e4e4"/>
+<rect width="1440" height="900" fill="#fafafa"/>
+<rect x="0" y="0" width="240" height="900" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="24" y="40" font-size="20" font-weight="700" fill="#222222">JobHot</text>
+<text x="24" y="96" font-size="14" font-weight="400" fill="#222222">Tổng quan</text>
+<text x="24" y="140" font-size="14" font-weight="700" fill="#222222">Tin đăng</text>
+<text x="24" y="184" font-size="14" font-weight="400" fill="#222222">Ứng viên</text>
+<text x="24" y="228" font-size="14" font-weight="400" fill="#222222">Tin nhắn</text>
+<text x="24" y="272" font-size="14" font-weight="400" fill="#222222">Công ty</text>
+<text x="280" y="66" font-size="34" font-weight="700" fill="#222222">Quản lý tin đăng</text>
+<text x="280" y="115" font-size="12" font-weight="700" fill="#222222">Tìm tin</text>
+<rect x="280" y="122" width="825" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="1125" y="102" width="275" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="1137" y="129" font-size="14" font-weight="700" fill="#ffffff">Đăng tin mới</text>
+<rect x="280" y="178" width="69" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="292" y="197" font-size="12" font-weight="400" fill="#222222">Tất cả</text>
+<rect x="357" y="178" width="98" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="369" y="197" font-size="12" font-weight="400" fill="#222222">Đang tuyển</text>
+<rect x="463" y="178" width="91" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="475" y="197" font-size="12" font-weight="400" fill="#222222">Chờ duyệt</text>
+<rect x="562" y="178" width="76" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="574" y="197" font-size="12" font-weight="400" fill="#222222">Đã đóng</text>
+<rect x="280" y="218" width="1120" height="44" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="292" y="245" font-size="13" font-weight="700" fill="#222222">Tin</text>
+<text x="516" y="245" font-size="13" font-weight="700" fill="#222222">Ứng viên</text>
+<text x="740" y="245" font-size="13" font-weight="700" fill="#222222">Trạng thái</text>
+<text x="964" y="245" font-size="13" font-weight="700" fill="#222222">Hạn</text>
+<text x="1188" y="245" font-size="13" font-weight="700" fill="#222222">Thao tác</text>
+<rect x="280" y="262" width="1120" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="292" y="289" font-size="13" font-weight="400" fill="#222222">Frontend</text>
+<text x="516" y="289" font-size="13" font-weight="400" fill="#222222">12</text>
+<text x="740" y="289" font-size="13" font-weight="400" fill="#222222">Đang tuyển</text>
+<text x="964" y="289" font-size="13" font-weight="400" fill="#222222">31/12</text>
+<text x="1188" y="289" font-size="13" font-weight="400" fill="#222222">Sửa · Đóng</text>
+<rect x="280" y="306" width="1120" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="292" y="333" font-size="13" font-weight="400" fill="#222222">Kế toán</text>
+<text x="516" y="333" font-size="13" font-weight="400" fill="#222222">2</text>
+<text x="740" y="333" font-size="13" font-weight="400" fill="#222222">Chờ duyệt</text>
+<text x="964" y="333" font-size="13" font-weight="400" fill="#222222">15/01</text>
+<text x="1188" y="333" font-size="13" font-weight="400" fill="#222222">Sửa</text>
+</svg>

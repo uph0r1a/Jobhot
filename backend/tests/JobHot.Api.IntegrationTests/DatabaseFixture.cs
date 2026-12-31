@@ -176,8 +176,8 @@ public sealed class TestScope : IAsyncDisposable
         foreach (var sql in new[]
                  {
                      $"DELETE FROM admin_audit_log WHERE admin_id IN {owned}",
-                     $"DELETE FROM applications WHERE user_id IN {owned} OR job_id IN (SELECT id FROM jobs WHERE employer_id IN {owned} OR company_id IN (SELECT id FROM employers WHERE user_id IN {owned}))",
-                     $"DELETE FROM jobs WHERE employer_id IN {owned} OR company_id IN (SELECT id FROM employers WHERE user_id IN {owned})",
+                     $"DELETE FROM applications WHERE user_id IN {owned} OR job_id IN (SELECT id FROM jobs WHERE company_id IN (SELECT id FROM employers WHERE user_id IN {owned}))",
+                     $"DELETE FROM jobs WHERE company_id IN (SELECT id FROM employers WHERE user_id IN {owned})",
                      $"DELETE FROM stored_files WHERE owner_user_id IN {owned}",
                      "DELETE FROM users WHERE email LIKE @p",
                  })

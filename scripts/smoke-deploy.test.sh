@@ -20,6 +20,11 @@ class H(BaseHTTPRequestHandler):
         hdr = [] if MODE == "noheaders" else [("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", "default-src 'self'")]
         if self.path == "/jobs" and MODE == "nodeep": return self.send(404, "not found", "text/html", hdr)
         if self.path in ("/", "/jobs"): return self.send(200, '<div id="root"></div>' if MODE != "noroot" else "<h1>502</h1>", "text/html", hdr)
+        bot = "facebookexternalhit" in self.headers.get("User-Agent", "")
+        if self.path == "/jobs/1":
+            return self.send(200, '<script type="application/ld+json">{}</script>' if bot and MODE != "nobot" else '<div id="root"></div>', "text/html", hdr)
+        if self.path == "/jobs/2": return self.send(410 if bot else 200, "closed", "text/html", hdr)
+        if self.path == "/api/v1/jobs" and MODE in ("job", "nobot"): return self.send(200, json.dumps({"items": [{"id": 1}]}))
         if self.path == "/api/v1/jobs": return self.send(200, json.dumps({"items": [], "page": 1, "pageSize": 20, "total": 0}) if MODE != "badjobs" else '{"oops":1}')
         if self.path == "/api/v1/me/recommended-jobs":
             return self.send(200 if self.headers.get("Authorization") == "Bearer T" and MODE != "norec" else 401, "[]")
@@ -44,6 +49,9 @@ run() { # name expected-exit mode [env...]
 }
 run "a healthy site passes (login skipped)" 0 good
 run "a healthy site passes with the staging login" 0 good SMOKE_EMAIL=s@staging.invalid SMOKE_PASSWORD=good-pass
+run "bots get the server page of a live job and 410 for a closed one" 0 job SMOKE_CLOSED_JOB_ID=2
+run "a bot that gets the app for a live job fails" 1 nobot
+run "a closed job that is not 410 fails" 1 job SMOKE_CLOSED_JOB_ID=1
 run "a wrong smoke password fails" 1 good SMOKE_EMAIL=s@staging.invalid SMOKE_PASSWORD=wrong
 run "an error page instead of the shell fails" 1 noroot
 run "missing security headers fail" 1 noheaders

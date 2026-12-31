@@ -1,3 +1,16 @@
-# https://www.robotstxt.org/robotstxt.html
+# /api/ is not blocked on purpose: crawlers that run JavaScript load job data from it. Caddy marks it noindex.
+# The build (scripts/prerender.ts) adds the Sitemap line when it knows the site address.
 User-agent: *
-Disallow:
+Disallow: /server/
+Disallow: /overview
+Disallow: /saved
+Disallow: /applications
+Disallow: /notifications
+Disallow: /messages
+Disallow: /account
+Disallow: /settings
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /employer
+Disallow: /admin

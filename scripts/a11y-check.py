@@ -195,7 +195,20 @@ def scenarios(browser, open_page, failures, stats):
         if apply.count():
             apply.focus()
             page.keyboard.press("Enter")
-            dialog_checks(page, f"{viewport} apply dialog", "button:has-text('Ứng tuyển ngay')", failures, stats)
+            dialog_checks(page, f"{viewport} apply dialog", "button:has-text('Ứng tuyển ngay'):visible", failures, stats)
+        ctx.close()
+
+    # NEW-161: the comparison dialog, at both widths
+    for viewport in VIEWPORTS:
+        ctx, page = open_page(browser, viewport, "/saved", "seeker")
+        dark.open_compare(page)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(300)
+        compare = page.locator("button:has-text('So sánh (')")
+        compare.focus()
+        page.keyboard.press("Enter")
+        page.get_by_text("Tin không còn công khai").wait_for()
+        dialog_checks(page, f"{viewport} comparison dialog", "button:has-text('So sánh (')", failures, stats)
         ctx.close()
 
     # phone: menu and filter sheet

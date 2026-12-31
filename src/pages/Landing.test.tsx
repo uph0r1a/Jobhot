@@ -4,14 +4,15 @@ import Landing from './Landing';
 import { saveSession } from '../lib/auth';
 import { mockFetch } from '../test/fetchMock';
 import { renderApp } from '../test/render';
+import { jobDto } from '../test/dto';
 
 afterEach(() => localStorage.clear());
 
-const latest = { title: 'Việc mới nhất', company: 'Nhà A', status: 'active' };
-const picked = { id: 7, title: 'Việc gợi ý riêng', company: 'Nhà B', workType: 'Toàn thời gian', level: 'Junior', status: 'active' };
+const latest = { title: 'Việc mới nhất', company: 'Nhà A' };
+const picked = jobDto({ id: 7, title: 'Việc gợi ý riêng', company: 'Nhà B', workType: 'Toàn thời gian', level: 'Junior' });
 
 const routes = (recommended: { status?: number; body?: unknown }): Record<string, { status?: number; body?: unknown }> => ({
-    'GET /api/v1/jobs': { body: { items: [{ id: 1, ...latest }], page: 1, pageSize: 100, total: 1 } },
+    'GET /api/v1/jobs': { body: { items: [jobDto({ id: 1, ...latest })], page: 1, pageSize: 100, total: 1 } },
     'GET /api/v1/categories': { body: { items: [], page: 1, pageSize: 50, total: 0 } },
     'GET /api/v1/stats': { status: 500, body: { detail: 'x' } },
     'GET /api/v1/ratings/featured': { status: 404, body: { detail: 'x' } },
@@ -81,10 +82,10 @@ describe('Landing — the list below the search box', () => {
 // UI-07: real numbers, employers, how it works, testimonials, and the two calls to action.
 describe('Landing — the sections below the hero (UI-07)', () => {
     const jobs = [
-        { id: 1, title: 'Việc 1', company: 'Nhà A', status: 'active' },
-        { id: 2, title: 'Việc 2', company: 'Nhà A', status: 'active' },
-        { id: 3, title: 'Việc 3', company: 'Nhà B', status: 'active' },
-        { id: 4, title: 'Việc ẩn', company: 'Nhà C', status: 'closed' },
+        jobDto({ id: 1, title: 'Việc 1', company: 'Nhà A' }),
+        jobDto({ id: 2, title: 'Việc 2', company: 'Nhà A' }),
+        jobDto({ id: 3, title: 'Việc 3', company: 'Nhà B' }),
+        jobDto({ id: 4, title: 'Việc ẩn', company: 'Nhà C', status: 'closed' }),
     ];
     const open = (extra: Record<string, { status?: number; body?: unknown }> = {}) => {
         mockFetch({ ...routes({ body: [] }), 'GET /api/v1/jobs': { body: { items: jobs, page: 1, pageSize: 6, total: 4 } }, ...extra });

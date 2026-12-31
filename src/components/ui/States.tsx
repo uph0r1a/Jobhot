@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import type { ReactNode } from 'react';
 import { AlertTriangle, type LucideIcon } from 'lucide-react';
 import Button from './Button';
@@ -30,14 +31,14 @@ interface ErrorStateProps {
     className?: string;
 }
 
-export const ErrorState = ({ message = 'Không tải được dữ liệu.', onRetry, className }: ErrorStateProps) => (
+export const ErrorState = ({ message = i18n.t('Không tải được dữ liệu.'), onRetry, className }: ErrorStateProps) => (
     <div role="alert" className={cx('flex flex-col items-center px-6 py-14 text-center', className)}>
         <span className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-danger-soft text-danger">
             <AlertTriangle className="size-7" aria-hidden="true" />
         </span>
-        <h2 className="text-2xl">Có lỗi xảy ra</h2>
+        <h2 className="text-2xl">{i18n.t('Có lỗi xảy ra')}</h2>
         <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">{message}</p>
-        {onRetry && <Button variant="outline" className="mt-6" onClick={onRetry}>Thử lại</Button>}
+        {onRetry && <Button variant="secondary" className="mt-6" onClick={onRetry}>{i18n.t('Thử lại')}</Button>}
     </div>
 );
 

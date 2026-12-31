@@ -160,4 +160,28 @@ public sealed class RedesignedMappingsTests
 
         await tx.RollbackAsync(ct);
     }
+
+    [Fact]
+    public async Task Company_statistics_count_only_companies_with_an_open_posting()
+    {
+        await using var db = Open();
+        if (db is null) return;
+        var ct = CancellationToken.None;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var jobs = new EfJobRepository(db, TimeProvider.System);
+        var before = (await jobs.GetStatsAsync(ct)).Companies;
+
+        JobEntity Posting(string company, JobStatus status) => new()
+        {
+            Title = "Stats test", Company = company, Location = "Hà Nội", WorkType = "Full-time", Level = "Senior",
+            CompanyId = 1, CategoryId = 1, Status = status,
+        };
+        db.Jobs.Add(Posting("Stats Closed Co", JobStatus.Closed));
+        await db.SaveChangesAsync(ct);
+        Assert.Equal(before, (await jobs.GetStatsAsync(ct)).Companies);
+
+        db.Jobs.Add(Posting("Stats Open Co", JobStatus.Active));
+        await db.SaveChangesAsync(ct);
+        Assert.Equal(before + 1, (await jobs.GetStatsAsync(ct)).Companies);
+    }
 }

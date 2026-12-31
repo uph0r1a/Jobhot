@@ -77,6 +77,34 @@ public = [o for p, _, o in ops if p in ("/api/v1/auth/login", "/api/v1/auth/regi
 check(public and all(o.get("security") == [] for o in public), "login, register and the job list are public")
 check("ProblemDetails" in doc["components"]["schemas"], "errors are described as ProblemDetails")
 
+# API-07: every 2xx that returns a body describes it. The only 201/202 answers without one are listed here; 204 never has one.
+NO_BODY = {
+    ("post", "/api/v1/ratings", "201"),
+    ("post", "/api/v1/jobs/{id}/applications", "201"),
+    ("post", "/api/v1/contact", "202"),
+    ("post", "/api/v1/auth/password-reset", "202"),
+}
+no_success, unschemaed, bodied_204, listed = [], [], [], set()
+for p, m, o in ops:
+    success = {c: r for c, r in o["responses"].items() if c.startswith("2")}
+    if not success or any("does not declare" in r["description"] for r in success.values()):
+        no_success.append(f"{m} {p}")
+    for c, r in success.items():
+        content = r.get("content", {})
+        if c == "204" or (m, p, c) in NO_BODY:
+            listed.add((m, p, c))
+            if content:
+                bodied_204.append(f"{m} {p} {c}")
+        elif not content or not all(v.get("schema") for v in content.values()):
+            unschemaed.append(f"{m} {p} {c}")
+check(not no_success, "every operation declares its success response", f"{len(no_success)}: {no_success[:5]}")
+check(not unschemaed, "every 2xx that returns a body has a schema", f"{len(unschemaed)}: {unschemaed[:5]}")
+check(not bodied_204, "no-body responses declare no content", str(bodied_204))
+check(NO_BODY <= listed, "the no-body list has no stale entry", str(sorted(NO_BODY - listed)))
+for path, schema in (("/api/v1/client-errors", "#/components/schemas/ClientErrorBody"), ("/api/v1/billing/webhook", None)):
+    body = doc["paths"][path]["post"].get("requestBody", {}).get("content", {}).get("application/json")
+    check(body is not None and body["schema"].get("$ref") == schema, f"POST {path} (bound by hand) declares its JSON body", str(body))
+
 try:
     from openapi_spec_validator import validate
     validate(doc)

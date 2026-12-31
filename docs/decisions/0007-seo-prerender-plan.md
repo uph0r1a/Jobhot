@@ -1,6 +1,6 @@
 # ADR 0007 — SEO: how crawlers and link previews get per-job HTML (VER-06)
 
-Status: **proposed (2026-12-06), a plan: nothing below is built yet.** It replaces the open-ended "consider SSR/prerender" in `FEAT-23` and `EDGE-26` with ordered work items, and it holds whichever host is chosen (`ADR-frontend-host.md`: Caddy on our own server by default, Vercel or another static host as the alternative).
+Status: **proposed (2026-12-06); phases 1–4 built (2026-12-27; phase 4 with the placeholder logo), per-job cards not built.** See the changes at the end. It replaces the open-ended "consider SSR/prerender" in `FEAT-23` and `EDGE-26` with ordered work items, and it holds whichever host is chosen (`ADR-frontend-host.md`: Caddy on our own server by default, Vercel or another static host as the alternative).
 
 ## Problem
 
@@ -63,3 +63,13 @@ Google describes bot-only rendering as a workaround rather than a goal, and it i
 
 ## Work items
 `FEAT-23` is split into: `FEAT-32` (phase 1), `FEAT-33` (phase 2), `FEAT-34` (phase 3 API), `FEAT-35` (phase 3 routing and bot list). `NEW-41` is phase 1's `robots.txt` part and `EDGE-26` is closed by phases 2 and 3. Phase 4 stays inside `FEAT-23` until the logo exists.
+
+## Change 2026-12-26 (FEAT-32)
+`robots.txt` does not block `/api/`: crawlers that run JavaScript fetch job data from it, so blocking it would leave rendered job pages empty. `X-Robots-Tag: noindex` keeps API answers out of results. The `Sitemap:` line ships with FEAT-34.
+
+## Change 2026-12-27 (FEAT-33, 34, 35)
+- Prerender uses React's server renderer, not headless Chromium, so Docker and Vercel builds can run it. The content sits in `<noscript>`: painted for everyone, the landing page's LCP went from about 1.9 s to 2.5 s. The empty shell is `app-shell.html`.
+- Job addresses are `/viec-lam/<slug>-<id>` as well as `/jobs/<id>`; both are routed.
+- Bare `Zalo` is not in the bot list: Zalo's in-app browser sends it. `ZaloBot` still has to be confirmed from a server log.
+- `/sitemap*.xml` goes to the API for every visitor, so it can be checked in a browser.
+- The absolute address is `Email:Smtp:SiteUrl` in the API and `VITE_SITE_URL` in the web build.

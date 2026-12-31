@@ -141,6 +141,49 @@ class LegacyImport(unittest.TestCase):
         on_disk = sum(1 for p in self.files.rglob("*") if p.is_file())
         self.assertEqual(on_disk, 4, "no stray or temporary file")
 
+    def test_contract_patch_waits_for_skipped_blobs(self):
+        self.assertEqual(json.loads(self.report.read_text())["contract_patch"], "deferred")
+        self.assertIn("NOT applied", self.first.stdout)
+
+    def test_contract_patch_refuses_then_applies(self):
+        db4 = DB + "_e"
+        mdb("DROP DATABASE IF EXISTS %s; CREATE DATABASE %s CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci" % (db4, db4))
+        try:
+            p = self.run_importer([], db=db4, files=Path(self.tmp.name) / "files4")
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            patch = (IMPORTER.parents[1] / "db" / li.CONTRACT_PATCH).read_text(encoding="utf-8")
+            db = li.Db(CLI, db4)
+            with self.assertRaises(li.Refused):
+                db.script(patch)
+            self.assertEqual(self.columns(db4), 7, "a refusal drops nothing")
+            db.script("UPDATE users SET cv_data = NULL WHERE cv_file_id IS NULL; UPDATE users SET avatar = NULL WHERE avatar_file_id IS NULL;")
+            db.script(patch)
+            db.script(patch)  # every deploy runs it again
+            for name in sorted((IMPORTER.parents[1] / "db").glob("*.sql")):
+                db.source(name)  # and every earlier patch too
+            self.assertEqual(self.columns(db4), 0)
+        finally:
+            mdb("DROP DATABASE IF EXISTS %s" % db4)
+
+    def test_clean_dump_gets_the_contract_patch(self):
+        db5 = DB + "_f"
+        clean = Path(self.tmp.name) / "clean.sql"
+        clean.write_text(SEED.read_text(encoding="utf-8"), encoding="utf-8")
+        mdb("DROP DATABASE IF EXISTS %s; CREATE DATABASE %s CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci" % (db5, db5))
+        try:
+            p = self.run_importer([], dump=clean, db=db5, files=Path(self.tmp.name) / "files5")
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertEqual(self.columns(db5), 0)
+            self.assertEqual(mdb("SELECT COUNT(*) FROM users WHERE role = 'employer' AND (bio IS NOT NULL OR address IS NOT NULL)", db5), [["0"]])
+            self.assertEqual(mdb("SELECT COUNT(*) FROM jobs WHERE company_id IS NULL", db5), [["0"]])
+        finally:
+            mdb("DROP DATABASE IF EXISTS %s" % db5)
+
+    def columns(self, database):
+        return int(mdb(
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND ((table_name = 'users' AND column_name IN "
+            "('company','website','company_size','cv_data','cv_name','avatar')) OR (table_name = 'jobs' AND column_name = 'employer_id'))", database)[0][0])
+
     def test_application_gets_the_cv_snapshot(self):
         self.assertEqual(self.q("SELECT COUNT(*) FROM applications a JOIN users u ON u.id = a.user_id WHERE a.cv_file_id IS NOT NULL AND a.cv_file_id = u.cv_file_id"), [["2"]])
         self.assertEqual(self.q("SELECT COUNT(*) FROM applications WHERE cv_file_id IS NOT NULL"), [["2"]])

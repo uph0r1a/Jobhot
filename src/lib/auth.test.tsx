@@ -106,7 +106,7 @@ describe('restoreSession()', () => {
         expect(screen.queryByText('employer page')).toBeNull();
         expect(screen.getByRole('status')).toBeInTheDocument();
 
-        answer(new Response(JSON.stringify({ id: 1, name: 'B', email: 'b@example.com', role: 'employer' }), { status: 200 }));
+        answer(new Response(JSON.stringify({ id: 1, name: 'B', email: 'b@example.com', role: 'employer', industry: null, company: null, avatar: null }), { status: 200 }));
         await pending;
 
         await waitFor(() => expect(screen.getByText('employer page')).toBeInTheDocument());

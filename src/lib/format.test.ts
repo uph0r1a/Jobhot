@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cleanQuery, cx, daysLeft, deadlineLabel, formatDate, formatDateTime, formatShortDate, isExpired, isNewJob, nfc, toLines, vietnamToday } from './format';
+import { cleanQuery, cx, daysLeft, deadlineLabel, formatDate, formatDateTime, formatShortDate, isExpired, isNewJob, nfc, toLines, vietnamToday, isPastDeadline, jobDaysLeft } from './format';
 
 // The browser project has no Node types; the tests change the time zone through the Node process they run in.
 declare const process: { env: Record<string, string | undefined> };
@@ -70,8 +70,8 @@ describe.each(ZONES)('deadlines and timestamps in a browser set to %s', (zone, o
     });
 
     it('labels a deadline from the same rule', () => {
-        expect(deadlineLabel('2026-12-21', at('2026-12-21T16:59:59Z'))).toBe('Còn 1 ngày');
-        expect(deadlineLabel('2026-12-21', at('2026-12-21T18:00:00Z'))).toBe('Hết hạn');
+        expect(deadlineLabel({ deadline: '2026-12-21' }, at('2026-12-21T16:59:59Z'))).toBe('Còn 1 ngày');
+        expect(deadlineLabel({ deadline: '2026-12-21' }, at('2026-12-21T18:00:00Z'))).toBe('Hết hạn');
     });
 
     it('takes today from Vietnam, not from the browser', () => {
@@ -87,14 +87,14 @@ describe.each(ZONES)('deadlines and timestamps in a browser set to %s', (zone, o
         expect(formatShortDate('2026-12-21T23:59:59')).toBe(short);
     });
 
-    it('reads a timestamp without an offset as UTC and shows it in the browser zone', () => {
+    it('reads a timestamp without an offset as UTC and shows it in Vietnam time, whatever the browser zone', () => {
         // 2026-12-21 23:30 UTC is 06:30 on the 22nd in Vietnam and 15:30 on the 21st in Los Angeles.
-        const expectedLocalDay = new Date(at('2026-12-21T23:30:00Z')).toLocaleDateString('vi-VN');
+        const expectedLocalDay = new Date(at('2026-12-21T23:30:00Z')).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
         expect(formatDate('2026-12-21T23:30:00')).toBe(expectedLocalDay);
         expect(formatDate('2026-12-21 23:30:00')).toBe(expectedLocalDay);
         expect(formatDate('2026-12-21T23:30:00Z')).toBe(expectedLocalDay);
         expect(formatDate('2026-12-22T06:30:00+07:00')).toBe(expectedLocalDay);
-        expect(formatDateTime('2026-12-21 23:30:00')).toBe(new Date(at('2026-12-21T23:30:00Z')).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }));
+        expect(formatDateTime('2026-12-21 23:30:00')).toBe(new Date(at('2026-12-21T23:30:00Z')).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }));
     });
 
     it('decides "new" from the instant, so the zone does not change it', () => {
@@ -111,7 +111,7 @@ describe('deadline edge cases', () => {
     it('has nothing to say without a usable deadline', () => {
         for (const value of [null, undefined, '', 'soon']) {
             expect(daysLeft(value)).toBeNull();
-            expect(deadlineLabel(value)).toBeNull();
+            expect(deadlineLabel({ deadline: value })).toBeNull();
             expect(isExpired(value)).toBe(false);
         }
     });
@@ -132,5 +132,30 @@ describe('deadline edge cases', () => {
             if (previous === undefined) delete process.env.TZ;
             else process.env.TZ = previous;
         }
+    });
+});
+
+// BUG-16: one definition. The server's count wins, and the fallback is the end of the day in Vietnam, whatever the device's zone.
+describe('days left as the server counted them (BUG-16)', () => {
+    const longGone = new Date('2030-01-01T00:00:00Z');
+
+    it('uses the server count even when the device clock is far off', () => {
+        const job = { deadline: '2026-12-21', days_left: 3, status: 'active', is_open: true };
+        expect(jobDaysLeft(job, longGone)).toBe(3);
+        expect(isPastDeadline(job, longGone)).toBe(false);
+        expect(deadlineLabel(job, longGone)).toBe('Còn 3 ngày');
+    });
+
+    it('is past when the server says no days are left', () => {
+        const job = { deadline: '2099-12-31', days_left: 0 };
+        expect(isPastDeadline(job)).toBe(true);
+        expect(deadlineLabel(job)).toBe('Hết hạn');
+    });
+
+    it('counts with the Vietnam calendar when there is no server count', () => {
+        // 16:59 UTC is 23:59 in Vietnam on the deadline day; one minute later the day is over.
+        const job = { deadline: '2026-12-21', days_left: null };
+        expect(jobDaysLeft(job, new Date('2026-12-21T16:59:00Z'))).toBe(1);
+        expect(jobDaysLeft(job, new Date('2026-12-21T17:00:00Z'))).toBe(0);
     });
 });

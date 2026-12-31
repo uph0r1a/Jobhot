@@ -1,0 +1,5 @@
+-- FEAT-27: optimistic lock for administrator edits on jobs and users. Categories have no
+-- column (a generated one made CHECKSUM TABLE unstable after patch 004): the repository derives their version itself. The database derives the value from what the administrator looks at, so every
+-- writer (admin, employer, account settings) changes it without having to remember to. Safe to run twice.
+ALTER TABLE `jobs` ADD COLUMN IF NOT EXISTS `row_version` char(32) AS (MD5(CONCAT_WS(CHAR(31), COALESCE(`title`, ''), COALESCE(`company`, ''), COALESCE(`location`, ''), COALESCE(`salary`, ''), COALESCE(`status`, ''), COALESCE(`description`, ''), COALESCE(`requirements`, ''), COALESCE(`benefits`, ''), COALESCE(`responsibilities`, ''), COALESCE(`work_type`, ''), COALESCE(`level`, ''), COALESCE(`category_id`, ''), COALESCE(`deadline`, '')))) VIRTUAL;
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `row_version` char(32) AS (MD5(CONCAT_WS(CHAR(31), COALESCE(`full_name`, ''), COALESCE(`email`, ''), COALESCE(`role`, ''), COALESCE(`status`, '')))) VIRTUAL;

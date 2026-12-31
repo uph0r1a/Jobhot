@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { cx } from '../../lib/format';
 
 const Skeleton = ({ className }: { className?: string }) => <div aria-hidden="true" className={cx('animate-pulse rounded-lg bg-sunken', className)} />;
@@ -18,7 +19,7 @@ export const JobCardSkeleton = () => (
 );
 
 export const JobListSkeleton = ({ count = 4 }: { count?: number }) => (
-    <div className="flex flex-col gap-3" role="status" aria-label="Đang tải việc làm">
+    <div className="flex flex-col gap-3" role="status" aria-label={i18n.t('Đang tải việc làm')}>
         {Array.from({ length: count }, (_, index) => <JobCardSkeleton key={index} />)}
     </div>
 );

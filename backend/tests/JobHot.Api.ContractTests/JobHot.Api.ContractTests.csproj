@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PRAC-23: the real API in-process (WebApplicationFactory) on a throw-away MariaDB (Testcontainers), checked against docs/api/v1.openapi.json.
+       Needs Docker. The cases return early unless JOBHOT_TEST_CONTAINERS=1 (CI sets it). -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\JobHot.Api\JobHot.Api.csproj" />
+  </ItemGroup>
+</Project>

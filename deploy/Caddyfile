@@ -3,7 +3,7 @@
 # Shape (docs/decisions/ADR-frontend-host.md, option A): one domain, one origin.
 #   /api/*               -> the ASP.NET Core API (REST, /api/v1/...)
 #   /assets/*            -> fingerprinted build files: cached for a year, a missing file is a real 404
-#   everything else      -> the Vite build, with the SPA fallback to index.html (so a refresh on /jobs/12 works)
+#   everything else      -> the Vite build, with the SPA fallback to app-shell.html (so a refresh on /jobs/12 works)
 #
 # Settings (environment variables, defaults in braces):
 #   SITE_ADDRESS   {:80}            the domain, e.g. jobhot.example (Caddy then gets and renews a certificate); a bare port for local runs
@@ -40,6 +40,7 @@
 # that stops being true), fonts are self-hosted, the API is same-origin. What is deliberately allowed beyond 'self':
 #   img-src data: blob: https:   avatars are served by the API as same-origin /api/v1/avatars/... files (older rows may still hold data: URIs), company logos may be any https URL until the app stores them itself (SEC-12); images cannot run code
 #   frame-src google.com/maps/   the map on /contact (src/pages/Contact.tsx)
+#   frame-src blob:              the employer's PDF CV preview, framed from memory (src/components/employer/CvPreview.tsx, UI-12)
 # No 'unsafe-inline' and no 'unsafe-eval' anywhere. `?` means "only when the upstream did not set one", so the API's own policy on a CV download is kept.
 (csp) {
 	@csp_enforce_{args[1]} expression `{env.CSP_REPORT_ONLY} == ''`
@@ -59,7 +60,7 @@
 		-Server
 	}
 
-	import csp "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' {$CSP_CONNECT_SRC:}; frame-src https://www.google.com/maps/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'" {args[0]}
+	import csp "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' {$CSP_CONNECT_SRC:}; frame-src https://www.google.com/maps/ blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'" {args[0]}
 }
 
 {$SITE_ADDRESS::80} {
@@ -131,13 +132,28 @@
 		respond 404
 	}
 
-	# Request-size limits that match the API's own (NEW-15): Kestrel allows 1 MB everywhere except the profile, which carries an inline CV (16 MB, ADR 0001).
+	# Request-size limits that match the API's own (NEW-15, API-06): 1 MB everywhere except the file uploads (multipart): the CV 6 MB, the avatar and sign-up 3 MB.
 	# The proxy refuses the rest early, before the API reads a byte. Caddy sets X-Forwarded-For/-Proto; the API trusts this proxy by address or secret (NEW-133).
 	# Rate limits for the sign-in routes: the API's own (SEC-06: 10 requests a minute per client address, tuned in appsettings) always applies; the proxy adds a
 	# coarser one (30 a minute) when the custom image is used (deploy/caddy/), because stock Caddy has no rate limiter.
-	handle /api/v1/me/profile {
+	# FEAT-32: the API is not a page; keep it out of search results even if linked.
+	header /api/* X-Robots-Tag "noindex"
+
+	handle /api/v1/me/cv {
 		request_body {
-			max_size 16MB
+			max_size 6MiB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+	handle /api/v1/me/avatar {
+		request_body {
+			max_size 3MiB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+	handle /api/v1/auth/register {
+		request_body {
+			max_size 3MiB
 		}
 		reverse_proxy {$API_UPSTREAM:api:8080}
 	}
@@ -145,6 +161,24 @@
 		request_body {
 			max_size 1MB
 		}
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+
+	# FEAT-34/35 (ADR 0007): the sitemaps come from the API for everyone. A crawler or link-preview bot asking for a job page gets the API's server-rendered
+	# copy; everyone else gets the app. Bare "Zalo" is not listed: Zalo's in-app browser sends it, and those are people. The list is also in vercel.ts
+	# (scripts/seo-routing.test.ts keeps the two equal).
+	@sitemaps path /sitemap.xml /sitemap-pages.xml /sitemap-jobs.xml
+	handle @sitemaps {
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+
+	@bot_job {
+		header_regexp User-Agent (?i)(Googlebot|bingbot|facebookexternalhit|Facebot|ZaloBot|Twitterbot|LinkedInBot|Slackbot|TelegramBot|^WhatsApp/|Applebot)
+		path_regexp job ^/(?:jobs/|viec-lam/(?:[^/]*-)?)([0-9]+)/?$
+	}
+	handle @bot_job {
+		header +Vary User-Agent
+		rewrite * /seo/jobs/{re.job.1}
 		reverse_proxy {$API_UPSTREAM:api:8080}
 	}
 
@@ -160,13 +194,32 @@
 		file_server
 	}
 
+	# FEAT-33: the fixed public pages have their own prerendered file (scripts/prerender.ts). These come before the SPA handle, which answers every
+	# other client route with the empty shell.
+	@home path /
+	handle @home {
+		root * {$WEB_ROOT:/srv}
+		header Cache-Control "public, max-age=0, must-revalidate"
+		rewrite * /index.html
+		file_server
+	}
+	@prerendered path_regexp page ^/(jobs|companies|about|contact)/?$
+	handle @prerendered {
+		root * {$WEB_ROOT:/srv}
+		header Cache-Control "public, max-age=0, must-revalidate"
+		rewrite * /{re.page.1}/index.html
+		file_server
+	}
+
 	# The SPA (UI-14): real files are served as they are (favicon, manifest, robots.txt); the addresses the app knows (src/routes/paths.ts, kept equal by
-	# scripts/client-paths.test.ts) get index.html with status 200; any other address is a real 404 (see handle_errors below).
+	# scripts/client-paths.test.ts) get app-shell.html with status 200; any other address is a real 404 (see handle_errors below).
 	handle {
 		root * {$WEB_ROOT:/srv}
 		header Cache-Control "public, max-age=0, must-revalidate"
-		@client path_regexp ^(?:/|/(?:jobs|companies|contact|about|privacy|terms|saved|applications|messages|account|login|register|forgot-password|employer|admin|dashboard|home)/?|/jobs/[^/]+/?)$
-		rewrite @client /index.html
+		@client path_regexp ^(?:/|/(?:jobs|companies|contact|about|privacy|verify-email|terms|overview|saved|applications|notifications|messages|account|settings|login|register|forgot-password|employer|admin|dashboard|home|alerts/unsubscribe)/?|/jobs/[^/]+/?|/viec-lam/[^/]+/?|/companies/[^/]+/?)$
+		@job_address path_regexp ^/(jobs|viec-lam)/[^/]+/?$
+		header @job_address +Vary User-Agent
+		rewrite @client /app-shell.html
 		file_server
 	}
 

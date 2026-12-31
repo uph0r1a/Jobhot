@@ -45,6 +45,14 @@ describe('admin AuditTab', () => {
         expect(screen.queryByRole('button', { name: /Xóa|Sửa/ })).toBeNull();
     });
 
+    it('names the command line for what was done there (NEW-128)', async () => {
+        mockFetch({ 'GET /api/v1/admin/audit-log': list([{ ...entry, adminId: 0, adminName: null, adminEmail: null, action: 'admin.suspend' }]) });
+        renderApp(<AuditTab />);
+
+        expect(await screen.findByRole('cell', { name: 'Dòng lệnh' })).toBeInTheDocument();
+        expect(screen.getAllByText('Khóa quản trị viên').length).toBeGreaterThan(0);
+    });
+
     it('explains an empty log', async () => {
         mockFetch({ 'GET /api/v1/admin/audit-log': list([]) });
         renderApp(<AuditTab />);

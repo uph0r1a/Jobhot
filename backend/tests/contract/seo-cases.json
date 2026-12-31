@@ -1,0 +1,169 @@
+[
+  {
+    "job": {
+      "id": 7,
+      "title": "Kỹ sư Đào tạo (.NET) & \"Cloud\"",
+      "company": "ACME <VN>",
+      "location": "Hà Nội",
+      "work_type": "Full-time",
+      "level": "Senior",
+      "status": "active"
+    },
+    "path": "/viec-lam/ky-su-dao-tao-net-cloud-7",
+    "ld": {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "Kỹ sư Đào tạo (.NET) & \"Cloud\"",
+      "description": "Kỹ sư Đào tạo (.NET) &amp; \"Cloud\"",
+      "url": "https://jobhot.vn/viec-lam/ky-su-dao-tao-net-cloud-7",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "ACME <VN>"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Hà Nội",
+          "addressCountry": "VN"
+        }
+      },
+      "employmentType": "FULL_TIME"
+    }
+  },
+  {
+    "job": {
+      "id": 8,
+      "title": "!!!",
+      "company": "ACME <VN>",
+      "location": "Hà Nội",
+      "work_type": "Thực tập",
+      "level": "Senior",
+      "status": "active",
+      "salary": "10-15 triệu",
+      "deadline": "2027-01-31",
+      "created_at": "2026-12-01T09:00:00",
+      "logo": "https://x.test/l.png",
+      "company_website": "javascript:alert(1)",
+      "category_name": "IT",
+      "experience": "2 năm"
+    },
+    "path": "/viec-lam/8",
+    "ld": {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "!!!",
+      "description": "!!!",
+      "url": "https://jobhot.vn/viec-lam/8",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "ACME <VN>",
+        "logo": "https://x.test/l.png"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Hà Nội",
+          "addressCountry": "VN"
+        }
+      },
+      "datePosted": "2026-12-01",
+      "validThrough": "2027-01-31T23:59:59+07:00",
+      "employmentType": "INTERN",
+      "occupationalCategory": "IT",
+      "experienceRequirements": "2 năm",
+      "baseSalary": {
+        "@type": "MonetaryAmount",
+        "currency": "VND",
+        "value": {
+          "@type": "QuantitativeValue",
+          "minValue": 10000000,
+          "maxValue": 15000000,
+          "unitText": "MONTH"
+        }
+      }
+    }
+  },
+  {
+    "job": {
+      "id": 9,
+      "title": "Nhân viên kinh doanh khu vực phía Bắc và các tỉnh lân cận, làm việc linh hoạt theo ca",
+      "company": "ACME <VN>",
+      "location": "Hà Nội",
+      "work_type": "Full-time",
+      "level": "Senior",
+      "status": "active",
+      "salary": "Từ 12,5tr",
+      "description": "Mở đầu **đậm** và _nghiêng_ snake_case \\*sao\\*\nDòng hai\n\n- một\n- **hai _lồng_**\n1. ba\n2) bốn\n</script><script>alert(1)</script>",
+      "requirements": "- a\n\n2. b & c\r\nd",
+      "benefits": "x",
+      "responsibilities": "y <z>"
+    },
+    "path": "/viec-lam/nhan-vien-kinh-doanh-khu-vuc-phia-bac-va-cac-tinh-lan-can-lam-viec-linh-hoat-9",
+    "ld": {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "Nhân viên kinh doanh khu vực phía Bắc và các tỉnh lân cận, làm việc linh hoạt theo ca",
+      "description": "<p>Mở đầu <strong>đậm</strong> và <em>nghiêng</em> snake_case *sao*</p><p>Dòng hai</p><ul><li>một</li><li><strong>hai </strong><strong><em>lồng</em></strong></li></ul><ol><li>ba</li><li>bốn</li></ol><p>&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;</p><h3>Trách nhiệm công việc</h3><ul><li>y &lt;z&gt;</li></ul><h3>Yêu cầu</h3><ul><li>a</li><li>b &amp; c</li><li>d</li></ul><h3>Quyền lợi</h3><ul><li>x</li></ul>",
+      "url": "https://jobhot.vn/viec-lam/nhan-vien-kinh-doanh-khu-vuc-phia-bac-va-cac-tinh-lan-can-lam-viec-linh-hoat-9",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "ACME <VN>"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Hà Nội",
+          "addressCountry": "VN"
+        }
+      },
+      "employmentType": "FULL_TIME",
+      "baseSalary": {
+        "@type": "MonetaryAmount",
+        "currency": "VND",
+        "value": {
+          "@type": "QuantitativeValue",
+          "minValue": 12500000,
+          "maxValue": 12500000,
+          "unitText": "MONTH"
+        }
+      }
+    }
+  },
+  {
+    "job": {
+      "id": 10,
+      "title": "Kỹ sư Đào tạo (.NET) & \"Cloud\"",
+      "company": "ACME <VN>",
+      "location": "Hà Nội",
+      "work_type": "Hợp đồng",
+      "level": "Senior",
+      "status": "active",
+      "salary": "Thoả thuận",
+      "description": "  "
+    },
+    "path": "/viec-lam/ky-su-dao-tao-net-cloud-10",
+    "ld": {
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
+      "title": "Kỹ sư Đào tạo (.NET) & \"Cloud\"",
+      "description": "Kỹ sư Đào tạo (.NET) &amp; \"Cloud\"",
+      "url": "https://jobhot.vn/viec-lam/ky-su-dao-tao-net-cloud-10",
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "ACME <VN>"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Hà Nội",
+          "addressCountry": "VN"
+        }
+      },
+      "employmentType": "CONTRACTOR"
+    }
+  }
+]

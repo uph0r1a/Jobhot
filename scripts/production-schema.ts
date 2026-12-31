@@ -55,11 +55,15 @@ export const splitStatements = (sql: any) => {
     return statements;
 };
 
+// NEW-100: the seed wraps its INSERTs in a guard block. These whole lines are the wrapper, not statements of the schema.
+const SEED_GUARD = /^(?:DELIMITER .*|BEGIN NOT ATOMIC|IF NOT EXISTS .* THEN|START TRANSACTION;|COMMIT;|ELSE|SELECT 'jobhot\.sql:.*;|END IF;|END \$\$)\r?$/gm;
+const statementsOf = (sql: any) => splitStatements(String(sql).replace(SEED_GUARD, ''));
+
 const insertTarget = (statement: any) => /^INSERT\s+(?:IGNORE\s+)?INTO\s+`?(\w+)`?/i.exec(statement)?.[1]?.toLowerCase() ?? null;
 
 /** The schema without demo rows: every statement except INSERTs into tables that are not reference data. */
 export const productionSchema = (sql: any) =>
-    splitStatements(sql)
+    statementsOf(sql)
         .filter((statement) => {
             const table = insertTarget(statement);
             return table === null || KEEP_DATA_FOR.has(table);
@@ -72,7 +76,7 @@ const BCRYPT = /^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/;
 
 /** The e-mails and password hashes of the seed's users: what must not exist in production. */
 export const seededAccounts = (sql: any) => {
-    const insert = splitStatements(sql).find((statement) => insertTarget(statement) === 'users');
+    const insert = statementsOf(sql).find((statement) => insertTarget(statement) === 'users');
     if (!insert) return { emails: [], hashes: [] };
     const literals = [...insert.matchAll(/'((?:[^'\\]|\\.|'')*)'/g)].map((match) => match[1]);
     return {

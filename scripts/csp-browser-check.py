@@ -23,6 +23,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import rest_stub
+
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 CADDYFILE = ROOT / "deploy" / "Caddyfile"
@@ -32,6 +34,8 @@ EXTERNAL_LOGO = "https://logos.example.invalid/acme.png"  # img-src allows any h
 JOB = {"id": 1, "title": "Lập trình viên React", "company": "ACME", "logo": EXTERNAL_LOGO, "location": "Hà Nội", "workType": "Toàn thời gian", "level": "Junior",
        "salary": "15 - 25 triệu", "deadline": "2099-12-31", "status": "active", "createdAt": "2026-12-01", "categoryName": "Công nghệ thông tin", "description": "Mô tả"}
 
+# every field the API sends: the app refuses a partial answer (TS-08), and the job page would show an error instead of the logo
+JOB = {**rest_stub.job_dto(JOB), **JOB}
 
 def skip(reason):
     print(f"csp-browser-check: SKIPPED - {reason}")

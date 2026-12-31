@@ -193,7 +193,9 @@ docker build -t jobhot-web:$TAG \
   --build-arg VITE_PRIVACY_EMAIL=privacy@jobhot.example .
 ```
 
-`DEPLOY_ENV=production` turns on a guard: the build **stops** if any of the three operator values is missing, so the live `/privacy` and `/terms` can never say "[chưa được cấu hình]". These three values are printed on public pages, so they are safe to pass as build arguments. **Do not pass anything secret to a build.** (The web image has never been built yet: `DEP-19`.)
+`DEPLOY_ENV=production` turns on a guard: the build **stops** if any of the three operator values is missing, so the live `/privacy` and `/terms` can never say "[chưa được cấu hình]". These three values are printed on public pages, so they are safe to pass as build arguments. **Do not pass anything secret to a build.**
+
+To sell employer plans, also pass `--build-arg VITE_BILLING=true` and set the three `Billing__*` values for the API. For Google sign-in pass `--build-arg VITE_SOCIAL_PROVIDERS=google` and see `docs/sign-in.md`; install the daily maintenance timer as in `docs/maintenance.md`. (The web image has never been built yet: `DEP-19`.)
 
 (Never built in the sandbox that wrote it, so no size is recorded yet: `DEP-19`. The first build failed because `src` imports two stylesheets from `docs/design/` that the build context did not carry (`DEP-02`, fixed 2026-12-20). Once the `Web image` job is green, take the size from the `Web image` section of the CI run summary (or `>> image size:` in the log) and write it here. What to expect: the Caddy base image plus about 1.4 MB of built app in 62 files; `scripts/smoke-web-image.sh` fails above 120 MB, a loose guard against Node slipping into the image, to be tightened to the measured figure.)
 
@@ -278,7 +280,7 @@ echo "select count(*) from users where role = 'admin' and status = 'active'" | d
 
 An untested backup is not a backup. Follow `docs/runbook-backup.md` end to end: the key pair (on your own machine), the storage, `/etc/jobhot/backup.env`, the nightly systemd timer, a forced failure that really alerts you, and the **restore drill**. Do not announce the site until the drill has passed once.
 
-Then schedule the data-retention job the privacy policy promises (old reset requests and IP addresses are cleared). Weekly, from `cron` on the server (`crontab -e` as `deploy`):
+Then schedule the data-retention job the privacy policy promises (old reset requests, legacy one-time codes and IP addresses are cleared). Weekly, from `cron` on the server (`crontab -e` as `deploy`):
 
 ```
 17 3 * * 0  cd /opt/jobhot && JOBHOT_TAG=$(awk 'NF {t = $3} END {print t}' deploy/.state/prod.releases) docker compose -p jobhot-prod --env-file deploy/prod.env -f deploy/docker-compose.yml exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot jobhot' < backend/db/maintenance/retention.sql >> /var/log/jobhot-retention.log 2>&1
@@ -321,6 +323,8 @@ What you will see and what it means:
 Changing only the env file (a rotated secret, `HSTS_VALUE`) is the same command with the **current** tag: compose recreates the containers whose settings changed.
 
 ## 8. Rolling back
+
+**Patch `010` (MIG-08) cannot be rolled back.** It drops columns that an API image built before it still reads. Back up before the first deploy that contains it (section 10); to go back past it, restore that backup and then deploy the old tag.
 
 ```bash
 make rollback ENV=prod CONFIRM=prod                # back to the release before the current one (see: cat deploy/.state/prod.releases)

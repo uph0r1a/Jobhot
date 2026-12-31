@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkConfirm, checkEmail, checkFullName, checkLoginPassword, checkNewPassword } from './validation';
+import { checkConfirm, checkEmail, checkFullName, checkLoginPassword } from './validation';
+import { checkNewPassword } from './passwordRules';
 import { parseSocialProviders } from './config';
 
 describe('field checks (UI-10)', () => {

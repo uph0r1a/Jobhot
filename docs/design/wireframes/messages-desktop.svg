@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="675" viewBox="0 0 1760 675" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Tin nhắn (ứng viên và nhà tuyển dụng) (desktop 1440px)</title>
+<rect width="1760" height="675" fill="#e4e4e4"/>
+<rect width="1440" height="675" fill="#fafafa"/>
+<rect x="24" y="12" width="1392" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="45" font-size="14" font-weight="700" fill="#222222">JobHot     Việc làm     Công ty     Về JobHot                                                                          Đăng nhập  |  Đăng ký</text>
+<text x="48" y="122" font-size="34" font-weight="700" fill="#222222">Tin nhắn</text>
+<rect x="48" y="158" width="529" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="191" font-size="17" font-weight="700" fill="#222222">Công ty A</text>
+<text x="64" y="229" font-size="14" font-weight="400" fill="#222222">Việc 1 · 2 chưa đọc</text>
+<rect x="48" y="267" width="529" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="300" font-size="17" font-weight="700" fill="#222222">Công ty B</text>
+<text x="64" y="338" font-size="14" font-weight="400" fill="#222222">Việc 2</text>
+<rect x="597" y="158" width="794" height="425" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="613" y="191" font-size="17" font-weight="700" fill="#222222">Việc 1</text>
+<rect x="613" y="215" width="762" height="220" rx="8" fill="#f2f2f2" stroke="#9a9a9a" stroke-dasharray="6 4"/>
+<text x="625" y="235" font-size="12" font-weight="400" fill="#555555">lịch sử trò chuyện</text>
+<text x="613" y="460" font-size="12" font-weight="700" fill="#222222">Tin nhắn</text>
+<rect x="613" y="467" width="762" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="613" y="523" width="762" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="625" y="550" font-size="14" font-weight="700" fill="#ffffff">Gửi</text>
+<rect x="0" y="615" width="1440" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="48" y="651" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+</svg>

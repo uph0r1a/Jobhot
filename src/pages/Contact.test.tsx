@@ -35,3 +35,35 @@ it('NEW-27: shows a rating error instead of a receipt', async () => {
     expect(await screen.findByText(/thao tác quá nhanh/)).toBeVisible();
     expect(screen.queryByText(/Bạn đã chấm/)).toBeNull();
 });
+
+const sentBody = (request: ReturnType<typeof vi.fn>, call: number): unknown => JSON.parse(String((request.mock.calls[call]?.[1] as RequestInit).body));
+const giveFourStars = () => fireEvent.click(screen.getByRole('radio', { name: /4 sao/ }));
+const commentField = () => screen.getByLabelText(/Nhận xét/);
+const sendRating = () => fireEvent.click(screen.getByRole('button', { name: 'Gửi đánh giá' }));
+
+it.each(['', '   \n  '])('NEW-203: sends the score alone when the comment is %j', async (typed) => {
+    const request = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', request);
+    renderApp(<Contact />);
+    giveFourStars();
+    fireEvent.change(commentField(), { target: { value: typed } });
+    sendRating();
+    expect(await screen.findByText(/Bạn đã chấm 4\/5/)).toBeVisible();
+    expect(sentBody(request, 0)).toEqual({ rating: 4, submissionId: expect.any(String) });
+});
+
+it('NEW-203: sends the comment, and keeps it for the retry after a failure', async () => {
+    const request = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    request.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    vi.stubGlobal('fetch', request);
+    renderApp(<Contact />);
+    expect(commentField()).toHaveAttribute('maxlength', '1000');
+    giveFourStars();
+    fireEvent.change(commentField(), { target: { value: '  Trang dễ dùng  ' } });
+    sendRating();
+    expect(await screen.findByText(/Máy chủ gặp lỗi/)).toBeVisible();
+    expect(commentField()).toHaveValue('  Trang dễ dùng  ');
+    sendRating();
+    expect(await screen.findByText(/Bạn đã chấm 4\/5/)).toBeVisible();
+    expect(sentBody(request, 1)).toEqual({ rating: 4, comment: 'Trang dễ dùng', submissionId: expect.any(String) });
+});

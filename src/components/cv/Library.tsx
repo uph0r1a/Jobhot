@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Plus, LayoutGrid, List, ChevronDown, Ellipsis, Star, Copy, Trash2, Pencil, Printer, Eye, ArrowDownWideNarrow } from 'lucide-react';
@@ -12,7 +13,7 @@ export function PersonalFields({ initial }: { initial: Profile }) {
         <>
             {fields.map((k) => (
                 <label key={k}>
-                    {labels[k]}
+                    {i18n.t(labels[k])}
                     {k === 'bio' ? (
                         <textarea rows={4} name={k} maxLength={3000} defaultValue={initial[k]} />
                     ) : (
@@ -58,7 +59,7 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
     };
     async function commit(next: Library) {
         if (next.items.length > 50) {
-            setError('Thư viện đã có 50 CV. Hãy xóa một CV trước khi thêm.');
+            setError(i18n.t('Thư viện đã có 50 CV. Hãy xóa một CV trước khi thêm.'));
             return;
         }
         setBusy(true);
@@ -67,7 +68,7 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
             await save(next);
             setModal(null);
         } catch {
-            setError('Không lưu được CV. Kiểm tra kết nối hoặc bộ nhớ và thử lại.');
+            setError(i18n.t('Không lưu được CV. Kiểm tra kết nối hoặc bộ nhớ và thử lại.'));
         } finally {
             setBusy(false);
         }
@@ -78,20 +79,26 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
     }
     const remaining = items.filter((i) => i.id !== selected?.id);
     const doc = (cv: Cv) => <Document cv={cv} avatar={avatar} />;
-    const titles = { edit: selected?.id ? 'Chỉnh sửa CV' : 'Tạo CV mới', templates: 'Mẫu CV', preview: selected?.title || '', menu: selected?.title || '', delete: 'Xóa CV?' };
+    const titles = {
+        edit: selected?.id ? i18n.t('Chỉnh sửa CV') : i18n.t('Tạo CV mới'),
+        templates: i18n.t('Mẫu CV'),
+        preview: selected?.title || '',
+        menu: selected?.title || '',
+        delete: i18n.t('Xóa CV?'),
+    };
     return (
         <>
             {header?.(() => setModal('templates'))}
             <div className="cv-lib">
                 <div className="cv-row cv-intro">
-                    <h1>Thư viện CV</h1>
+                    <h1>{i18n.t('Thư viện CV')}</h1>
                     <button type="button" className="cv-primary" onClick={() => create()}>
                         <Plus size={21} />
-                        Tạo CV mới
+                        {i18n.t('Tạo CV mới')}
                     </button>
                 </div>
                 <div className="cv-banner">
-                    <div className="cv-meter" role="progressbar" aria-label="Mức độ hoàn thiện hồ sơ" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="cv-meter" role="progressbar" aria-label={i18n.t('Mức độ hoàn thiện hồ sơ')} aria-valuenow={score} aria-valuemin={0} aria-valuemax={100}>
                         <svg viewBox="0 0 110 110" fill="none" strokeWidth="9">
                             <circle cx="55" cy="55" r="49" stroke="var(--color-line)" />
                             <circle cx="55" cy="55" r="49" pathLength="100" strokeDasharray={`${score} 100`} strokeLinecap="round" stroke="var(--color-ember)" transform="rotate(-90 55 55)" />
@@ -99,39 +106,39 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                         {score}%
                     </div>
                     <div>
-                        <h2>Độ hoàn thiện hồ sơ</h2>
+                        <h2>{i18n.t('Độ hoàn thiện hồ sơ')}</h2>
                         <p>
                             {missing.length
                                 ? local
-                                    ? `Cần bổ sung: ${missing.join(', ')}.`
-                                    : `Còn ${missing.length} mục cần bổ sung để hoàn thiện hồ sơ của bạn.`
-                                : 'Bạn đã hoàn thiện tất cả các mục trong hồ sơ.'}
+                                    ? i18n.t('Cần bổ sung: {{value}}.', { value: missing.map((item) => i18n.t(item)).join(', ') })
+                                    : i18n.t('Còn {{length}} mục cần bổ sung để hoàn thiện hồ sơ của bạn.', { length: missing.length })
+                                : i18n.t('Bạn đã hoàn thiện tất cả các mục trong hồ sơ.')}
                         </p>
                         <button type="button" onClick={() => (missing.length === 1 && missing[0] === 'CV' ? create() : editProfile())}>
-                            {missing.length ? 'Hoàn thiện hồ sơ' : 'Xem hồ sơ'} <ArrowRight size={18} />
+                            {missing.length ? i18n.t('Hoàn thiện hồ sơ') : i18n.t('Xem hồ sơ')} <ArrowRight size={18} />
                         </button>
                     </div>
                     <Artwork />
                 </div>
                 <div className="cv-row cv-toolbar">
                     <h2>
-                        CV của tôi <span>{items.length}</span>
+                        {i18n.t('CV của tôi')} <span>{items.length}</span>
                     </h2>
                     <div className="cv-controls">
                         <label>
                             <ArrowDownWideNarrow size={18} />
-                            <select aria-label="Sắp xếp CV" value={sort} onChange={(e) => setSort(e.target.value)}>
-                                <option value="new">Mới nhất</option>
-                                <option value="old">Cũ nhất</option>
-                                <option value="name">Tên A–Z</option>
+                            <select aria-label={i18n.t('Sắp xếp CV')} value={sort} onChange={(e) => setSort(e.target.value)}>
+                                <option value="new">{i18n.t('Mới nhất')}</option>
+                                <option value="old">{i18n.t('Cũ nhất')}</option>
+                                <option value="name">{i18n.t('Tên A–Z')}</option>
                             </select>
                             <ChevronDown size={16} />
                         </label>
                         <div>
-                            <button type="button" onClick={() => setList(false)} aria-label="Dạng lưới" aria-pressed={!list}>
+                            <button type="button" onClick={() => setList(false)} aria-label={i18n.t('Dạng lưới')} aria-pressed={!list}>
                                 <LayoutGrid size={18} />
                             </button>
-                            <button type="button" onClick={() => setList(true)} aria-label="Danh sách" aria-pressed={list}>
+                            <button type="button" onClick={() => setList(true)} aria-label={i18n.t('Danh sách')} aria-pressed={list}>
                                 <List size={20} />
                             </button>
                         </div>
@@ -140,7 +147,7 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                 {!items.length && (
                     <button type="button" className="cv-empty" onClick={() => create()}>
                         <Plus />
-                        Tạo CV đầu tiên từ hồ sơ của bạn
+                        {i18n.t('Tạo CV đầu tiên từ hồ sơ của bạn')}
                     </button>
                 )}
                 <div className={'cv-cards' + (list ? ' cv-list' : '')}>
@@ -162,7 +169,7 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                             {c.id === primary && (
                                 <span className="cv-default">
                                     <Star size={14} fill="currentColor" />
-                                    Mặc định
+                                    {i18n.t('Mặc định')}
                                 </span>
                             )}
                             <div className="cv-info">
@@ -175,12 +182,14 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                                 >
                                     {c.title}
                                 </button>
-                                <small>Cập nhật {new Date(c.updated).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}</small>
+                                <small>
+                                    {i18n.t('Cập nhật')} {new Date(c.updated).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}
+                                </small>
                             </div>
                             <button
                                 type="button"
                                 className="cv-more"
-                                aria-label={'Tùy chọn ' + c.title}
+                                aria-label={i18n.t('Tùy chọn ') + c.title}
                                 onClick={() => {
                                     select(c);
                                     setModal('menu');
@@ -192,7 +201,9 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                     ))}
                 </div>
                 {local && (
-                    <p className="cv-note">CV chỉ lưu trên trình duyệt này, kể cả sau khi đăng xuất. Không lưu trên máy dùng chung. Để ứng tuyển, hãy lưu CV dạng PDF rồi tải lên hồ sơ bên dưới.</p>
+                    <p className="cv-note">
+                        {i18n.t('CV chỉ lưu trên trình duyệt này, kể cả sau khi đăng xuất. Không lưu trên máy dùng chung. Để ứng tuyển, hãy lưu CV dạng PDF rồi tải lên hồ sơ bên dưới.')}
+                    </p>
                 )}
             </div>
             {modal && (
@@ -209,14 +220,14 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                                             id: '',
                                             photo: true,
                                             updated: 0,
-                                            name: profile.name || 'Họ và tên',
-                                            position: profile.position || 'Vị trí ứng tuyển',
-                                            bio: profile.bio || 'Mục tiêu nghề nghiệp',
-                                            education: 'Trường đại học',
-                                            work: 'Tên công ty\nVị trí • Thời gian làm việc',
+                                            name: profile.name || i18n.t('Họ và tên'),
+                                            position: profile.position || i18n.t('Vị trí ứng tuyển'),
+                                            bio: profile.bio || i18n.t('Mục tiêu nghề nghiệp'),
+                                            education: i18n.t('Trường đại học'),
+                                            work: i18n.t('Tên công ty\nVị trí • Thời gian làm việc'),
                                         })}
                                     </div>
-                                    {t}
+                                    {i18n.t(t)}
                                 </button>
                             ))}
                         </div>
@@ -239,35 +250,35 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                             }}
                         >
                             <label>
-                                Tên CV
-                                <input required pattern=".*\S.*" maxLength={100} name="title" placeholder="Ví dụ: Product Designer" defaultValue={selected.title} />
+                                {i18n.t('Tên CV')}
+                                <input required pattern=".*\S.*" maxLength={100} name="title" placeholder={i18n.t('Ví dụ: Product Designer')} defaultValue={selected.title} />
                             </label>
                             <label>
-                                Mẫu CV
+                                {i18n.t('Mẫu CV')}
                                 <select name="template" defaultValue={selected.template}>
                                     {templates.map((t, i) => (
                                         <option key={t} value={i}>
-                                            {t}
+                                            {i18n.t(t)}
                                         </option>
                                     ))}
                                 </select>
                             </label>
                             {avatar && (
                                 <label>
-                                    <input type="checkbox" name="photo" defaultChecked={selected.photo} /> Dùng ảnh hồ sơ (trừ mẫu Tối giản)
+                                    <input type="checkbox" name="photo" defaultChecked={selected.photo} /> {i18n.t('Dùng ảnh hồ sơ (trừ mẫu Tối giản)')}
                                 </label>
                             )}
                             <PersonalFields initial={selected} />
                             <label>
-                                Kinh nghiệm làm việc
-                                <textarea rows={6} name="work" maxLength={5000} defaultValue={selected.work} placeholder="Cách mỗi công việc bằng một dòng trống" />
+                                {i18n.t('Kinh nghiệm làm việc')}
+                                <textarea rows={6} name="work" maxLength={5000} defaultValue={selected.work} placeholder={i18n.t('Cách mỗi công việc bằng một dòng trống')} />
                             </label>
                             <label>
-                                Học vấn
+                                {i18n.t('Học vấn')}
                                 <textarea name="education" maxLength={5000} defaultValue={selected.education} />
                             </label>
                             <button type="submit" className="cv-primary" disabled={busy}>
-                                Lưu CV
+                                {i18n.t('Lưu CV')}
                             </button>
                         </form>
                     )}
@@ -275,34 +286,34 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                         <div className="cv-actions">
                             <button type="button" onClick={() => setModal('preview')}>
                                 <Eye />
-                                Xem và tải PDF
+                                {i18n.t('Xem và tải PDF')}
                             </button>
                             <button type="button" onClick={() => setModal('edit')}>
                                 <Pencil />
-                                Chỉnh sửa
+                                {i18n.t('Chỉnh sửa')}
                             </button>
-                            <button type="button" disabled={busy} onClick={() => void store({ ...selected, id: '', title: selected.title.slice(0, 89) + ' (Bản sao)' })}>
+                            <button type="button" disabled={busy} onClick={() => void store({ ...selected, id: '', title: selected.title.slice(0, 89) + i18n.t(' (Bản sao)') })}>
                                 <Copy />
-                                Nhân bản
+                                {i18n.t('Nhân bản')}
                             </button>
                             {selected.id !== primary && (
                                 <button type="button" disabled={busy} onClick={() => void commit({ items, primary: selected.id })}>
                                     <Star />
-                                    Đặt làm mặc định
+                                    {i18n.t('Đặt làm mặc định')}
                                 </button>
                             )}
                             <button type="button" onClick={() => setModal('delete')}>
                                 <Trash2 />
-                                Xóa CV
+                                {i18n.t('Xóa CV')}
                             </button>
                         </div>
                     )}
                     {selected && modal === 'delete' && (
                         <>
-                            <p>Bạn có chắc muốn xóa “{selected.title}”? Không thể hoàn tác thao tác này.</p>
+                            <p>{i18n.t('Bạn có chắc muốn xóa “{{title}}”? Không thể hoàn tác thao tác này.', { title: selected.title })}</p>
                             <div className="cv-row">
                                 <button type="button" onClick={close}>
-                                    Hủy
+                                    {i18n.t('Hủy')}
                                 </button>
                                 <button
                                     type="button"
@@ -310,7 +321,7 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                                     className="cv-primary"
                                     onClick={() => void commit({ items: remaining, primary: selected.id === primary ? remaining[0]?.id || '' : primary })}
                                 >
-                                    Xóa CV
+                                    {i18n.t('Xóa CV')}
                                 </button>
                             </div>
                         </>
@@ -319,11 +330,11 @@ export default function CvLibrary({ profile, library, save, editProfile, avatar,
                         <>
                             <div className="cv-row">
                                 <button type="button" onClick={() => setModal('edit')}>
-                                    Chỉnh sửa
+                                    {i18n.t('Chỉnh sửa')}
                                 </button>
                                 <button type="button" className="cv-primary" onClick={() => window.print()}>
                                     <Printer size={18} />
-                                    In / Lưu PDF
+                                    {i18n.t('In / Lưu PDF')}
                                 </button>
                             </div>
                             <div className="cv-sheet">{doc(selected)}</div>

@@ -33,9 +33,22 @@ api.example.com {
 	handle /health/* {
 		respond 404
 	}
+	handle /api/v1/me/cv {
+		request_body {
+			max_size 6MiB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
+	@pictures path /api/v1/me/avatar /api/v1/auth/register
+	handle @pictures {
+		request_body {
+			max_size 3MiB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8080}
+	}
 	handle {
 		request_body {
-			max_size 16MB
+			max_size 1MB
 		}
 		reverse_proxy {$API_UPSTREAM:api:8080}
 	}
@@ -88,7 +101,7 @@ Previews are on `*.vercel.app`, so a cross-origin cookie from a preview to the s
 
 1. `curl -sI https://api.example.com/health/live` is 404 from outside, and `https://api.example.com/api/v1/...` answers over https.
 2. Preflight: `curl -si -X OPTIONS https://api.example.com/api/v1/jobs -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: GET'` returns `Access-Control-Allow-Origin: https://example.com` (not `*`). The same with `Origin: https://evil.test` returns no such header.
-3. In the browser on `https://example.com`: no CORS errors in the console; sign-in works; the avatar and CV upload (up to 16 MB) pass.
+3. In the browser on `https://example.com`: no CORS errors in the console; sign-in works; the avatar upload (up to 2 MB) and CV upload (up to 5 MB) pass.
 4. The cookie shows as host-only on `api.example.com` with `Secure`, `HttpOnly`, `SameSite=Lax`, and is sent from `example.com` but not from a page on another site.
 5. A build with a deliberately wrong `VITE_API_BASE` (another domain) fails in `site-guard`.
 

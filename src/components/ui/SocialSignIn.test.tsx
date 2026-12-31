@@ -20,4 +20,13 @@ describe('SocialSignIn (UI-10)', () => {
         render(<SocialSignIn providers={['google']} verb="Đăng ký với" />);
         expect(screen.getByRole('link', { name: 'Đăng ký với Google' })).toBeInTheDocument();
     });
+
+    it('notes the page to come back to when a provider is chosen (NEW-168)', () => {
+        render(<SocialSignIn providers={['google']} from="/jobs/7?a=1" />);
+        const link = screen.getByRole('link', { name: 'Tiếp tục với Google' });
+        link.addEventListener('click', (event) => event.preventDefault());
+        link.click();
+        expect(sessionStorage.getItem('jobhot.returnTo')).toBe('/jobs/7?a=1');
+        sessionStorage.clear();
+    });
 });

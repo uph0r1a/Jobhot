@@ -1,21 +1,20 @@
 import { cleanQuery } from './format';
 
 /** Field checks shared by the sign-in, register and reset pages. Each returns the Vietnamese message, or `''` when the value is fine. */
-export const MIN_PASSWORD_LENGTH = 8;
+// NEW-53: the same pattern as `Input.IsValidEmail` on the server: dot-separated parts on both sides of one `@`, a dot after it, and no
+// character that needs quoting. The 254 limit is the server's. `backend/tests/contract/email-cases.json` holds both sides to it.
+const SHAPE = /^[^\p{C}\p{Z}@"(),:;<>[\]\\.]+(\.[^\p{C}\p{Z}@"(),:;<>[\]\\.]+)*@[^\p{C}\p{Z}@"(),:;<>[\]\\.]+(\.[^\p{C}\p{Z}@"(),:;<>[\]\\.]+)+$/u;
 
 export const checkEmail = (value: string): string => {
     const email = cleanQuery(value);
-    if (!email) return 'Vui lòng nhập email.';
-    return /^\S+@\S+\.\S+$/.test(email) ? '' : 'Email không hợp lệ.';
+    return !email ? 'Vui lòng nhập email.' : SHAPE.test(email) ? '' : 'Email không hợp lệ.';
 };
+
+/** Signing in stays loose: the server does not judge the shape there, and an account made under an older rule must still get in. */
+export const checkLoginEmail = (value: string): string => (/.@./.test(value) ? '' : checkEmail(value));
 
 /** Signing in only needs "something typed": the server decides whether it is right, and an old account may predate the length rule. */
 export const checkLoginPassword = (value: string): string => (value ? '' : 'Vui lòng nhập mật khẩu.');
-
-export const checkNewPassword = (value: string): string => {
-    if (!value) return 'Vui lòng nhập mật khẩu.';
-    return value.length >= MIN_PASSWORD_LENGTH ? '' : `Mật khẩu tối thiểu ${MIN_PASSWORD_LENGTH} ký tự.`;
-};
 
 export const checkConfirm = (confirm: string, password: string): string => {
     if (!confirm) return 'Vui lòng xác nhận mật khẩu.';

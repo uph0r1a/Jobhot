@@ -1,3 +1,5 @@
+import i18n from '../../i18n';
+import ThemeSwitch from '../layout/ThemeSwitch';
 import SkipLink from '../ui/SkipLink';
 import { useState, type ReactNode } from 'react';
 import { Ellipsis, LogOut, type LucideIcon } from 'lucide-react';
@@ -7,6 +9,7 @@ import Avatar from '../ui/Avatar';
 import Chip from '../ui/Chip';
 import Dialog from '../ui/Dialog';
 import { cx } from '../../lib/format';
+import NotificationBell from '../layout/NotificationBell';
 
 /**
  * The app layout of the employer and admin portals (UI-06): flat, solid, glass-free (direction.md §6).
@@ -81,7 +84,7 @@ const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chi
                         </div>
                     </div>
                     <button type="button" onClick={onLogout} className="mt-1 flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-sm font-semibold text-danger hover:bg-danger-soft focus-ring">
-                        <LogOut className="size-5" aria-hidden="true" />Đăng xuất
+                        <LogOut className="size-5" aria-hidden="true" />{i18n.t('Đăng xuất')}
                     </button>
                 </div>
             </aside>
@@ -90,7 +93,8 @@ const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chi
                 <header className="sticky top-0 z-30 border-b border-line bg-surface pt-safe lg:static">
                     <div className="flex items-center justify-between gap-3 px-page py-3 lg:hidden">
                         <Logo textClassName="text-xl" />
-                        <button type="button" onClick={onLogout} aria-label="Đăng xuất" className="flex size-11 items-center justify-center rounded-control text-danger hover:bg-danger-soft focus-ring"><LogOut className="size-5" aria-hidden="true" /></button>
+                        <NotificationBell className="ml-auto" />
+                        <button type="button" onClick={onLogout} aria-label={i18n.t('Đăng xuất')} className="flex size-11 items-center justify-center rounded-control text-danger hover:bg-danger-soft focus-ring"><LogOut className="size-5" aria-hidden="true" /></button>
                     </div>
 
                     {/* The heading of the page on a phone, where the visible one below is hidden (UI-16: every page has an h1). */}
@@ -102,19 +106,21 @@ const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chi
                         </div>
                         <div className="flex items-center gap-2">
                             {chips.map((chip) => <Chip key={chip} tone="sunken">{chip}</Chip>)}
-                            <Link to="/" className="ml-2 rounded-md text-sm font-semibold text-ember-deep underline-offset-4 hover:underline focus-ring">Xem trang chủ</Link>
+                            <NotificationBell />
+                            <Link to="/" className="ml-2 rounded-md text-sm font-semibold text-ember-deep underline-offset-4 hover:underline focus-ring">{i18n.t('Xem trang chủ')}</Link>
                         </div>
                     </div>
                 </header>
 
                 <main id="main" className="flex-1 overflow-y-auto p-4 sm:p-6">
                     {children}
+                    <ThemeSwitch className="ml-auto mt-6 w-fit text-ink" />
                     {/* The room the fixed bottom navigation takes, so the last card is not under it. */}
                     <div aria-hidden="true" className="h-[calc(4.5rem+env(safe-area-inset-bottom))] lg:hidden" />
                 </main>
             </div>
 
-            <nav aria-label={`${portal} (điện thoại)`} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-safe lg:hidden">
+            <nav aria-label={i18n.t('{{portal}} (điện thoại)', { portal })} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-safe lg:hidden">
                 <ul className="grid auto-cols-fr grid-flow-col px-1 pt-1">
                     {bottomTabs.map(({ id, label, shortLabel, icon }) => (
                         <li key={id}>
@@ -128,7 +134,7 @@ const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chi
                         <li>
                             <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)} className={cx(bottomButton, moreActive ? 'font-bold text-ink' : 'font-semibold text-muted')}>
                                 <BottomNavIcon icon={Ellipsis} active={moreActive} />
-                                Khác
+                                {i18n.t('Khác')}
                             </button>
                         </li>
                     )}
@@ -136,7 +142,7 @@ const DashboardShell = <Id extends string>({ portal, tabs, activeTab, onTab, chi
             </nav>
 
             {moreOpen && (
-                <Dialog variant="sheet" size="sm" title="Các mục khác" onClose={() => setMoreOpen(false)}>
+                <Dialog variant="sheet" size="sm" title={i18n.t('Các mục khác')} onClose={() => setMoreOpen(false)}>
                     <ul className="space-y-1">
                         {moreTabs.map(({ id, label, icon: Icon }) => (
                             <li key={id}>

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ForgotPassword from './ForgotPassword';
 import { mockFetch } from '../test/fetchMock';
@@ -114,5 +114,71 @@ describe('ForgotPassword — the three password-reset actions', () => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Nhận mã mới' }));
         expect(await screen.findByLabelText(/Địa chỉ email/)).toBeInTheDocument();
+    });
+});
+
+describe('ForgotPassword form behaviour (TS-13)', () => {
+    it('does not call the API for a bad address, and clears the error on typing', async () => {
+        const calls = mockFetch({});
+        renderApp(<ForgotPassword />);
+        expect(screen.getByLabelText(/Địa chỉ email/)).toHaveAttribute('name', 'username');
+        await userEvent.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+        expect(await screen.findByText('Vui lòng nhập email.')).toBeInTheDocument();
+        await userEvent.type(screen.getByLabelText(/Địa chỉ email/), 'an@');
+        expect(screen.queryByText('Vui lòng nhập email.')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+        expect(await screen.findByText('Email không hợp lệ.')).toBeInTheDocument();
+        expect(calls).toHaveLength(0);
+    });
+
+    it('shows the server message on the e-mail step', async () => {
+        mockFetch({ 'POST /api/v1/auth/password-reset': { status: 429, body: { detail: 'Thử lại sau.' } } });
+        renderApp(<ForgotPassword />);
+        await userEvent.type(screen.getByLabelText(/Địa chỉ email/), 'an@example.com');
+        await userEvent.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+        expect(await screen.findByText('Thử lại sau.')).toBeInTheDocument();
+    });
+
+    it('asks for all six digits before calling the API', async () => {
+        const calls = mockFetch({ 'POST /api/v1/auth/password-reset': { status: 202 } });
+        renderApp(<ForgotPassword />);
+        await userEvent.type(screen.getByLabelText(/Địa chỉ email/), 'an@example.com');
+        await userEvent.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+        await userEvent.click(await screen.findByLabelText('Chữ số 1'));
+        await userEvent.paste('123');
+        await userEvent.click(screen.getByRole('button', { name: 'Xác minh mã OTP' }));
+        expect(await screen.findByText('Vui lòng nhập đủ mã OTP (6 chữ số).')).toBeInTheDocument();
+        expect(calls).toHaveLength(1);
+    });
+
+    it('empties the boxes and restarts the countdown when the code is sent again', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            const calls = mockFetch({
+                'POST /api/v1/auth/password-reset': { status: 202 },
+                [OTP_ROUTE]: { status: 400, body: { detail: 'Mã OTP không đúng.' } },
+            });
+            renderApp(<ForgotPassword />);
+            await userEvent.type(screen.getByLabelText(/Địa chỉ email/), 'an@example.com');
+            await userEvent.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+            await userEvent.click(await screen.findByLabelText('Chữ số 1'));
+            await userEvent.paste('111111');
+            await userEvent.click(screen.getByRole('button', { name: 'Xác minh mã OTP' }));
+            expect(await screen.findByText('Mã OTP không đúng.')).toBeInTheDocument();
+
+            // one tick per act(): the next second is only scheduled after the last one has rendered
+            for (let second = 0; second < 60; second += 1) {
+                await act(() => vi.advanceTimersByTimeAsync(1000));
+            }
+            await userEvent.click(screen.getByRole('button', { name: 'Gửi lại mã OTP' }));
+
+            await waitFor(() => expect(screen.getByLabelText('Chữ số 1')).toHaveValue(''));
+            expect(screen.getByLabelText('Chữ số 6')).toHaveValue('');
+            expect(screen.queryByText('Mã OTP không đúng.')).not.toBeInTheDocument();
+            expect(screen.getByText(/Gửi lại mã sau/)).toBeInTheDocument();
+            expect(calls.filter((call) => call.path === '/api/v1/auth/password-reset')).toHaveLength(2);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

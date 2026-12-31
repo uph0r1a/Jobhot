@@ -48,6 +48,7 @@ public static class StartupConfiguration
         if (checks.HasFlag(StartupChecks.KeyRing)) CheckKeyRing(configuration, problems);
         if (checks.HasFlag(StartupChecks.Mail)) CheckMail(configuration, problems);
         if (checks.HasFlag(StartupChecks.ErrorTracking)) CheckErrorTracking(configuration, problems);
+        CheckSignIn(configuration, environment, problems);
         return problems;
     }
 
@@ -60,6 +61,31 @@ public static class StartupConfiguration
             $"The configuration is not usable ({problems.Count} problem{(problems.Count == 1 ? "" : "s")}). The API does not start with a missing or placeholder value:\n" +
             string.Join("\n", problems.Select(p => "  - " + p)) +
             "\nEvery setting, how to generate it and where it goes: docs/configuration.md and .env.example. Values are never printed here.");
+    }
+
+    // FEAT-18: Google sign-in is optional; half a configuration would show a button that fails.
+    private static void CheckSignIn(IConfiguration configuration, IHostEnvironment environment, List<string> problems)
+    {
+        var id = configuration["Auth:External:Google:ClientId"];
+        var secret = configuration["Auth:External:Google:ClientSecret"];
+        if (string.IsNullOrWhiteSpace(id) != string.IsNullOrWhiteSpace(secret))
+            problems.Add("Auth:External:Google needs both ClientId and ClientSecret (Auth__External__Google__ClientId, Auth__External__Google__ClientSecret), or neither.");
+        else if (!string.IsNullOrWhiteSpace(id) && (Placeholders.LooksLikePlaceholder(id) || Placeholders.LooksLikePlaceholder(secret!)))
+            problems.Add("Auth:External:Google still has placeholder values.");
+        foreach (var name in new[] { "Facebook", "Zalo" })
+        {
+            var section = "Auth:External:" + name;
+            if (string.IsNullOrWhiteSpace(configuration[section + ":ClientId"]) != string.IsNullOrWhiteSpace(configuration[section + ":ClientSecret"]))
+                problems.Add(section + " needs both ClientId and ClientSecret, or neither.");
+            if (environment.IsProduction() && (!string.IsNullOrWhiteSpace(configuration[section + ":TokenEndpoint"]) || !string.IsNullOrWhiteSpace(configuration[section + ":ProfileEndpoint"])))
+                problems.Add(section + " endpoints cannot be overridden in Production.");
+        }
+
+        if (!environment.IsProduction()) return;
+        if (!string.IsNullOrWhiteSpace(configuration["Auth:External:Google:AuthorizationEndpoint"]) || !string.IsNullOrWhiteSpace(configuration["Auth:External:Google:TokenEndpoint"]))
+            problems.Add("Auth:External:Google endpoints cannot be overridden in Production.");
+        if (string.Equals(configuration["Auth:RequireAdminTwoFactor"], "false", StringComparison.OrdinalIgnoreCase))
+            problems.Add("Auth:RequireAdminTwoFactor cannot be false in Production.");
     }
 
     // ---- the checks ----------------------------------------------------------------------------------------------------

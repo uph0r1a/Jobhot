@@ -34,14 +34,16 @@ internal sealed class EfSavedJobRepository(JobHotDbContext db) : ISavedJobReposi
             .Select(s => new SavedJob(s.JobId, s.SavedAt, s.Job.Title, s.Job.Company, s.Job.Location, s.Job.Salary, s.Job.WorkType, s.Job.Level, s.Job.Logo, s.Job.Deadline))
             .ToListAsync(ct);
 
-    public async Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct)
+    public async Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct, int? listId = null)
     {
         var rows = db.SavedJobs.AsNoTracking().Where(s => s.UserId == userId && s.Job.DeletedAt == null);
+        if (listId == 0) rows = rows.Where(s => s.ListId == null);
+        else if (listId != null) rows = rows.Where(s => s.ListId == listId);
         var total = await rows.CountAsync(ct);
         var items = await rows
             .OrderByDescending(s => s.SavedAt).ThenBy(s => s.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(s => new SavedJob(s.JobId, s.SavedAt, s.Job.Title, s.Job.Company, s.Job.Location, s.Job.Salary, s.Job.WorkType, s.Job.Level, s.Job.Logo, s.Job.Deadline))
+            .Select(s => new SavedJob(s.JobId, s.SavedAt, s.Job.Title, s.Job.Company, s.Job.Location, s.Job.Salary, s.Job.WorkType, s.Job.Level, s.Job.Logo, s.Job.Deadline, s.ListId))
             .ToListAsync(ct);
 
         return new PagedResult<SavedJob>(items, total);

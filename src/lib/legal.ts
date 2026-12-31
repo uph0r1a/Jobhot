@@ -1,7 +1,7 @@
 // SEC-20 / GO-07: who runs the site and which version of the legal text a person accepted. Public, build-time values only (VER-04).
 
 /** Must equal `LegalDocuments.Version` in backend/src/JobHot.Application/Common/LegalDocuments.cs (scripts/legal.test.ts checks it). Change both when the text changes. */
-export const LEGAL_VERSION = '2026-12-06';
+export const LEGAL_VERSION = '2026-12-28';
 
 /** Shown instead of a value that has not been set, so a missing operator detail is visible on the page, never silently blank. */
 export const NOT_SET = '[chưa được cấu hình]';

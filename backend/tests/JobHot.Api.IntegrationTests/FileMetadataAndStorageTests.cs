@@ -54,6 +54,8 @@ public sealed class FileMetadataAndStorageTests(DatabaseFixture database)
         Assert.DoesNotContain("\"LogLevel\":\"Critical\"", api.Output);
     }
 
+    private static MultipartFormDataContent FileForm(byte[] content, string fileName) => new() { { new ByteArrayContent(content), "file", fileName } };
+
     private async Task RunScenarioAsync(RunningApi api, string connection, string storage, string adminPassword)
     {
         var http = api.Client;
@@ -69,16 +71,26 @@ public sealed class FileMetadataAndStorageTests(DatabaseFixture database)
         var employer = await LoginAsync(api, http, Email("employer"), Password);
         var admin = await LoginAsync(api, http, Email("admin"), adminPassword);
 
-        // 3. Upload a CV and an avatar in one profile update.
+        // 3. Upload an avatar and a CV, each as multipart/form-data (API-06).
         var cvName = "Nguyễn Văn A: CV?.pdf";
-        var profile = await SendAsync(http, HttpMethod.Put, "/api/v1/me/profile", seeker, new
+        using (var avatarForm = FileForm(AvatarBytes, "me.png"))
+        using (var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/me/avatar") { Content = avatarForm })
         {
-            fullName = "MIG-03 Seeker",
-            avatar = "data:image/png;base64," + Convert.ToBase64String(AvatarBytes),
-            cv = "data:application/pdf;base64," + Convert.ToBase64String(CvBytes),
-            cvName,
-        });
-        AssertStatus(api, HttpStatusCode.OK, profile, "PUT /me/profile");
+            request.Headers.Authorization = new("Bearer", seeker);
+            var uploaded = await http.SendAsync(request);
+            Assert.True(uploaded.StatusCode == HttpStatusCode.OK, $"PUT /me/avatar: {(int)uploaded.StatusCode}\n{api.Output}");
+        }
+
+        (HttpStatusCode Status, string Body) profile;
+        using (var cvForm = FileForm(CvBytes, cvName))
+        using (var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/me/cv") { Content = cvForm })
+        {
+            request.Headers.Authorization = new("Bearer", seeker);
+            var uploaded = await http.SendAsync(request);
+            profile = (uploaded.StatusCode, await uploaded.Content.ReadAsStringAsync());
+        }
+
+        Assert.True(profile.Status == HttpStatusCode.OK, $"PUT /me/cv: {(int)profile.Status} {profile.Body}\n{api.Output}");
         using var profileJson = JsonDocument.Parse(profile.Body);
         var avatarUrl = profileJson.RootElement.GetProperty("avatar").GetString();
         Assert.StartsWith("/api/v1/avatars/", avatarUrl!, StringComparison.Ordinal);
@@ -148,7 +160,7 @@ public sealed class FileMetadataAndStorageTests(DatabaseFixture database)
             description = "Acceptance case for file metadata and storage.",
             location = "Hà Nội",
             workType = "Full-time",
-            level = "Junior",
+            level = "Nhân viên",
             categoryId = 1,
             quantity = 1,
             deadline,

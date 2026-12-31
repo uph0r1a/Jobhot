@@ -90,8 +90,7 @@ public sealed class PasswordResetService(
         var password = newPassword ?? string.Empty;
 
         if (address.Length == 0 || password.Length == 0 || token.Length == 0) return new Error(ErrorKind.Validation, "auth.missing_fields", "Thiếu thông tin.");
-        if (password.Length < AuthService.MinPasswordLength) return new Error(ErrorKind.Validation, "auth.password_too_short", "Mật khẩu tối thiểu 8 ký tự.");
-        if (Input.Utf8Bytes(password) > AuthService.MaxPasswordBytes) return new Error(ErrorKind.Validation, "auth.password_too_long", "Mật khẩu quá dài (tối đa 72 byte).");
+        if (PasswordRules.Check(password) is { } weak) return weak;
 
         var now = clock.GetUtcNow().UtcDateTime;
         var record = await resets.FindByResetTokenAsync(hasher.Hash(TokenPurpose, token), ct);

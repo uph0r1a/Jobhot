@@ -7,5 +7,5 @@ namespace JobHot.Application.Common;
 /// </summary>
 public static class LegalDocuments
 {
-    public const string Version = "2026-12-06";
+    public const string Version = "2026-12-28";
 }

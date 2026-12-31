@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="423" viewBox="0 0 1760 423" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Job search / results — Công ty (desktop 1440px)</title>
+<rect width="1760" height="423" fill="#e4e4e4"/>
+<rect width="1440" height="423" fill="#fafafa"/>
+<rect x="24" y="12" width="1392" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="48" y="45" font-size="14" font-weight="700" fill="#222222">JobHot     Việc làm     Công ty     Về JobHot                                                                          Đăng nhập  |  Đăng ký</text>
+<text x="48" y="122" font-size="34" font-weight="700" fill="#222222">Công ty</text>
+<text x="48" y="171" font-size="12" font-weight="700" fill="#222222">Tìm công ty</text>
+<rect x="48" y="178" width="1344" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="48" y="234" width="434" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="64" y="267" font-size="17" font-weight="700" fill="#222222">Công ty A</text>
+<text x="64" y="305" font-size="14" font-weight="400" fill="#222222">3 việc đang tuyển</text>
+<rect x="502" y="234" width="434" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="518" y="267" font-size="17" font-weight="700" fill="#222222">Công ty B</text>
+<text x="518" y="305" font-size="14" font-weight="400" fill="#222222">1 việc đang tuyển</text>
+<rect x="956" y="234" width="434" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="972" y="267" font-size="17" font-weight="700" fill="#222222">Công ty C</text>
+<text x="972" y="305" font-size="14" font-weight="400" fill="#222222">2 việc đang tuyển</text>
+<rect x="0" y="363" width="1440" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="48" y="399" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+</svg>

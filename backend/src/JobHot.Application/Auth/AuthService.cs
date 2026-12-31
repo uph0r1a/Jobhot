@@ -7,9 +7,9 @@ namespace JobHot.Application.Auth;
 
 public sealed record AuthenticatedUser(int Id, string Email, UserRole Role, string Name, string? Industry, string? Company, string? Avatar);
 
-public sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? Role, string? Industry, string? Company, string? Avatar, bool AcceptTerms = false);
+public sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? Role, string? Industry, string? Company, byte[]? Avatar, bool AcceptTerms = false);
 
-public sealed class AuthService(IUserRepository users, IPasswordService passwords, PasswordTimingDecoy decoy, IEmailSender email, FileStore files)
+public sealed class AuthService(IUserRepository users, IPasswordService passwords, PasswordTimingDecoy decoy, IEmailSender email, FileStore files, JobHot.Application.Notifications.INotifier? notifier = null, ICategoryRepository? categories = null)
 {
     public const int MinPasswordLength = 8;
     public const int MaxPasswordBytes = 72; // bcrypt silently ignores everything after 72 bytes
@@ -52,6 +52,18 @@ public sealed class AuthService(IUserRepository users, IPasswordService password
         }
     }
 
+    /// <summary>BUG-13: used only without a category table (unit tests); equal to INDUSTRIES in src/hooks/useIndustries.ts.</summary>
+    private static readonly HashSet<string> Industries = new(StringComparer.Ordinal)
+    {
+        "Công nghệ thông tin", "Marketing / PR", "Thiết kế", "Tài chính / Kế toán", "Kinh doanh / Bán hàng", "Nhân sự", "Dịch vụ khách hàng", "Xây dựng", "Giáo dục / Đào tạo", "Y tế / Sức khoẻ", "Logistics / Vận tải", "Government", "Khác",
+    };
+
+    private async Task<bool> IsIndustryAsync(string name, CancellationToken ct) =>
+        name == "Khác" || (categories is null ? Industries.Contains(name) : (await categories.ListWithActiveCountsAsync(ct)).Any(c => c.Name == name));
+
+    /// <summary>NEW-115: whether sign-up can keep this picture. A bad one never blocks sign-up; the caller says it was left out.</summary>
+    public bool IsUsableAvatar(byte[] content) => files.Prepare(FileKinds.Avatar, content, null).IsSuccess;
+
     public async Task<Result<UserRole>> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
         var fullName = Clean(request.FullName);
@@ -64,28 +76,38 @@ public sealed class AuthService(IUserRepository users, IPasswordService password
             return new Error(ErrorKind.Validation, "auth.consent_required", "Vui lòng đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư để tạo tài khoản.");
         if (!Input.IsValidEmail(address))
             return new Error(ErrorKind.Validation, "auth.invalid_email", "Email không hợp lệ.");
-        if (password.Length < MinPasswordLength)
-            return new Error(ErrorKind.Validation, "auth.password_too_short", "Mật khẩu tối thiểu 8 ký tự.");
-        if (Input.Utf8Bytes(password) > MaxPasswordBytes)
-            return new Error(ErrorKind.Validation, "auth.password_too_long", "Mật khẩu quá dài (tối đa 72 byte).");
+        if (PasswordRules.Check(password) is { } weak)
+            return weak;
         if (fullName.Length > 100)
             return new Error(ErrorKind.Validation, "auth.name_too_long", "Họ tên tối đa 100 ký tự.");
+        if (!Input.IsValidName(fullName))
+            return new Error(ErrorKind.Validation, "input.invalid_name", Input.InvalidNameMessage);
 
-        var industry = NullIfEmpty(Clean(request.Industry));
-        var company = NullIfEmpty(Clean(request.Company));
-        if (industry is { Length: > 100 } || company is { Length: > 200 })
-            return new Error(ErrorKind.Validation, "auth.field_too_long", "Ngành nghề hoặc tên công ty quá dài.");
+        // BUG-40: each role keeps only its own field. A seeker's industry drives recommendations and must be one of the form's choices;
+        // an employer's company name is free text (the company is checked separately: verification and post approval).
+        var employer = string.Equals(request.Role, "employer", StringComparison.Ordinal);
+        var industry = employer ? null : NullIfEmpty(Clean(request.Industry));
+        var company = employer ? NullIfEmpty(Clean(request.Company)) : null;
+        if (industry is not null && !await IsIndustryAsync(industry, ct))
+            return new Error(ErrorKind.Validation, "auth.invalid_industry", "Ngành nghề không hợp lệ.");
+        // NEW-53: an employer account is for a company, so it names one. At least one letter or digit: not punctuation or invisible marks.
+        if (employer && (company is null || !company.Any(char.IsLetterOrDigit)))
+            return new Error(ErrorKind.Validation, "auth.company_required", "Vui lòng nhập tên công ty.");
+        if (company is not null && (company.Length > 200 || company.Any(char.IsControl)))
+            return new Error(ErrorKind.Validation, "auth.field_too_long", "Tên công ty không hợp lệ hoặc quá dài.");
+        if (company is not null && !Input.IsValidName(company))
+            return new Error(ErrorKind.Validation, "input.invalid_name", Input.InvalidNameMessage);
 
         if (await users.EmailExistsAsync(address, ct))
             return new Error(ErrorKind.Conflict, "auth.email_taken", "Email này đã được sử dụng.");
 
         // Public sign-up can only create seekers or employers — never admins. Anything else (the front end sends
         // "job_seeker") is a seeker, exactly like the PHP API.
-        var role = string.Equals(request.Role, "employer", StringComparison.Ordinal) ? UserRole.Employer : UserRole.User;
+        var role = employer ? UserRole.Employer : UserRole.User;
 
-        // An unusable avatar is ignored (as before); a valid one is stored before the account row that points at it.
+        // An unusable avatar is ignored (the response warns, NEW-115); a valid one is stored before the account row that points at it.
         PreparedUpload? avatar = null;
-        if (!string.IsNullOrEmpty(request.Avatar))
+        if (request.Avatar is { Length: > 0 })
         {
             var prepared = files.Prepare(FileKinds.Avatar, request.Avatar, null);
             if (prepared.IsSuccess) avatar = prepared.Value;
@@ -110,6 +132,7 @@ public sealed class AuthService(IUserRepository users, IPasswordService password
             return new Error(ErrorKind.Conflict, "auth.email_taken", "Email này đã được sử dụng.");
         }
 
+        if (notifier is not null) await notifier.WelcomeAsync(id.Value);
         await email.SendWelcomeAsync(address, fullName, ct);
 
         return Result<UserRole>.Success(role);

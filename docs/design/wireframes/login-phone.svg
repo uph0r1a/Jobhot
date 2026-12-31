@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="417" viewBox="0 0 710 417" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Auth — Đăng nhập (phone 390px)</title>
+<rect width="710" height="417" fill="#e4e4e4"/>
+<rect width="390" height="417" fill="#fafafa"/>
+<text x="16" y="40" font-size="20" font-weight="700" fill="#222222">JobHot</text>
+<text x="16" y="88" font-size="24" font-weight="700" fill="#222222">Đăng nhập</text>
+<text x="16" y="130" font-size="12" font-weight="700" fill="#222222">Email</text>
+<rect x="16" y="137" width="358" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<circle cx="374" cy="117" r="11" fill="#b3261e"/>
+<text x="370" y="121" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="16" y="206" font-size="12" font-weight="700" fill="#222222">Mật khẩu</text>
+<rect x="16" y="213" width="358" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="16" y="283" font-size="14" font-weight="400" fill="#222222">Quên mật khẩu?</text>
+<rect x="16" y="305" width="358" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="28" y="332" font-size="14" font-weight="700" fill="#ffffff">Đăng nhập</text>
+<text x="16" y="375" font-size="14" font-weight="400" fill="#222222">Chưa có tài khoản? Đăng ký</text>
+<circle cx="420" cy="40" r="11" fill="#b3261e"/>
+<text x="416" y="44" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="440" y="45" font-size="13" fill="#222222">Asked only when an action needs it;</text>
+<text x="440" y="63" font-size="13" fill="#222222">returns to that page. [R1]</text>
+</svg>

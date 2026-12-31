@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import TermsEn from './TermsEn';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { LEGAL_DATE, operator } from '../lib/legal';
 
@@ -31,7 +33,10 @@ const RULES: Array<{ title: string; body: string }> = [
 ];
 
 const Terms = () => {
-    useDocumentTitle('Điều khoản sử dụng');
+    const { i18n } = useTranslation();
+    const english = i18n.language === 'en';
+    useDocumentTitle(english ? 'Terms of use' : 'Điều khoản sử dụng');
+    if (english) return <TermsEn />;
 
     return (
         <article className="mx-auto max-w-reading px-4 pb-20 pt-10 md:pt-14">

@@ -1,7 +1,7 @@
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
-import { loadEnv, type Plugin } from 'vite';
+import { loadEnv, transformWithEsbuild, type Plugin } from 'vite';
 import { resolveDevApiTarget } from './vite.dev-proxy';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -45,7 +45,8 @@ const notFoundShell = (): Plugin => {
     let outDir = 'dist';
     return {
         name: 'jobhot-404-shell',
-        apply: 'build',
+        // Not for the prerender step's server bundle (scripts/prerender.ts), which has no index.html.
+        apply: (_config, env) => env.command === 'build' && !env.isSsrBuild,
         configResolved(config) {
             outDir = config.build.outDir;
         },
@@ -56,15 +57,60 @@ const notFoundShell = (): Plugin => {
     };
 };
 
+// NEW-140: src/theme-init.ts becomes /theme-init.js, a small classic script in <head> that runs before the first paint. It is written in TypeScript like
+// everything else (MIG-11), so it is compiled here: emitted into dist/ by a build and served on request by the dev server.
+const themeInit = (): Plugin => {
+    const source = resolve(fileURLToPath(new URL('./src', import.meta.url)), 'theme-init.ts');
+    const compile = async () => (await transformWithEsbuild(readFileSync(source, 'utf8'), source, { loader: 'ts', format: 'iife', minify: true })).code;
+    return {
+        name: 'jobhot-theme-init',
+        configureServer(server) {
+            server.middlewares.use('/theme-init.js', (_request, response, next) => {
+                compile().then((code) => {
+                    response.setHeader('Content-Type', 'text/javascript');
+                    response.end(code);
+                }, next);
+            });
+        },
+        async generateBundle() {
+            this.emitFile({ type: 'asset', fileName: 'theme-init.js', source: await compile() });
+        },
+        // Appended to <head>, so it follows the theme-color tags it rewrites.
+        transformIndexHtml: () => [{ tag: 'script', injectTo: 'head', attrs: { src: '/theme-init.js' } }],
+    };
+};
+
 // Dev proxy (src/lib/api.ts): `/api/v1/...` on the SPA's own origin, forwarded to the ASP.NET Core API. MIG-07: VITE_API_URL chooses which one (the local API on :8082
 // by default, or a staging API); vite.dev-proxy.ts explains the rules. For a deployed build on another origin set VITE_API_BASE instead (see .env.example); the proxy is dev-only.
+// FEAT-25: src/sw.ts becomes /sw.js, told which files to fetch up front. The dashboards need the API, so they are left out.
+const serviceWorker = (): Plugin => ({
+    name: 'jobhot-service-worker',
+    apply: 'build',
+    async generateBundle(_, bundle) {
+        const files = Object.keys(bundle)
+            .filter((name) => /\.(js|css)$/.test(name) && name.startsWith('assets/') && !/\/(Dashboard|Employer)-/.test(name))
+            .map((name) => `/${name}`);
+        const source = resolve(fileURLToPath(new URL('./src', import.meta.url)), 'sw.ts');
+        const { code } = await transformWithEsbuild(readFileSync(source, 'utf8'), source, { loader: 'ts', format: 'iife', minify: true });
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const BUILD_FILES=${JSON.stringify(files)};\n${code}` });
+    },
+});
+
+// SEC-25: esbuild's `drop: ['console']` removes react-i18next's warn call but leaves the `console?.warn` test in front of it.
+const noI18nConsole = (): Plugin => ({
+    name: 'no-i18n-console',
+    apply: 'build',
+    enforce: 'pre',
+    transform: (code, id) => (id.includes('react-i18next/dist/es/utils.js') ? { code: code.replace('console?.warn', 'false'), map: null } : null),
+});
+
 export default defineConfig(({ command, mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
     const { target, via } = resolveDevApiTarget(process.env, env);
     if (command === 'serve') console.info(`[jobhot] dev proxy: /api -> ${target} (${via})`);
 
     return {
-        plugins: [react(), tailwindcss(), fontPreload(), notFoundShell()],
+        plugins: [react(), tailwindcss(), themeInit(), fontPreload(), serviceWorker(), notFoundShell(), noI18nConsole()],
         // SEC-25 / DEP-02: a production bundle carries no console output and no debugger statements (API responses and user data must not end up in a
         // visitor's console). Development and tests keep them. scripts/check-no-console.ts proves it on the built files.
         esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : {},
@@ -81,6 +127,8 @@ export default defineConfig(({ command, mode }) => {
         build: {
             rollupOptions: {
                 output: {
+                    // NEW-57: the first file lists every other file by name; hex hashes compress better than base64, which keeps it inside the 120 KB limit.
+                    hashCharacters: 'hex',
                     // UI-17: the framework in its own file. Application code changes with every release, React and the router almost never, so a returning visitor keeps this file in cache.
                     manualChunks: (id: string) => (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id) ? 'vendor' : undefined),
                 },
@@ -88,9 +136,6 @@ export default defineConfig(({ command, mode }) => {
         },
         server: {
             proxy: {
-                ...(env['VITE_BILLING'] === 'true'
-                    ? { '^/(billing|_next/|api/(billing|featured|webhook)|plan[012]\\.webp)': { target: env['BILLING_SERVER'] || 'http://127.0.0.1:3000', changeOrigin: true } }
-                    : {}),
                 '/api': { target, changeOrigin: true },
             },
         },

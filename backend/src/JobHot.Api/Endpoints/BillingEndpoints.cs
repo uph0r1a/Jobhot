@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using JobHot.Api.Infrastructure;
 using JobHot.Application.Billing;
 using JobHot.Application.Common;
@@ -15,6 +16,8 @@ internal static class BillingEndpoints
 
     internal record FeatureInput(int Job);
 
+    internal record PurchaseResponse(string Url);
+
     private static readonly Error BadSignature = new(ErrorKind.Validation, "billing.bad_signature", "Chữ ký webhook không hợp lệ.");
     private static readonly Error BadPayload = new(ErrorKind.Validation, "billing.bad_payload", "Nội dung webhook không hợp lệ.");
     private static readonly Error PaymentMismatch = new(ErrorKind.Conflict, "billing.payment_mismatch", "Khoản thanh toán không khớp với đơn hàng.");
@@ -27,7 +30,8 @@ internal static class BillingEndpoints
         {
             http.Response.Headers.CacheControl = "public, max-age=30";
             return Results.Ok(await billing.FeaturedAsync(ct));
-        });
+        })
+            .Produces<IReadOnlyList<int>>();
         open.MapPost("/webhook", async (HttpRequest request, [FromServices] BillingService billing, CancellationToken ct) =>
         {
             // The signature covers the exact bytes, so the body is read as text and never re-serialised.
@@ -41,7 +45,11 @@ internal static class BillingEndpoints
                 BillingService.WebhookOutcome.Rejected => ErrorResults.Problem(PaymentMismatch),
                 _ => Results.NoContent(),
             };
-        }).WithMetadata(new RequestSizeLimitAttribute(65536));
+        }).WithMetadata(new RequestSizeLimitAttribute(65536))
+            // bound by hand (the signature covers the raw bytes); any content type still reaches the handler
+            .Accepts<JsonElement>("application/json", "*/*")
+            .Produces(StatusCodes.Status204NoContent)
+            .Problems(400, 409);
 
         var mine = api.MapGroup("/billing");
         mine.RequireRoles(UserRole.Employer);
@@ -54,16 +62,21 @@ internal static class BillingEndpoints
         {
             var result = await billing.GetAsync(user.GetId(), ct);
             return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
-        });
+        })
+            .Produces<BillingView>();
         mine.MapPost("/purchase", async (PurchaseInput input, ClaimsPrincipal user, [FromServices] BillingService billing, CancellationToken ct) =>
         {
             var result = await billing.PurchaseAsync(user.GetId(), input.Plan, input.Months, ct);
-            return result.IsSuccess ? Results.Ok(new { url = result.Value }) : ErrorResults.Problem(result.Error);
-        }).WithMetadata(new RequestSizeLimitAttribute(1024));
+            return result.IsSuccess ? Results.Ok(new PurchaseResponse(result.Value!)) : ErrorResults.Problem(result.Error);
+        }).WithMetadata(new RequestSizeLimitAttribute(1024))
+            .Produces<PurchaseResponse>()
+            .Problems(400, 409);
         mine.MapPost("/feature", async (FeatureInput input, ClaimsPrincipal user, [FromServices] BillingService billing, CancellationToken ct) =>
         {
             var result = await billing.FeatureAsync(user.GetId(), input.Job, ct);
             return result.IsSuccess ? Results.NoContent() : ErrorResults.Problem(result.Error);
-        }).WithMetadata(new RequestSizeLimitAttribute(1024));
+        }).WithMetadata(new RequestSizeLimitAttribute(1024))
+            .Produces(StatusCodes.Status204NoContent)
+            .Problems(400, 403, 409);
     }
 }

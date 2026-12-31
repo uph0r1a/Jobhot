@@ -40,7 +40,7 @@ GALLERY_PATH = "/components"
 FROZEN_NOW = "2026-12-17T08:00:00+07:00"
 THEMES = ("light", "dark")
 VIEWPORTS = {"desktop": {"width": 1024, "height": 800}, "phone": {"width": 390, "height": 844}}
-MODALS = ("dialog-center", "dialog-sheet", "confirm-dialog")
+MODALS = ("dialog-center", "dialog-sheet", "dialog-drawer", "confirm-dialog")
 PIXEL_TOLERANCE = 6  # per channel, 0-255
 MAX_DIFF_RATIO = 0.0005  # 0.05 % of the pixels
 

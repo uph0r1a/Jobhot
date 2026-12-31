@@ -1,0 +1,10 @@
+# Runs jobhot-maintenance.service shortly after midnight in Vietnam (17:10 UTC), when a deadline day has just ended.
+[Unit]
+Description=Daily JobHot maintenance
+
+[Timer]
+OnCalendar=*-*-* 17:10:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

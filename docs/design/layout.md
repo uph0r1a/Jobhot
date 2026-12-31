@@ -4,7 +4,7 @@ Three shells and one rule set. A page never draws its own frame: it renders insi
 
 | Shell | File | Used by | Chrome |
 |---|---|---|---|
-| **Public** | `src/components/layout/PublicLayout.tsx` | landing, jobs, job detail, companies, about, contact, legal, and the seeker pages (`/saved`, `/applications`, `/messages`, `/account`) | floating glass header (sticky), footer, and on phones for visitors and seekers a floating glass bottom tab bar (`MobileNav`) |
+| **Public** | `src/components/layout/PublicLayout.tsx` | landing, jobs, job detail, companies, about, contact, legal, and the seeker pages (`/overview`, `/saved`, `/applications`, `/messages`, `/account`) | floating glass header (sticky), footer, and on phones for visitors and seekers a floating glass bottom tab bar (`MobileNav`) |
 | **App** | `src/components/dashboard/DashboardShell.tsx` | `/employer`, `/admin` | flat, solid, glass-free. From 1024 px: a 16 rem sidebar and a content area that scrolls on its own. Below 1024 px: a sticky top bar and a bottom navigation |
 | **Auth** | `src/components/layout/AuthLayout.tsx` | `/login`, `/register`, `/forgot-password` | from 1024 px a dark brand panel (5fr) beside the form (6fr); below that the logo above the form |
 

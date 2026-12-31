@@ -31,13 +31,37 @@ public sealed class EmailQueue
 /// Hands mail to the queue and returns at once, so the response time of "forgot password" is the same for every
 /// address (NEW-11) and a slow or broken mail server cannot make a request fail.
 /// </summary>
-public sealed class QueuedEmailSender(EmailQueue queue, IOptions<SmtpOptions> options, ILogger<QueuedEmailSender> logger) : IEmailSender
+public sealed class QueuedEmailSender(EmailQueue queue, IOptions<SmtpOptions> options, ILogger<QueuedEmailSender> logger, RecipientLanguage language) : IEmailSender
 {
-    public Task SendWelcomeAsync(string toEmail, string toName, CancellationToken ct) =>
-        Enqueue(EmailTemplates.Welcome(toEmail, toName, options.Value.SiteUrl));
+    public async Task SendWelcomeAsync(string toEmail, string toName, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.Welcome(toEmail, toName, options.Value.SiteUrl, await language.IsEnglishAsync(toEmail, ct)));
 
-    public Task SendPasswordResetCodeAsync(string toEmail, string code, CancellationToken ct) =>
-        Enqueue(EmailTemplates.PasswordResetCode(toEmail, code));
+    public async Task SendPasswordResetCodeAsync(string toEmail, string code, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.PasswordResetCode(toEmail, code, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task SendEmailChangeCodeAsync(string toEmail, string code, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.EmailChangeCode(toEmail, code, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task SendEmailChangedNoticeAsync(string toEmail, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.EmailChanged(toEmail, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task SendJobRejectedAsync(string toEmail, string jobTitle, string reason, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.JobRejected(toEmail, jobTitle, reason, options.Value.SiteUrl, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task SendApplicationReceivedAsync(string toEmail, string jobTitle, string company, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.ApplicationReceived(toEmail, jobTitle, company, options.Value.SiteUrl, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task SendExternalSignUpAsync(string toEmail, string link, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.ExternalSignUp(toEmail, link, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task SendJobApprovedAsync(string toEmail, string jobTitle, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.JobApproved(toEmail, jobTitle, options.Value.SiteUrl, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task SendApplicationStatusAsync(string toEmail, string jobTitle, string statusLabel, CancellationToken ct) =>
+        await Enqueue(EmailTemplates.ApplicationStatus(toEmail, jobTitle, statusLabel, options.Value.SiteUrl, await language.IsEnglishAsync(toEmail, ct)));
+
+    public async Task<bool> SendCandidateMessageAsync(string toEmail, string replyTo, string company, string jobTitle, string subject, string body, CancellationToken ct) =>
+        queue.TryEnqueue(EmailTemplates.CandidateMessage(toEmail, replyTo, company, jobTitle, subject, body, await language.IsEnglishAsync(toEmail, ct)));
 
     private Task Enqueue(EmailMessage message)
     {

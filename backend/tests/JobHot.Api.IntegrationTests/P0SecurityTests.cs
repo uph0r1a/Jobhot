@@ -231,7 +231,7 @@ public sealed class P0SecurityTests(DatabaseFixture database)
         {
             var reply = await Send(http, HttpMethod.Post, "/api/v1/employer/jobs", employer, new
             {
-                title = $"{tag} {name}", description = "Visibility fixture.", location = "Hà Nội", workType = "Full-time", level = "Junior",
+                title = $"{tag} {name}", description = "Visibility fixture.", location = "Hà Nội", workType = "Full-time", level = "Nhân viên",
                 categoryId = 1, quantity = 1, deadline = DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd"), salaryMin = 10_000_000, salaryMax = 20_000_000,
             });
             Assert.True(reply.Status == HttpStatusCode.Created, $"POST /employer/jobs {name}: {(int)reply.Status} {reply.Body}");

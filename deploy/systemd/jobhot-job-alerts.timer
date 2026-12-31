@@ -1,0 +1,10 @@
+# Runs jobhot-job-alerts.service once a day at 01:00 UTC (08:00 in Vietnam).
+[Unit]
+Description=Daily JobHot job alert e-mails
+
+[Timer]
+OnCalendar=*-*-* 01:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

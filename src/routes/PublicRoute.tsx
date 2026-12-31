@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { homePathFor, useSession } from '../lib/auth';
+import { useSession } from '../lib/auth';
+import { homePathFor, ROUTES, type RoutePath } from './manifest';
 
-const AUTH_PAGES = ['/login', '/register', '/forgot-password'];
+const AUTH_PAGES: string[] = (Object.keys(ROUTES) as RoutePath[]).filter((path) => ROUTES[path].access === 'guest');
 
 interface PublicRouteProps {
     children: ReactElement;

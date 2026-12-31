@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="1098" viewBox="0 0 710 1098" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Tổng quan (phone 390px)</title>
+<rect width="710" height="1098" fill="#e4e4e4"/>
+<rect width="390" height="1098" fill="#fafafa"/>
+<rect x="8" y="12" width="374" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="16" y="45" font-size="14" font-weight="700" fill="#222222">JobHot                                             ☰</text>
+<text x="16" y="112" font-size="24" font-weight="700" fill="#222222">Tổng quan</text>
+<rect x="16" y="141" width="358" height="116" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="174" font-size="17" font-weight="700" fill="#222222">Cần chú ý</text>
+<text x="32" y="212" font-size="14" font-weight="400" fill="#222222">2 tin nhắn chưa đọc · 1 việc đã lưu sắp</text>
+<text x="32" y="230.9" font-size="14" font-weight="400" fill="#222222">hết hạn</text>
+<rect x="16" y="269" width="358" height="133" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="302" font-size="17" font-weight="700" fill="#222222">Đơn ứng tuyển</text>
+<text x="32" y="340" font-size="14" font-weight="400" fill="#222222">Việc 1 — Đang xét</text>
+<circle cx="358" cy="326" r="11" fill="#b3261e"/>
+<text x="354" y="330" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="32" y="376" font-size="14" font-weight="400" fill="#222222">Việc 2 — Phỏng vấn</text>
+<rect x="16" y="414" width="358" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="447" font-size="17" font-weight="700" fill="#222222">Hồ sơ</text>
+<text x="32" y="485" font-size="14" font-weight="400" fill="#222222">Hoàn thiện 60% — còn thiếu: Kỹ năng</text>
+<rect x="32" y="507" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="534" font-size="14" font-weight="700" fill="#222222">Cập nhật hồ sơ</text>
+<rect x="16" y="579" width="358" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="612" font-size="17" font-weight="700" fill="#222222">Việc làm đã lưu</text>
+<text x="32" y="650" font-size="14" font-weight="400" fill="#222222">Việc 3 · hạn 31/12</text>
+<rect x="16" y="688" width="358" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="721" font-size="17" font-weight="700" fill="#222222">Cảnh báo việc làm</text>
+<text x="32" y="759" font-size="14" font-weight="400" fill="#222222">2 tìm kiếm đã lưu</text>
+<rect x="32" y="781" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="808" font-size="14" font-weight="700" fill="#222222">Quản lý</text>
+<rect x="12" y="684" width="366" height="161" rx="8" fill="none" stroke="#b3261e" stroke-dasharray="6 4"/>
+<circle cx="374" cy="688" r="11" fill="#b3261e"/>
+<text x="370" y="692" font-size="12" font-weight="700" fill="#ffffff">2</text>
+<rect x="16" y="853" width="358" height="153" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="886" font-size="17" font-weight="700" fill="#222222">CV của bạn</text>
+<text x="32" y="924" font-size="14" font-weight="400" fill="#222222">cv.pdf</text>
+<rect x="32" y="946" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="973" font-size="14" font-weight="700" fill="#222222">Quản lý CV</text>
+<rect x="0" y="1038" width="390" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="16" y="1074" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+<circle cx="420" cy="40" r="11" fill="#b3261e"/>
+<text x="416" y="44" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="440" y="45" font-size="13" fill="#222222">Status per application, newest</text>
+<text x="440" y="63" font-size="13" fill="#222222">first. [R7]</text>
+<circle cx="420" cy="96" r="11" fill="#b3261e"/>
+<text x="416" y="100" font-size="12" font-weight="700" fill="#ffffff">2</text>
+<text x="440" y="101" font-size="13" fill="#222222">PROPOSED · Reach saved searches from</text>
+<text x="440" y="119" font-size="13" fill="#222222">the dashboard. [R5]</text>
+</svg>

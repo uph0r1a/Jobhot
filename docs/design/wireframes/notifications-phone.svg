@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="594" viewBox="0 0 710 594" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Thông báo (phone 390px)</title>
+<rect width="710" height="594" fill="#e4e4e4"/>
+<rect width="390" height="594" fill="#fafafa"/>
+<rect x="8" y="12" width="374" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="16" y="45" font-size="14" font-weight="700" fill="#222222">JobHot                                             ☰</text>
+<text x="16" y="112" font-size="24" font-weight="700" fill="#222222">Thông báo</text>
+<text x="16" y="155" font-size="14" font-weight="400" fill="#222222">2 chưa đọc</text>
+<rect x="16" y="177" width="358" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="28" y="204" font-size="14" font-weight="700" fill="#222222">Đánh dấu tất cả đã đọc</text>
+<rect x="16" y="233" width="358" height="160" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="266" font-size="17" font-weight="700" fill="#222222">Đơn ứng tuyển “Kế toán” có cập</text>
+<text x="32" y="288.95" font-size="17" font-weight="700" fill="#222222">nhật</text>
+<text x="32" y="327" font-size="14" font-weight="400" fill="#222222">Trạng thái: Phỏng vấn.</text>
+<rect x="32" y="349" width="47" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="44" y="368" font-size="12" font-weight="400" fill="#222222">Mới</text>
+<rect x="16" y="405" width="358" height="97" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="438" font-size="17" font-weight="700" fill="#222222">Đã gửi đơn ứng tuyển “Kế toán”</text>
+<text x="32" y="476" font-size="14" font-weight="400" fill="#222222">Đơn đã được gửi tới Công ty.</text>
+<rect x="0" y="534" width="390" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="16" y="570" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+</svg>

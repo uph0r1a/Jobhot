@@ -6,7 +6,21 @@ import { mockFetch, problem } from '../../test/fetchMock';
 import { renderApp } from '../../test/render';
 import type { AdminUserRow } from '../../types/rest';
 
-const user: AdminUserRow = { id: 3, fullName: 'Trần Thị Bình', email: 'binh@example.com', role: 'user', status: 'active', company: null, position: null, createdAt: '2026-11-30T08:00:00' };
+const user: AdminUserRow = {
+    id: 3,
+    fullName: 'Trần Thị Bình',
+    email: 'binh@example.com',
+    role: 'user',
+    status: 'active',
+    company: null,
+    position: null,
+    taxCode: null,
+    website: null,
+    verified: false,
+    emailDomainMatch: false,
+    version: 'v1',
+    createdAt: '2026-11-30T08:00:00',
+};
 const list = (items: AdminUserRow[]) => ({ body: { items, page: 1, pageSize: 15, total: items.length } });
 
 describe('admin UsersTab', () => {
@@ -31,7 +45,7 @@ describe('admin UsersTab', () => {
         await userEvent.click(await screen.findByRole('button', { name: /Khóa/ }));
 
         await waitFor(() => expect(onChanged).toHaveBeenCalled());
-        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ status: 'suspended' });
+        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ status: 'suspended', version: 'v1' });
     });
 
     it('sends only the fields that changed when editing', async () => {
@@ -44,7 +58,7 @@ describe('admin UsersTab', () => {
         await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
 
         await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
-        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ role: 'employer' });
+        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ role: 'employer', version: 'v1' });
     });
 
     it('makes no request when nothing was changed', async () => {

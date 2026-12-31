@@ -7,6 +7,7 @@ afterEach(() => {
 it('promotes matching jobs stably without adding absent jobs', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([1, 3, 5])));
     const result = await promote(jobs);
+    expect(fetch).toHaveBeenCalledWith('/api/v1/billing/featured', expect.anything());
     expect(result.map((j) => j.id)).toEqual([3, 1, 4, 2]);
     expect(result.map((j) => j.featured)).toEqual([true, true, false, false]);
 });

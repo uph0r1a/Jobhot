@@ -44,7 +44,11 @@ public static class ErrorTrackingSetup
 
             if (body is not null && reporter.Enabled) reporter.TryCapture(ToEvent(body), fromBrowser: true);
             return Results.NoContent();
-        });
+        })
+            // bound by hand below
+            .Accepts<ClientErrorBody>("application/json")
+            .Produces(StatusCodes.Status204NoContent)
+            .Problems(400);
         return api;
     }
 

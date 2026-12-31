@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../ui/Button';
@@ -33,22 +34,27 @@ const ConsentBanner = () => {
             className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-xl rounded-card border border-line-strong bg-surface p-4 md:p-5 shadow-(--shadow-menu) md:bottom-4"
         >
             <h2 id="consent-title" className="font-sans text-base font-bold tracking-normal">
-                Quyền riêng tư của bạn
+                {i18n.t('Quyền riêng tư của bạn')}
             </h2>
             <p className="mt-2 text-[13px] leading-relaxed text-muted md:text-sm">
-                JobHot không dùng cookie theo dõi hay quảng cáo; trình duyệt chỉ lưu phiên đăng nhập và giao diện. Bạn có thể cho phép thêm báo cáo lỗi (không kèm thông tin cá nhân) để chúng tôi sửa
-                lỗi nhanh hơn.{' '}
+                {i18n.t(
+                    'JobHot không dùng cookie theo dõi hay quảng cáo; trình duyệt chỉ lưu phiên đăng nhập, lựa chọn của bạn và tìm kiếm đã lưu, tin vừa xem. Bạn có thể cho phép thêm báo cáo lỗi (không kèm thông tin cá nhân) để chúng tôi sửa lỗi nhanh hơn.',
+                )}{' '}
                 <Link to="/privacy" className="rounded-sm font-semibold text-ember-deep underline underline-offset-4 focus-ring">
-                    Chính sách quyền riêng tư
+                    {i18n.t('Chính sách quyền riêng tư')}
                 </Link>
             </p>
-            {choice && <p className="mt-2 text-xs text-muted">Lựa chọn hiện tại: {choice.diagnostics ? 'cho phép báo cáo lỗi' : 'chỉ dùng phần cần thiết'}.</p>}
+            {choice && (
+                <p className="mt-2 text-xs text-muted">
+                    {i18n.t('Lựa chọn hiện tại:')} {choice.diagnostics ? i18n.t('cho phép báo cáo lỗi') : i18n.t('chỉ dùng phần cần thiết')}.
+                </p>
+            )}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <Button variant="outline" className="sm:flex-1" onClick={() => setConsent(false)}>
-                    Chỉ dùng phần cần thiết
+                <Button variant="secondary" className="sm:flex-1" onClick={() => setConsent(false)}>
+                    {i18n.t('Chỉ dùng phần cần thiết')}
                 </Button>
-                <Button variant="outline" className="sm:flex-1" onClick={() => setConsent(true)}>
-                    Cho phép báo cáo lỗi
+                <Button variant="secondary" className="sm:flex-1" onClick={() => setConsent(true)}>
+                    {i18n.t('Cho phép báo cáo lỗi')}
                 </Button>
             </div>
             {choice && (
@@ -57,7 +63,7 @@ const ConsentBanner = () => {
                     onClick={closeConsentPanel}
                     className="mt-3 inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-muted underline underline-offset-4 focus-ring"
                 >
-                    Đóng, giữ nguyên
+                    {i18n.t('Đóng, giữ nguyên')}
                 </button>
             )}
         </section>

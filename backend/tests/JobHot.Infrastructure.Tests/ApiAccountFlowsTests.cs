@@ -69,8 +69,9 @@ public sealed class ApiAccountFlowsTests
             db.ChangeTracker.Clear();
 
             // 3. Profile files: two metadata rows inserted and the user's links updated.
-            Assert.True(await users.UpdateSeekerProfileAsync(seekerId.Value, new SeekerProfileUpdate("DEP-06 seeker", null, null, null, null, null, null, null, null, null, null,
-                NewFile(FileKinds.Avatar, "image/png"), NewFile(FileKinds.Cv, "application/pdf")), ct));
+            Assert.True(await users.UpdateSeekerProfileAsync(seekerId.Value, new SeekerProfileUpdate("DEP-06 seeker", null, null, null, null, null, null, null, null, null, null), ct));
+            Assert.True(await users.AttachFileAsync(seekerId.Value, NewFile(FileKinds.Avatar, "image/png"), ct));
+            Assert.True(await users.AttachFileAsync(seekerId.Value, NewFile(FileKinds.Cv, "application/pdf"), ct));
             db.ChangeTracker.Clear();
             Assert.Equal(2, await db.StoredFiles.CountAsync(f => f.OwnerUserId == seekerId, ct));
 
@@ -107,7 +108,7 @@ public sealed class ApiAccountFlowsTests
             var categoryId = await admin.AddCategoryAsync("DEP-06 " + token, "🧪", ct);
             Assert.NotNull(categoryId);
             Assert.Equal(AdminOutcome.Done, await admin.UpdateCategoryAsync(categoryId.Value, "DEP-06 " + token + " b", "🧪", ct));
-            Assert.Equal(AdminOutcome.Done, await admin.DeleteCategoryAsync(categoryId.Value, ct));
+            Assert.Equal(AdminOutcome.Done, await admin.DeleteCategoryAsync(categoryId.Value, null, ct));
             await new EfAuditLog(db).RecordAsync(new AuditEntry(1, "dep06." + token, "job", jobId, "DEP-06 job", null, now), ct);
             Assert.Equal(AdminOutcome.Done, await admin.DeleteJobAsync(jobId, ct));
             Assert.Equal(AdminOutcome.Done, await admin.DeleteUserAsync(employerId.Value, ct)); // closes postings and deletes inside its own transaction

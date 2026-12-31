@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const files = ['TODO', 'TEST', 'COMPLETE'].map((name) => readFileSync(`${name}.md`, 'utf8').split('## Legacy section map')[0]);
@@ -42,4 +45,21 @@ describe('NEW-154 tracker integrity', () => {
     it('rejects an ID in two files', () => expect(() => validate([files[0], files[1], files[2].replace(/(\| 1 \| `)[^`]+/, `$1${rows(files[0])[0].id}`)])).toThrow(/Duplicate ID/));
     it('rejects missing details', () => expect(() => validate([files[0], files[1].replace(/^\| 1 \| .+$/m, ''), files[2]])).toThrow());
     it('rejects an incorrect total', () => expect(() => validate([files[0].replace(/Total open\*\* \| \*\*\d+/, 'Total open** | **0'), ...files.slice(1)])).toThrow());
+});
+
+describe('check-trackers.py', () => {
+    it('accepts a category with no open row', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'trackers-'));
+        try {
+            mkdirSync(join(dir, 'scripts'));
+            cpSync('scripts/check-trackers.py', join(dir, 'scripts', 'check-trackers.py'));
+            const glance = '| [Migration](#mig) | 0 |\n| [Features](#feat) | 1 |\n| **Total open** | **1** |\nCompleted and moved to `COMPLETE.md`: **0** items. Waiting (`TEST.md`): **0** items.';
+            writeFileSync(join(dir, 'TODO.md'), `${glance}\n## 1. Migration\n## 2. Features\n| 1 | \`UI-99\` | x |\n`);
+            writeFileSync(join(dir, 'TEST.md'), '| **Total** | **0** |\n## Item details\n');
+            writeFileSync(join(dir, 'COMPLETE.md'), '| **Total** | **0** |\n');
+            expect(() => execFileSync('python3', [join(dir, 'scripts', 'check-trackers.py')], { stdio: 'pipe' })).not.toThrow();
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
 });

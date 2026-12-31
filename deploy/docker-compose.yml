@@ -9,7 +9,7 @@
 # Staging ALWAYS has that file (deploy/docker-compose.staging.yml, DEP-15): fake mail through Mailpit and ASPNETCORE_ENVIRONMENT=Staging; ops.sh refuses to deploy staging without it.
 #
 # Required in the env file: SITE_ADDRESS, MARIADB_ROOT_PASSWORD, MARIADB_USER, MARIADB_PASSWORD, ConnectionStrings__JobHot, Security__HashKey, Email__Smtp__Host/User/Password/
-# FromAddress/SiteUrl. Optional: JOBHOT_REGISTRY (image prefix, e.g. ghcr.io/owner/), HSTS_VALUE, CSP_REPORT_ONLY, CSP_CONNECT_SRC, Email__Smtp__Port/EnableSsl/FromName,
+# FromAddress/SiteUrl. Optional: Push__PublicKey/PrivateKey/Subject, JOBHOT_REGISTRY (image prefix, e.g. ghcr.io/owner/), HSTS_VALUE, CSP_REPORT_ONLY, CSP_CONNECT_SRC, Email__Smtp__Port/EnableSsl/FromName,
 # Auth__AccessTokenMinutes, AllowedHosts, NET_SUBNET (default 172.28.0.0/16; give the second project on a host a different one).
 #
 # What it guarantees (scripts/compose-files.test.ts checks each): only the proxy publishes ports (80, 443); db and api publish none; every service restarts unless stopped and
@@ -105,6 +105,17 @@ services:
       Billing__SecretKey: ${Billing__SecretKey:-}
       Billing__WebhookSecret: ${Billing__WebhookSecret:-}
       Billing__PublicOrigin: ${Billing__PublicOrigin:-}
+      # NEW-225: web push; off while empty. `node scripts/vapid-keys.ts` prints a pair.
+      Push__PublicKey: ${Push__PublicKey:-}
+      Push__PrivateKey: ${Push__PrivateKey:-}
+      Push__Subject: ${Push__Subject:-}
+      # FEAT-18: Google sign-in; both empty = off.
+      Auth__External__Google__ClientId: ${Auth__External__Google__ClientId:-}
+      Auth__External__Google__ClientSecret: ${Auth__External__Google__ClientSecret:-}
+      Auth__External__Facebook__ClientId: ${Auth__External__Facebook__ClientId:-}
+      Auth__External__Facebook__ClientSecret: ${Auth__External__Facebook__ClientSecret:-}
+      Auth__External__Zalo__ClientId: ${Auth__External__Zalo__ClientId:-}
+      Auth__External__Zalo__ClientSecret: ${Auth__External__Zalo__ClientSecret:-}
       Email__Smtp__Host: ${Email__Smtp__Host:?set Email__Smtp__Host in the env file}
       Email__Smtp__Port: ${Email__Smtp__Port:-587}
       Email__Smtp__EnableSsl: ${Email__Smtp__EnableSsl:-true}

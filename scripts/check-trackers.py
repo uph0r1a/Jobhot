@@ -56,7 +56,8 @@ if not m or int(m.group(1)) != len(t):
     errors.append(f'TODO header says {m.group(1) if m else "?"} open, rows are {len(t)}')
 per = collections.Counter(s for s, _ in t)
 glance = re.findall(r'^\| \[[^\]]+\]\(#\w+\) \| (\d+) \|$', joined, re.M)
-rows = [per[k] for k in sorted(per, key=lambda s: s)]
+# Every numbered category counts, also an empty one (the last Migration row left on 2026-12-25).
+rows = [per[l] for l in todo if re.match(r'^## \d+\. ', l)]
 if [int(x) for x in glance] != rows:
     errors.append(f'TODO "at a glance" table {glance} differs from the section rows {rows}')
 m = re.search(r'Completed and moved to `COMPLETE.md`: \*\*(\d+)\*\* items\. .*?\(`TEST.md`\): \*\*(\d+)\*\*', joined)

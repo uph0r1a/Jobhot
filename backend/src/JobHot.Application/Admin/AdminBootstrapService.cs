@@ -6,7 +6,7 @@ using JobHot.Domain;
 namespace JobHot.Application.Admin;
 
 /// <summary>The new administrator and the one-time password the operator has to write down (GO-06).</summary>
-public sealed record BootstrapAdminResult(int Id, string Email, string Password);
+public sealed record BootstrapAdminResult(int Id, string Email, string Password, bool Audited = true);
 
 /// <summary>
 /// Creates an administrator for the operator's command line (<c>admin create</c>). Public sign-up can never create one and the admin
@@ -15,7 +15,7 @@ public sealed record BootstrapAdminResult(int Id, string Email, string Password)
 /// The password is generated here, hashed with the same <see cref="IPasswordService"/> as every other account, and returned once;
 /// it is not logged and not stored anywhere else.
 /// </summary>
-public sealed class AdminBootstrapService(IUserRepository users, IPasswordService passwords)
+public sealed class AdminBootstrapService(IUserRepository users, IPasswordService passwords, IAuditLog audit, TimeProvider clock)
 {
     public const int GeneratedPasswordLength = 24;
     public const string DefaultName = "Administrator";
@@ -44,7 +44,8 @@ public sealed class AdminBootstrapService(IUserRepository users, IPasswordServic
         if (id is null)
             return new Error(ErrorKind.Conflict, "auth.email_taken", "Email này đã được sử dụng.");
 
-        return Result<BootstrapAdminResult>.Success(new BootstrapAdminResult(id.Value, address, password));
+        var audited = await AdminAccountService.TryAuditAsync(audit, clock, "admin.create", id.Value, address, "command line: administrator created", ct);
+        return Result<BootstrapAdminResult>.Success(new BootstrapAdminResult(id.Value, address, password, audited));
     }
 
     /// <summary>A uniformly random password from an unambiguous alphabet (24 characters: above the 8-character minimum, below bcrypt's 72 bytes).</summary>

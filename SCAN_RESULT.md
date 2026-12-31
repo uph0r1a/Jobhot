@@ -381,3 +381,24 @@ Historical. `AGENTS.md` → "State of the repo" holds the current verified state
 ## 2026-12-19 (second pass) — real-stack probes
 
 Measured on the real API (`backend/src/JobHot.Api`, Release build) against a seeded MariaDB 10.11, not the in-memory harness. Searches use the `keyword` parameter. `%`, `_`, `\` and `' OR 1=1` return 0 rows (escaped); `ky su`, `kỹ sư`, `Ky Su Du Lieu` and `dữ liệu` match with and without accents. A 20 000-character keyword gets 414. Forged, tampered and `alg:none` tokens: 401. Seeker on `/admin/*` and `/employer/*`: 403. `PUT /me/profile` with `role: admin` does not change the role. Findings are `NEW-191` to `NEW-196`; the fix for `BUG-18` is verified in `COMPLETE.md`.
+
+## TS-13: form libraries in the bundle (2026-12-24)
+
+`npm run build`: `react-hook-form` + resolver + `zod/mini` load as one lazy chunk (`authSchemas-*.js`, 61.83 kB, 21.51 kB gzip) on `/register` and `/forgot-password` only; the first-load chunks are unchanged (`index` 81.67 kB, `vendor` 182.94 kB). With the full `zod` import the chunk was 129.40 kB (40.21 kB gzip) and `node scripts/check-csp.ts` failed on `json-schema.org`.
+
+## API-06: multipart uploads and projections (2026-12-24)
+
+- `bash backend/tests/run-e2e.sh`: all HTTP, OpenAPI and start-up checks pass (harness on .NET 10.0.116; in-memory repositories, not EF).
+- `bash scripts/openapi-v1.sh`: 65 operations (was 63: `PUT /me/cv`, `PUT /me/avatar`).
+- `npm run typecheck | lint | format:check | build` pass; `npm test`: all pass, some skipped as before.
+- `CADDY_BIN=<caddy 2.10.0> python3 scripts/smoke-caddy.py`: all checks pass. Note: Caddy reads `6MB` as 6,000,000 bytes, so the file uses `MiB` to match Kestrel.
+- Application unit tests with a stand-in for xUnit: 207 passed. EF repositories (user, billing, password reset, helpers) compiled against stubs: 0 errors. Neither replaces `dotnet test`.
+- `dotnet build` of the solution: not possible here (`api.nuget.org` returns 403).
+
+## UI-01: screen audit and wireframes (2026-12-25)
+
+- Built app (`npm run build`) on the stub API of `scripts/dark-check.py`, headless Chromium, 1280 and 390 px. Notes: `docs/design/research.md`.
+- `/employer` at 390 px: `main.scrollWidth` 701, `clientWidth` 390; the document's `scrollWidth` stays 390 (`NEW-218`).
+- `/admin` at 390 px: the table is wider than the screen but scrolls inside its own container (not a fault).
+- `NEW-215` and `UI-20` (a) record the same 12 `a11y-check.py` findings; merge them when either is picked up.
+- `scripts/check-trackers.py` failed once `UI-01` left Migration empty (it skipped empty categories); fixed, with a test in `scripts/trackers.test.ts`.

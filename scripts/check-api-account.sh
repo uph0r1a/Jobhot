@@ -60,7 +60,7 @@ runs "a profile update with a CV and an avatar" "
   SET @a = LAST_INSERT_ID();
   INSERT INTO stored_files (owner_user_id, kind, storage_key, original_name, content_type, size_bytes, sha256) VALUES (@s, 'cv', REPEAT('c',32), 'Hồ sơ.pdf', 'application/pdf', 10, REPEAT('e',64));
   SET @c = LAST_INSERT_ID();
-  UPDATE users SET full_name = 'Ứng viên DEP-06', avatar_file_id = @a, cv_file_id = @c, avatar = NULL, cv_data = NULL, cv_name = NULL WHERE id = @s;"
+  UPDATE users SET full_name = 'Ứng viên DEP-06', avatar_file_id = @a, cv_file_id = @c WHERE id = @s;"
 expect "the user points at both files" "SELECT COUNT(*) FROM users WHERE email='seek@dep06.test' AND avatar_file_id IS NOT NULL AND cv_file_id IS NOT NULL" "1"
 refused "a file of an unknown kind is refused by the CHECK constraint" "INSERT INTO stored_files (kind, storage_key, original_name, content_type, size_bytes, sha256) VALUES ('video', REPEAT('d',32), 'v', 'video/mp4', 1, REPEAT('e',64))" "CONSTRAINT"
 
@@ -120,6 +120,8 @@ runs "the connection set-up and health check statements work" "SELECT 1; SET NAM
 echo "$PASS passed, $FAIL failed"
 if [[ $FAIL == 0 ]]; then
   echo "To run the real repositories as this account (needs the .NET SDK; the database is dropped when this script runs again):"
-  echo "  JOBHOT_TEST_API_DB='Server=127.0.0.1;Database=jobhot;User ID=$APP_USER;Password=$API_ACCOUNT_PASSWORD (set it when running this script)' dotnet test backend/JobHot.slnx -c Release --filter FullyQualifiedName~ApiAccountFlowsTests"
+  echo "  export API_ACCOUNT_PASSWORD=<a password you choose>, run this script again, then in the same shell:"
+  # \$ is printed as typed: the hint works without the variable, and never shows a password that was set.
+  echo "  JOBHOT_TEST_API_DB=\"Server=127.0.0.1;Database=jobhot;User ID=$APP_USER;Password=\$API_ACCOUNT_PASSWORD\" dotnet test backend/JobHot.slnx -c Release --filter FullyQualifiedName~ApiAccountFlowsTests"
 fi
 [[ $FAIL == 0 ]]

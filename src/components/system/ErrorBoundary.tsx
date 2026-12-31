@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import Button from '../ui/Button';
@@ -46,21 +47,21 @@ export class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
             <SystemPage
                 code="500"
                 standalone
-                title={outdated ? 'Đã có phiên bản mới của JobHot' : 'Đã xảy ra lỗi'}
+                title={outdated ? i18n.t('Đã có phiên bản mới của JobHot') : i18n.t('Đã xảy ra lỗi')}
                 actions={
                     <>
                         <Button size="lg" onClick={() => window.location.reload()}>
-                            Tải lại trang
+                            {i18n.t('Tải lại trang')}
                         </Button>
-                        <Button as="a" href="/" size="lg" variant="outline">
-                            Về trang chủ
+                        <Button as="a" href="/" size="lg" variant="secondary">
+                            {i18n.t('Về trang chủ')}
                         </Button>
                     </>
                 }
             >
                 {outdated
-                    ? 'Trang này cần tải một phần mới của ứng dụng. Hãy tải lại trang để tiếp tục.'
-                    : 'Trang bị lỗi và chưa hiển thị được. Dữ liệu của bạn không bị mất. Hãy tải lại trang; nếu lỗi còn, vui lòng thử lại sau ít phút.'}
+                    ? i18n.t('Trang này cần tải một phần mới của ứng dụng. Hãy tải lại trang để tiếp tục.')
+                    : i18n.t('Trang bị lỗi và chưa hiển thị được. Dữ liệu của bạn không bị mất. Hãy tải lại trang; nếu lỗi còn, vui lòng thử lại sau ít phút.')}
             </SystemPage>
         );
     }

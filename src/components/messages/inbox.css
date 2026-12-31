@@ -66,6 +66,12 @@
     display: flex;
     align-items: center;
 }
+.jh-closed {
+    margin: 0;
+    padding: 14px 16px;
+    color: var(--ink);
+    font-size: 14px;
+}
 .jh-heading,
 .jh-row {
     justify-content: space-between;

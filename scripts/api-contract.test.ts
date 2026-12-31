@@ -76,13 +76,16 @@ describe('list endpoints are paged (API-01)', () => {
     // One record or a fixed-shape object, not a list.
     const NOT_A_LIST = new Set([
         'api /avatars/{key}',
+        'api /logos/{key}',
         'api /jobs/{id:int}',
+        'api /lookups/job-options',
         'api /stats',
         'api /me',
         'employer /company',
         'employer /summary',
         'employer /jobs/{id:int}',
         'employer /applications/{id:int}/cv',
+        'admin /analytics',
         'admin /stats',
         'admin /ratings/summary',
         'me /jobs/{jobId:int}/state',
@@ -91,6 +94,7 @@ describe('list endpoints are paged (API-01)', () => {
 
     // A list that is not paged yet or is a bounded reference list. Taking a route off this list (by paging it) means deleting its line here.
     const UNPAGED = {
+        'api /ratings/featured': 'capped at FeedbackService.FeaturedCount (6)',
         'me /recommended-jobs': 'takes `limit` (a small cap), not a page',
         'group /{id:int}': 'a conversation is read newest-first with a `before` cursor and a fixed page',
     };

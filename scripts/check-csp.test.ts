@@ -12,10 +12,10 @@ describe('the real Caddyfile policy', () => {
     it('passes the policy rules', () => {
         expect(checkPolicy(policy)).toEqual([]);
     });
-    it('allows images from data:, blob: and https, and frames only from the Maps embed', () => {
+    it('allows images from data:, blob: and https, and frames only the Maps embed and in-memory files', () => {
         const map = parsePolicy(policy);
         expect(map.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https:']);
-        expect(map.get('frame-src')).toEqual(['https://www.google.com/maps/']);
+        expect(map.get('frame-src')).toEqual(['https://www.google.com/maps/', 'blob:']);
         expect(map.get('script-src')).toEqual(["'self'"]);
     });
 });
@@ -125,5 +125,17 @@ describe('a built folder', () => {
     });
     it('says to build first when there is no index.html', () => {
         expect(checkDist(join(tmpdir(), 'does-not-exist-csp'), GOOD)[0]).toContain('npm run build');
+    });
+});
+
+describe("the site's own address (NEW-226)", () => {
+    const policy = "default-src 'self'";
+    it('is not a new host, and nothing else gets in with it', () => {
+        const problems = checkBundle(new Set(['jobhot.vn', 'evil.example']), policy, '', 'https://jobhot.vn/');
+        expect(problems).toEqual([expect.stringContaining('evil.example')]);
+    });
+    it('changes nothing when the address is unset or not a URL', () => {
+        expect(checkBundle(new Set(['jobhot.vn']), policy, '', '')).toHaveLength(1);
+        expect(checkBundle(new Set(['jobhot.vn']), policy, '', 'not a url')).toHaveLength(1);
     });
 });

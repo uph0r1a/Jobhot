@@ -30,13 +30,14 @@ describe('legacy import (MIG-04)', () => {
         expect(read('backend/src/JobHot.Infrastructure/Files/LocalDiskFileStorage.cs')).toContain('Path.Combine(_root, key[..2], key)');
     });
 
-    it('uses the same upload rules as the API (magic bytes, header gate, size caps)', () => {
+    it('accepts legacy data: URLs by header and magic bytes, with caps no smaller than the API upload limits', () => {
         const rules = read('backend/src/JobHot.Application/Common/Validation.cs');
-        expect(rules).toContain('MaxAvatarLength = 2_800_000');
-        expect(rules).toContain('MaxCvLength = 14_000_000');
+        // The API takes files (API-06); only the importer still reads the data: URLs the PHP database stored.
+        expect(rules).not.toContain('base64');
+        expect(rules).toContain('MaxAvatarBytes = 2 * 1024 * 1024');
+        expect(rules).toContain('MaxCvBytes = 5 * 1024 * 1024');
         expect(tool).toContain('MAX_AVATAR_LENGTH = 2_800_000');
         expect(tool).toContain('MAX_CV_LENGTH = 14_000_000');
-        expect(rules).toContain('application/pdf|application/msword|application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document|application/octet-stream');
         expect(tool).toContain('application/pdf|application/msword|application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document|application/octet-stream');
     });
 

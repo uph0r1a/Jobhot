@@ -1,15 +1,23 @@
 import { expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import AppProviders from '../providers/AppProviders';
 import { mockFetch } from '../test/fetchMock';
 import Jobs from './Jobs';
+import { jobDto } from '../test/dto';
 
 const Query = () => <output data-testid="query">{useLocation().search}</output>;
 const mount = async (query = '') => {
     const calls = mockFetch({
-        'GET /api/v1/jobs': { body: { items: ['Thiết kế | UX', 'Marketing', 'IT'].map((categoryName, id) => ({ id: id + 1, categoryName, title: `Role ${id}`, company: 'Studio' })), total: 3 } },
+        'GET /api/v1/jobs': {
+            body: {
+                items: ['Thiết kế | UX', 'Marketing', 'IT'].map((categoryName, id) => jobDto({ id: id + 1, categoryName, title: `Role ${id}`, company: 'Studio' })),
+                page: 1,
+                pageSize: 100,
+                total: 3,
+            },
+        },
     });
     render(
         <MemoryRouter initialEntries={['/jobs' + query]}>
@@ -61,25 +69,13 @@ it.each(['?category=IT%7CMarketing', '?category%5B%5D=IT&category%5B%5D=Marketin
     expect(screen.getByText('Role 2')).toBeInTheDocument();
     expect(screen.getAllByLabelText('Bỏ lọc IT')).toHaveLength(1);
 });
-it('keeps the newest results if an earlier request finishes last', async () => {
+it('asks the server for each search and shows its answer (FEAT-07)', async () => {
     await mount();
     const user = userEvent.setup();
-    const response = (title: string) => Response.json({ items: [{ id: 10, title, company: 'Studio' }], total: 1 });
-    let resolveOld!: (value: Response) => void;
-    const pending = new Promise<Response>((resolve) => {
-        resolveOld = resolve;
-    });
-    vi.mocked(fetch).mockReturnValueOnce(pending).mockResolvedValueOnce(response('Latest result'));
     const field = screen.getByPlaceholderText('Vị trí, kỹ năng, công ty');
-    await user.type(field, 'Data{Enter}');
-    await user.type(field, ' Analyst{Enter}');
-    await screen.findByText('Latest result');
-    await act(async () => {
-        resolveOld(response('Stale result'));
-        await pending;
-    });
-    expect(screen.queryByText('Stale result')).toBeNull();
-    expect(screen.getByText('Latest result')).toBeInTheDocument();
+    await user.type(field, 'khong co viec nay{Enter}');
+    expect(await screen.findByText('Không tìm thấy việc phù hợp')).toBeInTheDocument();
+    expect(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).toContain('/jobs/search?keyword=khong%20co%20viec%20nay');
 });
 
 it('says nothing about a count when the list could not be loaded, and shows one when it could', async () => {

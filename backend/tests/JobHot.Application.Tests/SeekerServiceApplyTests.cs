@@ -14,7 +14,7 @@ public sealed class SeekerServiceApplyTests
 
     public SeekerServiceApplyTests()
     {
-        _service = new SeekerService(new ActiveJobs(7), new NoSavedJobs(), _applications, new FakeUsers(), new FileStore(new MemoryStorage()));
+        _service = new SeekerService(new ActiveJobs(7), new NoSavedJobs(), _applications, new FakeUsers());
     }
 
     [Fact]
@@ -80,13 +80,16 @@ public sealed class SeekerServiceApplyTests
 
         public void Seed(int userId, int jobId) { lock (_gate) _pairs.Add((userId, jobId)); }
 
+        public Task<WithdrawOutcome> WithdrawAsync(int userId, int applicationId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
+        public Task MarkSeenAsync(int userId, IReadOnlyCollection<int> applicationIds, DateTime now, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> HasAppliedAsync(int userId, int jobId, CancellationToken ct)
         {
             lock (_gate) return Task.FromResult(!PretendNobodyHasAppliedYet && _pairs.Contains((userId, jobId)));
         }
 
         // Mirrors the unique key `uq_application (job_id, user_id)`: the set add is atomic, like the database insert.
-        public Task<bool> TryCreateAsync(int userId, int jobId, CancellationToken ct)
+        public Task<bool> IsMissingRequiredCvAsync(int userId, int jobId, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> TryCreateAsync(int userId, int jobId, CancellationToken ct, string? coverLetter = null)
         {
             lock (_gate) return Task.FromResult(_pairs.Add((userId, jobId)));
         }
@@ -100,6 +103,8 @@ public sealed class SeekerServiceApplyTests
     {
         public Task<bool> ExistsActiveAsync(int id, CancellationToken ct) => Task.FromResult(id == activeId);
 
+        public Task<Job?> FindForSeoAsync(int id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<SitemapJob>> ListSitemapJobsAsync(int limit, CancellationToken ct) => throw new NotSupportedException();
         public Task<PagedResult<Job>> SearchActiveAsync(JobSearchCriteria criteria, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<Job?> FindActiveAsync(int id, CancellationToken ct) => throw new NotSupportedException();
@@ -121,6 +126,6 @@ public sealed class SeekerServiceApplyTests
 
         public Task<IReadOnlyList<SavedJob>> ListAsync(int userId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PagedResult<SavedJob>> ListPageAsync(int userId, int page, int pageSize, CancellationToken ct, int? listId = null) => throw new NotSupportedException();
     }
 }

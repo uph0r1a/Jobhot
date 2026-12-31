@@ -32,10 +32,11 @@ describe('no demo or placeholder paths reachable by users (NEW-51, BUG-25, BUG-2
         expect(hits).toEqual([]);
     });
 
-    it('has no talent-search tab: there is no endpoint behind it (BUG-28; the real feature is FEAT-14)', () => {
+    it('has no leftover talent-search code, and the candidate search has an endpoint (BUG-28, FEAT-14)', () => {
         const hits = files.filter((file: PathOrFileDescriptor) => /talent/i.test(readFileSync(file, 'utf8'))).map((file: string) => file.replace(root, ''));
         expect(hits).toEqual([]);
-        expect(read('src/pages/Employer.tsx')).not.toMatch(/Tìm ứng viên/);
+        // FEAT-14 added the candidate search, so the tab must stay backed by its endpoint.
+        expect(read('backend/src/JobHot.Api/Endpoints/SeekerSearchEndpoints.cs')).toMatch(/\/employer\/seekers/);
     });
 
     it('has no timer that stands in for a request', () => {
@@ -64,7 +65,7 @@ describe('a job without an explicit status waits for moderation (NEW-44)', () =>
             .split('\n')
             .filter((line) => line.trim() && !line.trim().startsWith('--'))
             .join(' ');
-        expect(statements).toBe("ALTER TABLE `jobs` MODIFY COLUMN `status` ENUM('pending', 'active', 'closed') NOT NULL DEFAULT 'pending';");
+        expect(statements).toBe("ALTER TABLE `jobs` MODIFY COLUMN `status` ENUM('pending', 'active', 'closed', 'rejected') NOT NULL DEFAULT 'pending';");
     });
 
     it('is asserted by the seed gate script', () => {

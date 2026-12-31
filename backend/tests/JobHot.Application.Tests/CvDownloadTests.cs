@@ -6,7 +6,7 @@ using JobHot.Domain;
 
 namespace JobHot.Application.Tests;
 
-/// <summary>MIG-03 part 2: an employer downloads a CV from file storage; rows from before file storage still work.</summary>
+/// <summary>MIG-03 part 2: an employer downloads a CV from file storage.</summary>
 public sealed class CvDownloadTests
 {
     private readonly MemoryStorage _storage = new();
@@ -22,7 +22,7 @@ public sealed class CvDownloadTests
     public async Task A_stored_cv_is_served_with_the_type_detected_at_upload()
     {
         _storage.Files["a".PadRight(32, '0')] = Samples.Pdf;
-        _employers.Cv = new ApplicationCv("a".PadRight(32, '0'), "application/pdf", "Nguyễn Văn A.pdf", null);
+        _employers.Cv = new ApplicationCv("a".PadRight(32, '0'), "application/pdf", "Nguyễn Văn A.pdf");
 
         var result = await _service.GetCvAsync(2, 10, CancellationToken.None);
 
@@ -36,7 +36,7 @@ public sealed class CvDownloadTests
     public async Task A_file_name_with_path_characters_cannot_escape_the_download_header()
     {
         _storage.Files["b".PadRight(32, '0')] = Samples.Pdf;
-        _employers.Cv = new ApplicationCv("b".PadRight(32, '0'), "application/pdf", "../../etc/passwd\r\nX-Evil: 1", null);
+        _employers.Cv = new ApplicationCv("b".PadRight(32, '0'), "application/pdf", "../../etc/passwd\r\nX-Evil: 1");
 
         var result = await _service.GetCvAsync(2, 10, CancellationToken.None);
 
@@ -47,7 +47,7 @@ public sealed class CvDownloadTests
     [Fact]
     public async Task A_stored_cv_whose_bytes_are_gone_is_not_available_rather_than_an_error()
     {
-        _employers.Cv = new ApplicationCv("c".PadRight(32, '0'), "application/pdf", "cv.pdf", null);
+        _employers.Cv = new ApplicationCv("c".PadRight(32, '0'), "application/pdf", "cv.pdf");
 
         var result = await _service.GetCvAsync(2, 10, CancellationToken.None);
 
@@ -56,21 +56,9 @@ public sealed class CvDownloadTests
     }
 
     [Fact]
-    public async Task A_row_from_before_file_storage_still_downloads_from_its_data_url()
-    {
-        _employers.Cv = new ApplicationCv(null, null, "old.pdf", Samples.DataUrl("application/pdf", Samples.Pdf));
-
-        var result = await _service.GetCvAsync(2, 10, CancellationToken.None);
-
-        Assert.True(result.IsSuccess);
-        Assert.Equal(Samples.Pdf, result.Value.Content);
-        Assert.Equal("application/pdf", result.Value.ContentType);
-    }
-
-    [Fact]
     public async Task No_cv_at_all_and_a_foreign_application_are_different_answers()
     {
-        _employers.Cv = new ApplicationCv(null, null, null, null);
+        _employers.Cv = new ApplicationCv(null, null, null);
         Assert.Equal("cv.not_available", (await _service.GetCvAsync(2, 10, CancellationToken.None)).Error.Code);
 
         _employers.Cv = null;
@@ -80,6 +68,9 @@ public sealed class CvDownloadTests
 
     private sealed class CvEmployers : IEmployerRepository
     {
+    public Task<bool> SetApplicationNoteAsync(int employerId, int applicationId, string? note, DateTime now, CancellationToken ct) => Task.FromResult(false);
+    public Task<ApplicantContact?> FindApplicantContactAsync(int employerId, int applicationId, CancellationToken ct) => Task.FromResult<ApplicantContact?>(null);
+    public Task<bool> SetLogoAsync(int employerId, NewStoredFile? file, CancellationToken ct) => Task.FromResult(true);
         public ApplicationCv? Cv { get; set; }
 
         public Task<ApplicationCv?> FindApplicantCvAsync(int employerId, int applicationId, CancellationToken ct) => Task.FromResult(Cv);
@@ -96,15 +87,15 @@ public sealed class CvDownloadTests
 
         public Task<bool> UpdateJobAsync(int employerId, int jobId, JobFields fields, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<bool> SetJobStatusAsync(int employerId, int jobId, JobStatus status, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> SetJobStatusAsync(int employerId, int jobId, JobStatus status, CancellationToken ct, string? screeningFlags = null) => throw new NotSupportedException();
 
         public Task<DeleteJobOutcome> DeleteJobWithoutApplicationsAsync(int employerId, int jobId, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<PagedResult<Applicant>> ListApplicantsAsync(int employerId, int? jobId, ApplicationStatus? status, int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+        public Task<PagedResult<Applicant>> ListApplicantsAsync(int employerId, int? jobId, ApplicationStatus? status, int page, int pageSize, CancellationToken ct, string? search = null, ApplicantSort sort = ApplicantSort.Newest) => throw new NotSupportedException();
 
-        public Task<bool> UpdateApplicationStatusAsync(int employerId, int applicationId, ApplicationStatus status, CancellationToken ct) => throw new NotSupportedException();
+        public Task<StatusUpdate> UpdateApplicationStatusAsync(int employerId, int applicationId, ApplicationStatus status, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<EmployerSummary> GetSummaryAsync(int employerId, CancellationToken ct) => throw new NotSupportedException();
     }

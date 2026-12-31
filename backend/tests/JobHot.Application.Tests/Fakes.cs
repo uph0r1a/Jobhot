@@ -41,6 +41,16 @@ internal sealed class FakePasswords : IPasswordService
 
 internal sealed class FakeEmail : IEmailSender
 {
+    public Task<bool> SendCandidateMessageAsync(string toEmail, string replyTo, string company, string jobTitle, string subject, string body, CancellationToken ct) => Task.FromResult(true);
+    public List<(string To, string Title, string Status)> StatusMails { get; } = [];
+    public Task SendApplicationStatusAsync(string toEmail, string jobTitle, string statusLabel, CancellationToken ct) { StatusMails.Add((toEmail, jobTitle, statusLabel)); return Task.CompletedTask; }
+    public Task SendJobRejectedAsync(string toEmail, string jobTitle, string reason, CancellationToken ct) => Task.CompletedTask;
+    public List<(string To, string Title)> ReceivedMails { get; } = [];
+    public Task SendApplicationReceivedAsync(string toEmail, string jobTitle, string company, CancellationToken ct) { ReceivedMails.Add((toEmail, jobTitle)); return Task.CompletedTask; }
+    public Task SendExternalSignUpAsync(string toEmail, string link, CancellationToken ct) => Task.CompletedTask;
+    public Task SendJobApprovedAsync(string toEmail, string jobTitle, CancellationToken ct) => Task.CompletedTask;
+    public Task SendEmailChangeCodeAsync(string toEmail, string code, CancellationToken ct) => SendPasswordResetCodeAsync(toEmail, code, ct);
+    public Task SendEmailChangedNoticeAsync(string toEmail, CancellationToken ct) => Task.CompletedTask;
     public List<(string To, string Code)> Codes { get; } = [];
 
     public int Welcomes { get; private set; }
@@ -61,6 +71,7 @@ internal sealed class FakeEmail : IEmailSender
 /// <summary>Only the members the services under test call; everything else is a test bug.</summary>
 internal sealed class FakeUsers : IUserRepository
 {
+    public Task<bool> SetLanguageAsync(int id, string language, CancellationToken ct) => Task.FromResult(id > 0);
     public List<User> Users { get; } = [];
 
     public Dictionary<string, string> PasswordUpdates { get; } = [];
@@ -82,6 +93,16 @@ internal sealed class FakeUsers : IUserRepository
         Users[i] = Users[i] with { PasswordHash = newHash };
         HashUpgrades.Add((id, currentHash, newHash));
         return Task.FromResult(true);
+    }
+
+    public Task<SuspendAdminOutcome> SuspendAdminAsync(int id, DateTime nowUtc, CancellationToken ct)
+    {
+        var i = Users.FindIndex(u => u.Id == id && u.Role == UserRole.Admin);
+        if (i < 0) return Task.FromResult(SuspendAdminOutcome.NotFound);
+        if (Users[i].Status == UserStatus.Suspended) return Task.FromResult(SuspendAdminOutcome.AlreadySuspended);
+        if (!Users.Any(u => u.Id != id && u.Role == UserRole.Admin && u.Status == UserStatus.Active)) return Task.FromResult(SuspendAdminOutcome.LastActiveAdmin);
+        Users[i] = Users[i] with { Status = UserStatus.Suspended };
+        return Task.FromResult(SuspendAdminOutcome.Done);
     }
 
     public Task<bool> SetPasswordAsync(string email, string passwordHash, DateTime changedAtUtc, CancellationToken ct)
@@ -133,6 +154,8 @@ internal sealed class FakeUsers : IUserRepository
     public Task<bool> EmailUsedByOtherAsync(string email, int exceptUserId, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<bool> UpdateSeekerProfileAsync(int id, SeekerProfileUpdate update, CancellationToken ct) => throw new NotSupportedException();
+
+    public Task<bool> AttachFileAsync(int userId, NewStoredFile file, CancellationToken ct) => throw new NotSupportedException();
 }
 
 /// <summary>Same rules as the SQL in EfPasswordResetRepository: every "Try…" is a conditional, atomic write.</summary>
@@ -207,8 +230,33 @@ internal sealed class FakeResets : IPasswordResetRepository
 }
 
 /// <summary>Records what the service asked for and answers with a configurable outcome.</summary>
+/// <summary>Records which postings the services report as closed (NEW-31).</summary>
+internal sealed class RecordingNotifier : JobHot.Application.Notifications.INotifier
+{
+    public List<int> Closed { get; } = [];
+    public IReadOnlyList<int> LiveJobs { get; set; } = [];
+
+    public Task JobClosedAsync(int jobId) { Closed.Add(jobId); return Task.CompletedTask; }
+    public Task<IReadOnlyList<int>> LiveJobsOfAsync(int employerUserId) => Task.FromResult(LiveJobs);
+    public Task WelcomeAsync(int userId) => Task.CompletedTask;
+    public Task ApplicationReceivedAsync(int userId, int jobId) => Task.CompletedTask;
+    public Task ApplicationStatusAsync(int applicationId, ApplicationStatus status) => Task.CompletedTask;
+    public Task JobApprovedAsync(int jobId) => Task.CompletedTask;
+    public Task JobRejectedAsync(int jobId, string reason) => Task.CompletedTask;
+    public Task ApplicationsSeenAsync(int userId, IReadOnlyList<int> applicationIds) => Task.CompletedTask;
+}
+
 internal sealed class FakeAdmin : IAdminRepository
 {
+    public Task<AdminOutcome> SetEmployerVerificationAsync(int userId, bool verified, string company, DateTime now, CancellationToken ct) => Task.FromResult(AdminOutcome.NotFound);
+
+    public Task<AdminOutcome> RejectJobAsync(int id, string reason, CancellationToken ct, string? version = null) => Task.FromResult(Outcome);
+    public Task<AdminOutcome> ReopenJobAsync(int id, CancellationToken ct, string? version = null) => Task.FromResult(Outcome);
+    public Task<(string Email, string Title)?> FindJobOwnerAsync(int id, CancellationToken ct) => Task.FromResult<(string, string)?>(null);
+    public Task<RatingPublication> SetRatingPublishedAsync(int id, bool published, CancellationToken ct) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<MonthlyCount>> GetMonthlyCountsAsync(DateTime sinceUtc, CancellationToken ct) => throw new NotSupportedException();
+
     public AdminOutcome Outcome { get; set; } = AdminOutcome.Done;
 
     public int? CreatedCategoryId { get; set; } = 7;
@@ -241,7 +289,16 @@ internal sealed class FakeAdmin : IAdminRepository
 
     public Task<string?> DescribeCategoryAsync(int id, CancellationToken ct) => Task.FromResult(Label);
 
-    public Task<PagedResult<ContactMessageRow>> ListContactMessagesAsync(string? search, int page, int pageSize, CancellationToken ct)
+    public string? MessageStatus { get; set; } = ContactStatus.Unhandled;
+
+    public Task<string?> SetContactMessageStatusAsync(int id, string status, DateTime nowUtc, CancellationToken ct)
+    {
+        var previous = MessageStatus;
+        if (previous is not null) MessageStatus = status;
+        return Task.FromResult(previous);
+    }
+
+    public Task<PagedResult<ContactMessageRow>> ListContactMessagesAsync(string? search, int page, int pageSize, AdminSort? sort, CancellationToken ct, string? status = null)
     {
         LastSearch = search;
         LastPage = page;
@@ -251,7 +308,7 @@ internal sealed class FakeAdmin : IAdminRepository
 
     public Task<RatingSummary> GetRatingSummaryAsync(CancellationToken ct) => Task.FromResult(new RatingSummary(0, 0, [0, 0, 0, 0, 0]));
 
-    public Task<PagedResult<RatingRow>> ListRatingsAsync(int? rating, int page, int pageSize, CancellationToken ct)
+    public Task<PagedResult<RatingRow>> ListRatingsAsync(int? rating, int page, int pageSize, AdminSort? sort, CancellationToken ct)
     {
         LastRating = rating;
         LastPage = page;
@@ -293,7 +350,7 @@ internal sealed class FakeAdmin : IAdminRepository
         return Task.FromResult(Outcome);
     }
 
-    public Task<AdminOutcome> ApproveJobAsync(int id, CancellationToken ct)
+    public Task<AdminOutcome> ApproveJobAsync(int id, CancellationToken ct, string? version = null)
     {
         Calls++;
         return Task.FromResult(Outcome);
@@ -306,7 +363,7 @@ internal sealed class FakeAdmin : IAdminRepository
     }
 
     public Task<IReadOnlyList<AdminCategory>> ListCategoriesAsync(CancellationToken ct) => throw new NotSupportedException();
-    public Task<PagedResult<AdminCategory>> ListCategoriesPageAsync(int page, int pageSize, CancellationToken ct) => throw new NotSupportedException();
+    public Task<PagedResult<AdminCategory>> ListCategoriesPageAsync(int page, int pageSize, string? search, AdminSort? sort, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<int?> AddCategoryAsync(string name, string icon, CancellationToken ct)
     {
@@ -315,16 +372,19 @@ internal sealed class FakeAdmin : IAdminRepository
         return Task.FromResult(CreatedCategoryId);
     }
 
-    public Task<AdminOutcome> UpdateCategoryAsync(int id, string name, string icon, CancellationToken ct)
+    public Task<AdminOutcome> UpdateCategoryAsync(int id, string name, string icon, CancellationToken ct, string? version = null)
     {
         Calls++;
         LastCategory = (name, icon);
         return Task.FromResult(Outcome);
     }
 
-    public Task<AdminOutcome> DeleteCategoryAsync(int id, CancellationToken ct)
+    public int? LastReplacement { get; private set; }
+
+    public Task<AdminOutcome> DeleteCategoryAsync(int id, int? replacementId, CancellationToken ct)
     {
         Calls++;
+        LastReplacement = replacementId;
         return Task.FromResult(Outcome);
     }
 }
@@ -335,8 +395,11 @@ internal sealed class FakeAudit : IAuditLog
 
     public AuditQuery? LastQuery { get; private set; }
 
+    public bool Fail { get; set; }
+
     public Task RecordAsync(AuditEntry entry, CancellationToken ct)
     {
+        if (Fail) throw new InvalidOperationException("audit table is not writable");
         Entries.Add(entry);
         return Task.CompletedTask;
     }

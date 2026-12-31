@@ -36,7 +36,13 @@ public sealed record Job(
     long? SalaryMin = null,
     long? SalaryMax = null,
     string SalaryCurrency = "VND",
-    bool SalaryNegotiable = false);
+    bool SalaryNegotiable = false,
+    string? WorkMode = null,
+    bool CompanyVerified = false)
+{
+    /// <summary>FEAT-04: applying needs a CV.</summary>
+    public bool RequiresCv { get; init; }
+}
 
 public sealed record RelatedJob(int Id, string Title, string Company, string? Salary, string Location);
 
@@ -69,7 +75,7 @@ public sealed record SavedJob(
     string WorkType,
     string Level,
     string? Logo,
-    DateOnly? Deadline);
+    DateOnly? Deadline, int? ListId = null);
 
 public sealed record AppliedJob(
     int Id,
@@ -80,7 +86,8 @@ public sealed record AppliedJob(
     string Company,
     string Location,
     string? Salary,
-    string? Logo);
+    string? Logo, bool Closed = false, IReadOnlyList<ApplicationEvent>? History = null, bool Unread = false,
+    bool CanMessage = true); // NEW-236: false when no thread can be opened (withdrawn, or no employer account that is active)
 
 /// <summary>A job seeker's own profile. The CV and avatar bytes are not part of it — only the CV's file name.</summary>
 public sealed record SeekerProfile(
@@ -109,7 +116,10 @@ public sealed record EmployerCompany(
     string? Address,
     string? Bio,
     string? Website,
-    string? CompanySize);
+    string? CompanySize,
+    string? TaxCode = null,
+    bool Verified = false,
+    string? Logo = null);
 
 /// <summary>A row of the employer's own job list (no long texts) with how many people applied.</summary>
 public sealed record EmployerJobSummary(
@@ -123,7 +133,8 @@ public sealed record EmployerJobSummary(
     DateOnly? Deadline,
     DateTime? CreatedAt,
     string? CategoryName,
-    int ApplicationCount);
+    int ApplicationCount,
+    string? RejectReason = null);
 
 /// <summary>One application as the owning employer sees it. The avatar and the CV bytes are deliberately not included.</summary>
 public sealed record Applicant(
@@ -141,13 +152,22 @@ public sealed record Applicant(
     string? Experience,
     string? Skills,
     bool HasCv,
-    string? CvName);
+    string? CvName)
+{
+    /// <summary>The employer's private note (FEAT-02).</summary>
+    public string? Note { get; init; }
+    public string? CoverLetter { get; init; }
+}
 
 /// <summary>
-/// Where an applicant's CV is. <c>StorageKey</c> is set once the CV lives in file storage (the application's own snapshot, else the candidate's current CV);
-/// <c>LegacyData</c> is the old base64 data URL, only filled for a row that has no stored file yet.
+/// Where an applicant's CV is. <c>StorageKey</c> is set once the CV lives in file storage (the application's own snapshot, else the candidate's current CV).
 /// </summary>
-public sealed record ApplicationCv(string? StorageKey, string? ContentType, string? FileName, string? LegacyData);
+public sealed record ApplicationCv(string? StorageKey, string? ContentType, string? FileName, bool Withdrawn = false);
+
+public enum ApplicantSort { Newest, Oldest, Name }
+
+/// <summary>What is needed to e-mail a candidate (FEAT-02). <c>Email</c> is <c>null</c> when the account no longer takes mail.</summary>
+public sealed record ApplicantContact(string? Email, string JobTitle, string Company, string ReplyTo, bool Withdrawn);
 
 /// <summary>Metadata of a stored file, enough to serve it.</summary>
 public sealed record StoredFileInfo(string StorageKey, string ContentType, string OriginalName);
@@ -155,7 +175,7 @@ public sealed record StoredFileInfo(string StorageKey, string ContentType, strin
 // ---- administration ---------------------------------------------------------------------------------------------
 
 /// <summary>A row of the admin user list. Admin accounts are never listed; the avatar, CV and password hash are never included.</summary>
-public sealed record AdminUserRow(int Id, string FullName, string Email, UserRole Role, UserStatus Status, string? Company, string? Position, DateTime? CreatedAt);
+public sealed record AdminUserRow(int Id, string FullName, string Email, UserRole Role, UserStatus Status, string? Company, string? Position, DateTime? CreatedAt, string? TaxCode = null, string? Website = null, bool Verified = false, string Version = "");
 
 /// <summary>A row of the admin job list (every status), with the real number of applications.</summary>
 public sealed record AdminJobRow(
@@ -172,9 +192,12 @@ public sealed record AdminJobRow(
     int ApplicationCount,
     int? CategoryId,
     string? CategoryName,
-    string? CategoryIcon);
+    string? CategoryIcon,
+    string? RejectReason = null,
+    string? ScreeningFlags = null,
+    string Version = "");
 
-public sealed record AdminCategory(int Id, string Name, string? Icon, DateTime? CreatedAt, int JobCount);
+public sealed record AdminCategory(int Id, string Name, string? Icon, DateTime? CreatedAt, int JobCount, string Version = "");
 
 /// <summary>Jobs per category over ALL statuses (the admin view; the public list only counts active jobs).</summary>
 public sealed record CategoryStat(string Name, string? Icon, int JobCount);
@@ -188,7 +211,7 @@ public sealed record AdminStats(
     int TotalSeekers,
     int TotalCategories,
     int TotalApplications,
-    IReadOnlyList<CategoryStat> CategoryStats);
+    IReadOnlyList<CategoryStat> CategoryStats, int OpenJobs = 0);
 
 /// <summary>Counters for the employer overview tab.</summary>
 public sealed record EmployerSummary(int ActiveJobs, int PendingJobs, int ClosedJobs, int TotalApplicants, int NewApplicants, int ShortlistedApplicants);
@@ -213,9 +236,28 @@ public sealed record PasswordResetRecord(
 // ---- inbox + audit ----------------------------------------------------------------------------------------------
 
 /// <summary>A message from the public contact form. The sender's IP address is stored but never shown.</summary>
-public sealed record ContactMessageRow(int Id, string Name, string Email, string Message, DateTime? CreatedAt);
+public sealed record ContactMessageRow(int Id, string Name, string Email, string Message, DateTime? CreatedAt, string Status = ContactStatus.Unhandled, DateTime? ResolvedAt = null);
 
-public sealed record RatingRow(int Id, int Rating, string? Comment, DateTime? CreatedAt);
+/// <summary>Where a contact message stands in the administrators' inbox (NEW-179). Stored as these strings.</summary>
+public static class ContactStatus
+{
+    public const string Unhandled = "unhandled";
+    public const string InProgress = "in_progress";
+    public const string Resolved = "resolved";
+
+    public static readonly string[] All = [Unhandled, InProgress, Resolved];
+}
+
+/// <summary>BUG-36: what a rating submission did. <c>Locked</c>: the id is older than a day and the content differs.</summary>
+public enum RatingSave { Created, Replaced, Unchanged, Locked }
+
+public sealed record RatingRow(int Id, int Rating, string? Comment, DateTime? CreatedAt, bool Published = false);
+
+/// <summary>Where the work is done (FEAT-08); a posting may also leave it unsaid.</summary>
+public static class WorkModes
+{
+    public static readonly string[] All = ["onsite", "remote", "hybrid"];
+}
 
 /// <param name="Distribution">Number of ratings per star; index 0 = one star … index 4 = five stars.</param>
 public sealed record RatingSummary(int Count, double Average, IReadOnlyList<int> Distribution);
@@ -224,3 +266,6 @@ public sealed record RatingSummary(int Count, double Average, IReadOnlyList<int>
 public sealed record AuditEntry(int AdminId, string Action, string TargetType, int? TargetId, string? TargetLabel, string? Details, DateTime CreatedAt);
 
 public sealed record AuditRow(int Id, int AdminId, string? AdminName, string? AdminEmail, string Action, string TargetType, int? TargetId, string? TargetLabel, string? Details, DateTime CreatedAt);
+
+/// <summary>FEAT-03: one status change of an application.</summary>
+public sealed record ApplicationEvent(ApplicationStatus Status, DateTime At);

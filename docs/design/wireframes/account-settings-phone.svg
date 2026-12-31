@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="1245" viewBox="0 0 710 1245" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Cài đặt tài khoản (phone 390px)</title>
+<rect width="710" height="1245" fill="#e4e4e4"/>
+<rect width="390" height="1245" fill="#fafafa"/>
+<rect x="8" y="12" width="374" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="16" y="45" font-size="14" font-weight="700" fill="#222222">JobHot                                             ☰</text>
+<text x="16" y="112" font-size="24" font-weight="700" fill="#222222">Cài đặt tài khoản</text>
+<rect x="16" y="141" width="358" height="345" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="174" font-size="17" font-weight="700" fill="#222222">Đổi mật khẩu</text>
+<text x="32" y="211" font-size="12" font-weight="700" fill="#222222">Mật khẩu hiện tại</text>
+<rect x="32" y="218" width="326" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="287" font-size="12" font-weight="700" fill="#222222">Mật khẩu mới</text>
+<rect x="32" y="294" width="326" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="363" font-size="12" font-weight="700" fill="#222222">Nhập lại mật khẩu mới</text>
+<rect x="32" y="370" width="326" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="32" y="426" width="326" height="44" rx="8" fill="#4a4a4a" stroke="#222222"/>
+<text x="44" y="453" font-size="14" font-weight="700" fill="#ffffff">Đổi mật khẩu</text>
+<rect x="16" y="498" width="358" height="269" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="531" font-size="17" font-weight="700" fill="#222222">Đổi email</text>
+<text x="32" y="568" font-size="12" font-weight="700" fill="#222222">Email mới</text>
+<rect x="32" y="575" width="326" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="644" font-size="12" font-weight="700" fill="#222222">Mật khẩu</text>
+<rect x="32" y="651" width="326" height="44" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<rect x="32" y="707" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="734" font-size="14" font-weight="700" fill="#222222">Gửi mã xác nhận</text>
+<rect x="16" y="779" width="358" height="189" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="812" font-size="17" font-weight="700" fill="#222222">Phiên đăng nhập</text>
+<text x="32" y="850" font-size="14" font-weight="400" fill="#222222">Chrome · Windows (thiết bị này)</text>
+<text x="32" y="886" font-size="14" font-weight="400" fill="#222222">Firefox · Android</text>
+<rect x="32" y="908" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="935" font-size="14" font-weight="700" fill="#222222">Đăng xuất khỏi mọi thiết bị</text>
+<rect x="16" y="980" width="358" height="173" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="1013" font-size="17" font-weight="700" fill="#222222">Dữ liệu của bạn</text>
+<rect x="32" y="1037" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="1064" font-size="14" font-weight="700" fill="#222222">Tải dữ liệu của tôi</text>
+<rect x="32" y="1093" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="1120" font-size="14" font-weight="700" fill="#222222">Xóa tài khoản</text>
+<rect x="0" y="1185" width="390" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="16" y="1221" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+</svg>

@@ -29,6 +29,18 @@ public sealed class AuthServiceConsentTests
         Assert.Empty(_users.Created);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("...")]
+    public async Task An_employer_must_name_the_company(string? company)
+    {
+        var result = await _service.RegisterAsync(new RegisterRequest("An", "an@example.com", "Matkhau#1", "employer", null, company, null, true), CancellationToken.None);
+
+        Assert.Equal("auth.company_required", result.Error.Code);
+        Assert.Empty(_users.Created);
+    }
+
     [Fact]
     public async Task The_default_request_does_not_count_as_acceptance()
     {

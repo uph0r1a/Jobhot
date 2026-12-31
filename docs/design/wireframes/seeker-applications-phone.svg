@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="667" viewBox="0 0 710 667" font-family="Be Vietnam Pro, Arial, sans-serif">
+<title>Seeker dashboard — Đơn ứng tuyển (phone 390px)</title>
+<rect width="710" height="667" fill="#e4e4e4"/>
+<rect width="390" height="667" fill="#fafafa"/>
+<rect x="8" y="12" width="374" height="52" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="16" y="45" font-size="14" font-weight="700" fill="#222222">JobHot                                             ☰</text>
+<text x="16" y="112" font-size="24" font-weight="700" fill="#222222">Đơn ứng tuyển</text>
+<rect x="16" y="141" width="358" height="229" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="174" font-size="17" font-weight="700" fill="#222222">Việc 1</text>
+<text x="32" y="212" font-size="14" font-weight="400" fill="#222222">Công ty · Nộp ngày 01/12</text>
+<rect x="32" y="234" width="84" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="44" y="253" font-size="12" font-weight="400" fill="#222222">✓ Đã nộp</text>
+<rect x="124" y="234" width="98" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="136" y="253" font-size="12" font-weight="400" fill="#222222">● Đang xét</text>
+<rect x="230" y="234" width="91" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="242" y="253" font-size="12" font-weight="400" fill="#222222">Phỏng vấn</text>
+<rect x="32" y="270" width="76" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="44" y="289" font-size="12" font-weight="400" fill="#222222">Kết quả</text>
+<rect x="32" y="310" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="337" font-size="14" font-weight="700" fill="#222222">Nhắn tin</text>
+<rect x="12" y="137" width="366" height="237" rx="8" fill="none" stroke="#b3261e" stroke-dasharray="6 4"/>
+<circle cx="374" cy="141" r="11" fill="#b3261e"/>
+<text x="370" y="145" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<rect x="16" y="382" width="358" height="193" rx="8" fill="#ffffff" stroke="#9a9a9a"/>
+<text x="32" y="415" font-size="17" font-weight="700" fill="#222222">Việc 2</text>
+<text x="32" y="453" font-size="14" font-weight="400" fill="#222222">Công ty · Nộp ngày 20/11</text>
+<rect x="32" y="475" width="84" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="44" y="494" font-size="12" font-weight="400" fill="#222222">✓ Đã nộp</text>
+<rect x="124" y="475" width="91" height="28" rx="8" fill="#f2f2f2" stroke="#9a9a9a"/>
+<text x="136" y="494" font-size="12" font-weight="400" fill="#222222">● Từ chối</text>
+<rect x="32" y="515" width="326" height="44" rx="8" fill="#ffffff" stroke="#222222"/>
+<text x="44" y="542" font-size="14" font-weight="700" fill="#222222">Xem tin</text>
+<rect x="0" y="607" width="390" height="60" rx="8" fill="#4a4a4a" stroke="#4a4a4a"/>
+<text x="16" y="643" font-size="12" font-weight="400" fill="#ffffff">© JobHot · Liên hệ · Điều khoản · Quyền riêng tư</text>
+<circle cx="420" cy="40" r="11" fill="#b3261e"/>
+<text x="416" y="44" font-size="12" font-weight="700" fill="#ffffff">1</text>
+<text x="440" y="45" font-size="13" fill="#222222">PROPOSED · Show the steps of each</text>
+<text x="440" y="63" font-size="13" fill="#222222">application, with no invented dates.</text>
+<text x="440" y="81" font-size="13" fill="#222222">[R7]</text>
+</svg>
